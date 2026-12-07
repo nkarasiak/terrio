@@ -65,7 +65,8 @@ def _convert_capped(src, dst):
         capture_output=True,
         text=True,
         timeout=300,
-        env={k: v for k, v in os.environ.items() if k not in unset},
+        # Four threads, as the bound was measured: each holds its own decode and compress buffers.
+        env={**{k: v for k, v in os.environ.items() if k not in unset}, "RAYON_NUM_THREADS": "4"},
     )
     assert result.returncode == 0, result.stdout + result.stderr
     return int(result.stdout.split()[-1])
@@ -87,8 +88,7 @@ def test_a_geotiff_larger_than_memory_converts_in_bounded_memory(large, tmp_path
 @pytest.mark.skipif(sys.platform != "linux", reason="uses the Linux usable-memory policy")
 def test_an_output_written_back_under_a_memory_limit_is_exact(tmp_path):
     """Under the limit the output is written to its device every 16 MiB (an eighth of 128 MiB):
-    32 MiB of noise, which DEFLATE does not shrink, crosses it twice. A device output (no pages
-    of its own) is not written back."""
+    32 MiB of noise, which DEFLATE does not shrink, crosses it twice."""
     pixels = np.random.default_rng(7).integers(0, 1 << 16, (1, 4096, 4096), dtype="uint16")
     src, dst = tmp_path / "noise.tif", tmp_path / "copy.tif"
     with rio.open(
@@ -108,6 +108,7 @@ def test_an_output_written_back_under_a_memory_limit_is_exact(tmp_path):
     assert dst.stat().st_size > 32 << 20
     with rio.open(dst) as d:
         assert np.array_equal(d.read(), pixels)
+    # A device output is not written back (`fdatasync` would fail on it); the copy succeeds.
     _convert_capped(src, "/dev/null")
 
 

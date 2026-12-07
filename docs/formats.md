@@ -590,7 +590,7 @@ file's name and size), and a window reads each row it covers at its offset in th
 bands asked for (pixel-interleaved files, BIP and Idrisi RGB, store the bands of a row together: a
 window of one band reads the row's samples of every band). `terrio info` reads no pixels unless
 asked for statistics, computed a strip of rows at a time, or a histogram, which reads the raster
-whole, and `terrio convert` (or `terrio.convert`) to a GeoTIFF or COG writes them a strip at a time (when named with
+whole, and `terrio convert` to a GeoTIFF or COG writes them a strip at a time (when named with
 their formats' own extensions: an ENVI `.img` is read whole, then written). Remote SRTM tiles
 (HTTP(S) and `s3://`) are read with range requests, once their first request has shown a tile's
 name and size (the process-wide allow-list then applies to SRTMHGT, as for a local tile); remote

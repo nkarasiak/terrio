@@ -702,7 +702,7 @@ fn convert(
         if plain_raster
             && let Some(options) = &raster_options
             && matches!(output, Some(D::GTiff | D::Cog))
-            && let Some(mut r) = terrio::open_raster_by_window(src)?
+            && let Some(mut r) = terrio::open_raster_by_window(src)
         {
             let mut options = options.clone();
             r.keep_unreferenced(&mut options, dst);

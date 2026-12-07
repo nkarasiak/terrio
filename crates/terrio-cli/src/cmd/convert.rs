@@ -230,7 +230,7 @@ fn streamed_raster(a: &Args) -> terrio::Result<Option<(terrio::LazyRaster, Raste
     if !(tiff_out || tiles_out) || !plain {
         return Ok(None);
     }
-    let Some(r) = super::quiet(|| terrio::open_raster_by_window(&a.input))? else {
+    let Some(r) = super::quiet(|| terrio::open_raster_by_window(&a.input)) else {
         return Ok(None);
     };
     let mut creation_options: Vec<(String, String)> =
