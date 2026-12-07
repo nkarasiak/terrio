@@ -2655,6 +2655,8 @@ struct TiffRows {
     mask: Option<(Vec<u64>, Vec<u64>)>,
     /// The samples of the blocks to leave out (`SPARSE_OK`): nodata, or 0.
     empty: Option<f64>,
+    /// The position up to which the file was last written to its device (see `flush_block_rows`).
+    synced: u64,
 }
 
 impl std::fmt::Debug for GeoTiffWriter {
@@ -2893,6 +2895,7 @@ impl TiffRows {
             tags,
             mask: with_mask.then(|| (Vec::new(), Vec::new())),
             empty: opts.sparse.then(|| opts.nodata_as_read(r.data_type).unwrap_or(0.0)),
+            synced: 0,
         })
     }
 
@@ -3102,6 +3105,17 @@ impl TiffRows {
             }
         }
         self.rows_done += h;
+        // Under a memory limit (a cgroup's), the output's dirty pages count against it and are
+        // written back slower than block rows come: a process killed under 512 MiB copying a
+        // 2 GiB raster held 185 MB of them. Written to the device every eighth of the limit,
+        // they stay reclaimable.
+        if let Some(limit) = crate::dataset::fallible::memory_limit()
+            && self.pos - self.synced > limit / 8
+        {
+            self.file.flush()?;
+            self.file.get_ref().sync_data()?;
+            self.synced = self.pos;
+        }
         Ok(())
     }
 

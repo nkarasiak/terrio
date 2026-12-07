@@ -2797,6 +2797,16 @@ pub(crate) mod fallible {
         usable_within(physical, &std::fs::read_to_string("/proc/self/limits").unwrap_or_default())
     }
 
+    /// [`usable_memory`] when a limit (a cgroup's, `RLIMIT_AS` or `RLIMIT_RSS`) holds the process
+    /// to less than the physical memory (`MemTotal`); `None` when none does or none can be read.
+    pub(crate) fn memory_limit() -> Option<u64> {
+        static TOTAL: std::sync::OnceLock<Option<u64>> = std::sync::OnceLock::new();
+        // `MemTotal` alone: the cgroup files read as missing.
+        let total =
+            *TOTAL.get_or_init(|| physical_memory(&|path| (path == "/proc/meminfo").then(|| std::fs::read_to_string(path).ok())?));
+        usable_memory().filter(|&usable| total.is_none_or(|total| usable < total))
+    }
+
     /// [`usable_memory`] read from the files `read` gives (the file's text, `None` when it cannot
     /// be read): those of [`physical_memory`] and `/proc/self/limits`. Nothing is read from the
     /// machine running the test.
