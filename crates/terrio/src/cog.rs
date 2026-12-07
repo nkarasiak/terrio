@@ -4992,7 +4992,8 @@ mod tests {
             std::fs::write(&p, text).unwrap();
             p.to_str().unwrap().to_string()
         };
-        // Not opened at all: a valid grid would be read whole all the same.
+        // A format read whole is not opened at all (a valid grid would be read whole all the same);
+        // a broken VRT or TIFF, or a `GDAL:` path, is left for the whole read to open or report.
         assert!(super::open_raster_by_window(&path("a.asc", "not opened")).is_none());
         assert!(super::open_raster_by_window(&path("a.vrt", "<VRTDataset broken")).is_none());
         assert!(super::open_raster_by_window(&path("a.tif", "not a TIFF")).is_none());

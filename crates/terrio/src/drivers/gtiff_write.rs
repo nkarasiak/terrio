@@ -2655,9 +2655,10 @@ struct TiffRows {
     mask: Option<(Vec<u64>, Vec<u64>)>,
     /// The samples of the blocks to leave out (`SPARSE_OK`): nodata, or 0.
     empty: Option<f64>,
-    /// Under a resident limit (a cgroup's), the bytes after which the output is written to its
-    /// device (see `flush_block_rows`), and the position up to which it last was.
+    /// Under a resident limit (a cgroup's, or `RLIMIT_RSS`), the bytes of output written to its
+    /// device at a time (see `flush_block_rows`).
     write_back: Option<u64>,
+    /// The position up to which the output was last written to its device.
     synced: u64,
 }
 
@@ -3108,10 +3109,11 @@ impl TiffRows {
                 }
             }
         }
-        // Under a cgroup's limit, the output's dirty pages count against it and are written back
-        // slower than block rows come: a process killed under 512 MiB copying a 2 GiB raster held
-        // 185 MB of them. Written to the device as they accumulate, they stay reclaimable. A
-        // failed write-back (a file system without it) leaves the bytes written all the same.
+        // Under a cgroup's limit (`RLIMIT_RSS` is taken as one), the output's dirty pages count
+        // against it and are written back slower than block rows come: a process killed under
+        // 512 MiB copying a 2 GiB raster held 185 MB of them. Written to the device as they
+        // accumulate, they stay reclaimable. A failed write-back (a file system without it)
+        // leaves the bytes written all the same.
         if let Some(every) = self.write_back
             && self.pos - self.synced > every
         {

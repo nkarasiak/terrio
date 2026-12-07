@@ -697,8 +697,8 @@ fn convert(
         {
             return r.write(dst, options);
         }
-        // A raster written as a GeoTIFF or COG is read and written a strip of rows at a time, in
-        // bounded memory, as the CLI's convert does.
+        // A raster written as a GeoTIFF or COG is read and written a strip of rows at a time, as
+        // the CLI's convert does.
         if plain_raster
             && let Some(options) = &raster_options
             && matches!(output, Some(D::GTiff | D::Cog))

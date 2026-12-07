@@ -2,7 +2,7 @@
 
 It read the whole raster, then wrote it: a 2 GiB COG peaked at 3.8 GB, and under a smaller memory
 limit the convert was refused (`ResourceLimitError`) where GDAL's translate copies in ~130 MB. The
-source is sparse (its blocks never written: a few KB on disk, 288 MB of pixels).
+source is sparse (its blocks never written: a few KB on disk, 288 MiB of pixels).
 """
 
 import os
@@ -17,7 +17,7 @@ import terrio
 import terrio.rio as rio
 from terrio.rio.windows import Window
 
-# uint16: 288 MB of pixels, more than the 128 MiB the child sets as its resident-set limit (not
+# uint16: 288 MiB of pixels, more than the 128 MiB the child sets as its resident-set limit (not
 # enforced by Linux, but the memory terrio sizes its strips and write-back by, as a cgroup's).
 SIZE = 12288
 
@@ -76,8 +76,8 @@ def _convert_capped(src, dst):
 def test_a_geotiff_larger_than_memory_converts_in_bounded_memory(large, tmp_path):
     dst = tmp_path / "copy.tif"
     peak_kib = _convert_capped(large, dst)
-    # Measured 202-207 MiB (Python and terrio alone ~50); read whole, the pixels alone are 288 MB.
-    assert peak_kib < 250 << 10, f"peak {peak_kib} KiB for 288 MB of pixels"
+    # Measured 202-207 MiB (Python and terrio alone ~50); read whole, the pixels alone are 288 MiB.
+    assert peak_kib < 250 << 10, f"peak {peak_kib} KiB for 288 MiB of pixels"
     with rio.open(dst) as d:
         assert (d.width, d.height, d.count, d.dtypes[0], d.nodata) == (SIZE, SIZE, 1, "uint16", 0)
         assert d.block_shapes[0] == (512, 512)
@@ -87,8 +87,9 @@ def test_a_geotiff_larger_than_memory_converts_in_bounded_memory(large, tmp_path
 
 @pytest.mark.skipif(sys.platform != "linux", reason="uses the Linux usable-memory policy")
 def test_an_output_written_back_under_a_memory_limit_is_exact(tmp_path):
-    """Under the limit the output is written to its device every 16 MiB (an eighth of 128 MiB):
-    32 MiB of noise, which DEFLATE does not shrink, crosses it twice."""
+    """Under the limit the output is written to its device every 16 MiB (an eighth of 128 MiB),
+    which 32 MiB of noise (DEFLATE does not shrink it) crosses; its strips are smaller, too. The
+    copy is the one made without a limit, byte for byte."""
     pixels = np.random.default_rng(7).integers(0, 1 << 16, (1, 4096, 4096), dtype="uint16")
     src, dst = tmp_path / "noise.tif", tmp_path / "copy.tif"
     with rio.open(
@@ -108,7 +109,10 @@ def test_an_output_written_back_under_a_memory_limit_is_exact(tmp_path):
     assert dst.stat().st_size > 32 << 20
     with rio.open(dst) as d:
         assert np.array_equal(d.read(), pixels)
-    # A device output is not written back (`fdatasync` would fail on it); the copy succeeds.
+    unlimited = tmp_path / "unlimited.tif"
+    terrio.convert(str(src), str(unlimited), format="GTiff", compress="DEFLATE", tile_size=512)
+    assert dst.read_bytes() == unlimited.read_bytes()
+    # A device has no pages of its own to write back: it is skipped, and the copy succeeds.
     _convert_capped(src, "/dev/null")
 
 
