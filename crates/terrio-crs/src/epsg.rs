@@ -264,7 +264,7 @@ mod chunked {
 
     /// The line of a kind (0 `C`, 1 `O`, 2 `X`, 3 `K`, 4 `V`) with a key, after its key, and the line after it
     /// if that is the `N` line of the same key.
-    fn line(kind: usize, key: u32) -> Option<(&'static str, Option<&'static str>)> {
+    pub(super) fn line(kind: usize, key: u32) -> Option<(&'static str, Option<&'static str>)> {
         let l = layout();
         let (lines, keys, owners) = l.kinds[kind];
         let (mut lo, mut hi) = (0, lines);
@@ -1660,6 +1660,53 @@ mod tests {
     #[test]
     fn chunks_give_the_tables_entries() {
         lookups_give_the_tables_entries(chunked::lines, chunked::entry, chunked::compound, chunked::vertical, chunked::replacements);
+    }
+
+    /// Every line a [`Line`] gives is what the table holds, read without the caches of [`lookup`]
+    /// (which the other tests fill, hiding a wrong line): the transformations, CRSs, compound and
+    /// vertical CRSs and deprecations parsed from the lines equal those of the table's index.
+    fn lines_are_the_tables(line: Line) {
+        let t = table();
+        let op = |id: u32| {
+            let (text, reported) = line(1, id)?;
+            parse_op(text, reported)
+        };
+        let mut ids: Vec<u32> = t.ops.keys().copied().collect();
+        ids.sort_unstable();
+        for id in ids {
+            assert_eq!(format!("{:?}", op(id)), format!("{:?}", t.op(id)), "operation {id}");
+        }
+        for (&code, lazy) in &t.crs {
+            let text = line(0, code).map(|(text, _)| text);
+            assert_eq!(text, Some(&t.text[lazy.line.0 as usize..lazy.line.1 as usize]), "EPSG:{code}");
+            let parsed =
+                text.and_then(|text| parse_entry(text, |ids| ids.split(',').filter_map(|i| i.parse().ok()).filter_map(op).collect()));
+            assert_eq!(format!("{parsed:?}"), format!("{:?}", t.entry(code)), "EPSG:{code}");
+        }
+        for (&code, lazy) in &t.compounds {
+            let text = line(3, code).map(|(text, _)| text);
+            assert_eq!(text, Some(&t.text[lazy.line.0 as usize..lazy.line.1 as usize]), "compound {code}");
+        }
+        for (&code, lazy) in &t.verticals {
+            let text = line(4, code).map(|(text, _)| text);
+            assert_eq!(text, Some(&t.text[lazy.line.0 as usize..lazy.line.1 as usize]), "vertical {code}");
+        }
+        for (code, replaced_by) in &t.replacements {
+            let parsed: Option<Vec<u32>> = line(2, *code).map(|(text, _)| text.split(',').filter_map(|c| c.parse().ok()).collect());
+            assert_eq!(parsed.as_ref(), Some(replaced_by), "replacements of EPSG:{code}");
+        }
+        assert!(line(0, 5773).is_none() && line(3, 32633).is_none() && line(4, 32633).is_none() && line(2, 32633).is_none());
+    }
+
+    #[test]
+    fn chunked_lines_are_the_tables() {
+        lines_are_the_tables(chunked::line);
+    }
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn indexed_lines_are_the_tables() {
+        lines_are_the_tables(direct::line);
     }
 
     /// A native lookup reads the CRS's lines through the index of the embedded text, not the whole
