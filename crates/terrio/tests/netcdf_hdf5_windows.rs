@@ -14,7 +14,8 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// The tests share the allocator's measure.
+/// The tests share the allocator's measure, and every test holds this: another test's allocations
+/// would otherwise count in a measured one.
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
 const COLS: usize = 37;
@@ -148,7 +149,9 @@ fn repository_files() -> Vec<String> {
         let Ok(entries) = std::fs::read_dir(data.join(dir)) else { continue };
         for e in entries.flatten() {
             let p = e.path();
-            if matches!(p.extension().and_then(|e| e.to_str()), Some("nc" | "h5")) {
+            // Not the 2.3 GB dataset of `a_variable_larger_than_the_memory...`, which is not read whole.
+            let large = p.file_name().is_some_and(|n| n == "hdf5_sparse_large.h5");
+            if !large && matches!(p.extension().and_then(|e| e.to_str()), Some("nc" | "h5")) {
                 out.push(p.to_str().unwrap().to_string());
             }
         }
@@ -410,6 +413,7 @@ fn south_up_rows_and_leading_dimensions_are_read_in_order() {
 /// `open_raster` gives, here its refusal.
 #[test]
 fn a_file_the_window_reader_refuses_is_left_to_the_whole_read() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     for name in ["not.nc", "not.h5", "NETCDF:\"missing.nc\":b"] {
         let path = if name.contains(':') { name.to_string() } else { dir.path().join(name).to_str().unwrap().to_string() };
@@ -427,6 +431,7 @@ fn a_file_the_window_reader_refuses_is_left_to_the_whole_read() {
 /// leaves it to the readers that sniff.
 #[test]
 fn a_geotiff_with_a_netcdf_or_hdf5_name_still_opens() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let tif = write_geotiff(dir.path());
     for name in ["x.h5", "x.nc"] {
@@ -572,6 +577,7 @@ fn a_remote_file_is_downloaded_once_when_it_fails_to_open() {
 /// when the file is opened, as the whole read refuses it, not at the first window.
 #[test]
 fn a_netcdf4_character_variable_is_refused_at_open() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/netcdf_char_in_hdf5.nc");
     for name in [format!("NETCDF:\"{}\":c", file.display()), file.display().to_string()] {
         let whole = terrio::open_raster(&name).err().map(|e| e.to_string());
@@ -584,6 +590,7 @@ fn a_netcdf4_character_variable_is_refused_at_open() {
 /// at open, its copy in memory dropped, as before; its values are the whole read's.
 #[test]
 fn a_file_with_a_user_block_is_read_whole() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_user_block.h5");
     for name in ["d", "chunked"] {
         let subdataset = format!("HDF5:\"{}\"://{name}", file.display());
@@ -600,6 +607,7 @@ fn a_file_with_a_user_block_is_read_whole() {
 /// is opened, as the whole read refuses it, so that the whole read's fallbacks (GDAL's) apply.
 #[test]
 fn a_dataset_with_an_unsupported_filter_is_refused_at_open() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_unsupported_filter.h5");
     let name = format!("HDF5:\"{}\"://d", file.display());
     let whole = terrio::open_raster(&name).err().map(|e| e.to_string());
@@ -610,11 +618,53 @@ fn a_dataset_with_an_unsupported_filter_is_refused_at_open() {
 /// The files a lazy raster reads are listed as they were named, not as the copy of a remote file.
 #[test]
 fn a_lazy_raster_lists_the_file_as_it_was_named() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let dir = tempfile::tempdir().unwrap();
     let path = write(dir.path(), "named.nc", &dataset(DataType::F32, 1), &[("FORMAT", "NC4")], None);
     for name in [path.clone(), format!("NETCDF:\"{path}\":Band1")] {
         let lazy = LazyRaster::open(&name).unwrap();
         assert!(lazy.is_lazy());
         assert_eq!(lazy.file_list().unwrap(), vec![path.clone()], "{name}");
+    }
+}
+
+/// A dataset (24,000 x 24,000 Float32, 2.3 GB, one chunk written, the rest its fill value, written
+/// by h5py) is opened by window and read by window under a 4 GiB limit on the address space, which
+/// `usable_memory` honours; reading it whole is refused as a `ResourceLimit` before anything is
+/// allocated (its raw and decoded buffers would not fit together), not by running out of memory.
+/// The limit is set for a child process running this test, as the allocator tests of this file
+/// measure the process.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_variable_larger_than_the_memory_opens_by_window_and_is_refused_whole() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_sparse_large.h5");
+    if std::env::var_os("TERRIO_SPARSE_CHILD").is_none() {
+        let test = "a_variable_larger_than_the_memory_opens_by_window_and_is_refused_whole";
+        let status = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(format!("ulimit -v 4194304 && exec \"$0\" --exact {test}"))
+            .arg(std::env::current_exe().unwrap())
+            .env("TERRIO_SPARSE_CHILD", "1")
+            .status()
+            .unwrap();
+        assert!(status.success(), "the child under the memory limit failed");
+        return;
+    }
+    // The netCDF reader turns a grid without coordinates north-up, as GDAL does: the written chunk
+    // is at the bottom.
+    for (name, written_at, rows_reversed) in
+        [(format!("HDF5:\"{}\"://d", file.display()), 0, false), (format!("NETCDF:\"{}\":d", file.display()), 23_998, true)]
+    {
+        let mut lazy = LazyRaster::open(&name).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(lazy.is_lazy(), "{name}");
+        let origin = lazy.read_window(Window { x: 0, y: written_at, width: 3, height: 2 }, &WindowOptions::default()).unwrap();
+        let expected = if rows_reversed { [128.0, 129.0, 130.0, 0.0, 1.0, 2.0] } else { [0.0, 1.0, 2.0, 128.0, 129.0, 130.0] };
+        assert!(same(&origin.raster.data.to_f64_vec(), &expected), "{name}");
+        let far = lazy.read_window(Window { x: 20_000, y: 15_000, width: 2, height: 2 }, &WindowOptions::default()).unwrap();
+        assert!(same(&far.raster.data.to_f64_vec(), &[-1.0; 4]), "{name}");
+        let whole = Window::full(24_000, 24_000);
+        assert!(matches!(lazy.read_window(whole, &WindowOptions::default()), Err(terrio::Error::ResourceLimit(_))), "{name}");
+        assert!(matches!(lazy.read(), Err(terrio::Error::ResourceLimit(_))), "{name}");
     }
 }
