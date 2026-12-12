@@ -527,7 +527,9 @@ impl Mask {
                         let start = &cut[0].1;
                         let end = &cut[1].1;
                         let (from, to) = (point_key(start), point_key(end));
-                        if same(start, end) || (!nodes.is_empty() && !pieces.insert((from.min(to), from.max(to)))) {
+                        // A piece that rounding made a point is dropped only where cuts are noded, so that
+                        // layer_algebra's lines are as before.
+                        if (self.node_lines && same(start, end)) || (!nodes.is_empty() && !pieces.insert((from.min(to), from.max(to)))) {
                             continue;
                         }
                         let joins = lines.len() > part_start && !nodes.contains(&from);
