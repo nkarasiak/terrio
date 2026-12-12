@@ -3566,7 +3566,9 @@ lower-dimensional contacts, as GDAL does. Multi geometry layers retain their
 declared type; unspecified/collection layers retain boundary-only intersections.
 Attributes, schema, layer name and CRS are retained, with output IDs sequential
 from 1. Points retain Z/M; line cuts interpolate source Z/M, while constructed
-polygon topology is XY. Invalid geometries are refused; repair them first with
+polygon topology is XY. A line is also cut where it meets itself (or another line of
+its multi-line), as GDAL's GEOS overlay cuts it, so a line crossing itself comes out
+as one line per loop and tail, with the mean Z/M at the crossing. Invalid geometries are refused; repair them first with
 `make-valid`. Exact inclusion at a transformed boundary can differ from GDAL by
 a few floating-point units. Reprojection does not snap input points to the
 transformed boundary. If a polygon result cannot be
