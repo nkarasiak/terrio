@@ -15,7 +15,7 @@ use geo::algorithm::line_intersection::{LineIntersection, line_intersection};
 use geo::{Area, BooleanOps, BoundingRect, CoordsIter, Intersects};
 use rstar::primitives::{GeomWithData, Rectangle};
 use rstar::{AABB, RTree};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use wbvector::{Coord, Ring};
 
 use super::topology::{from_polygons, polygons, require_valid, union};
@@ -215,41 +215,49 @@ pub fn clip(layer: &Layer, region: &ClipRegion) -> Result<Layer> {
     let mask = Mask::new(polygons(geometry, 0)?).with_noded_lines();
     let keep_lower = matches!(layer.geom_type, None | Some(GeometryType::GeometryCollection));
     let mut out = super::geometry::header(layer, layer.geom_type);
-    let one = |f: &Feature| -> Result<Vec<Geometry>> {
-        let Some(g) = &f.geometry else { return Ok(vec![]) };
-        require_valid(g, f.fid)?;
-        let mut parts = Vec::new();
-        mask.intersection(g, keep_lower, &mut parts)?;
-        Ok(fit_type(parts, layer.geom_type))
-    };
-    let mut push = |f: &Feature, geometries: Vec<Geometry>| {
-        for geometry in geometries {
-            let mut attributes = f.attributes.clone();
-            attributes.resize(layer.schema.len(), crate::FieldValue::Null);
-            out.features.push(Feature { fid: out.features.len() as u64 + 1, geometry: Some(geometry), attributes });
-        }
-    };
-    let n = layer.features.len();
-    if crate::par::threads() == 1 || n < 512 {
-        for f in &layer.features {
-            push(f, one(f)?);
-        }
-    } else {
-        // Features are clipped independently, in chunks on the pool, and gathered in order, so the
-        // output and the first error are those of a sequential pass.
-        let size = crate::par::chunk_len(n, 256);
-        let chunks = crate::par::map_range(n.div_ceil(size), |c| {
-            layer.features[c * size..n.min((c + 1) * size)].iter().map(one).collect::<Result<Vec<_>>>()
-        });
-        for (f, geometries) in layer.features.iter().zip(chunks.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten()) {
-            push(f, geometries);
-        }
+    // The pool pays off only for many features.
+    let chunked = crate::par::threads() > 1 && layer.features.len() >= 512;
+    out.features = clip_features(layer, &mask, keep_lower, chunked)?;
+    for (k, f) in out.features.iter_mut().enumerate() {
+        f.fid = k as u64 + 1;
     }
     Ok(out)
 }
 
-/// The cuts of each segment of a line made by its own meetings, by segment: a fraction along it and a point.
-type SelfCuts = HashMap<usize, Vec<(f64, Coord)>>;
+/// The clipped features of a layer, in the order of a pass over its features, with attributes and
+/// no feature ids yet. Chunked, the features are clipped in chunks on the pool and gathered in order, so
+/// the output and the first error are those of a sequential pass.
+fn clip_features(layer: &Layer, mask: &Mask, keep_lower: bool, chunked: bool) -> Result<Vec<Feature>> {
+    let one = |f: &Feature, into: &mut Vec<Feature>| -> Result<()> {
+        let Some(g) = &f.geometry else { return Ok(()) };
+        require_valid(g, f.fid)?;
+        let mut parts = Vec::new();
+        mask.intersection(g, keep_lower, &mut parts)?;
+        for geometry in fit_type(parts, layer.geom_type) {
+            let mut attributes = f.attributes.clone();
+            attributes.resize(layer.schema.len(), crate::FieldValue::Null);
+            into.push(Feature { fid: 0, geometry: Some(geometry), attributes });
+        }
+        Ok(())
+    };
+    let n = layer.features.len();
+    if !chunked {
+        let mut out = Vec::new();
+        layer.features.iter().try_for_each(|f| one(f, &mut out))?;
+        return Ok(out);
+    }
+    let size = crate::par::chunk_len(n, 256);
+    let chunks = crate::par::map_range(n.div_ceil(size), |c| {
+        let mut out = Vec::new();
+        layer.features[c * size..n.min((c + 1) * size)].iter().try_for_each(|f| one(f, &mut out)).map(|()| out)
+    });
+    Ok(chunks.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten().collect())
+}
+
+/// The cuts of each segment of a line made by its own meetings, by segment: a point by the bits of its
+/// fraction along the segment (non-negative, so in order), kept once, so that many segments meeting
+/// at the same points cost memory per distinct point.
+type SelfCuts = HashMap<usize, BTreeMap<u64, Coord>>;
 
 /// A segment of a clipped line, and the part (line of a multi-line) it belongs to.
 struct Segment<'a> {
@@ -424,11 +432,20 @@ impl Mask {
             for c in points.into_iter().flatten() {
                 let (ti, tj) = (fraction(li, c), fraction(lj, c));
                 let (ci, cj) = (interpolate(si.a, si.b, ti, c), interpolate(sj.a, sj.b, tj, c));
+                // A vertex of the line, where the meeting is at one, gives its Z/M to both segments (the
+                // earlier one when both are vertices); else it is the mean of the two, as GEOS does.
                 let mean = |a: Option<f64>, b: Option<f64>| a.zip(b).map(|(a, b)| (a + b) / 2.0);
-                let node = Coord { x: ci.x, y: ci.y, z: mean(ci.z, cj.z), m: mean(ci.m, cj.m) };
+                let node = if ti == 0.0 || ti == 1.0 {
+                    ci
+                } else if tj == 0.0 || tj == 1.0 {
+                    cj
+                } else {
+                    Coord { x: ci.x, y: ci.y, z: mean(ci.z, cj.z), m: mean(ci.m, cj.m) }
+                };
                 nodes.insert(point_key(&node));
-                cuts.entry(j).or_default().push((tj, node.clone()));
-                cuts.entry(i).or_default().push((ti, node));
+                // `+ 0.0` turns -0.0 into 0.0.
+                cuts.entry(j).or_default().entry((tj + 0.0).to_bits()).or_insert_with(|| node.clone());
+                cuts.entry(i).or_default().entry((ti + 0.0).to_bits()).or_insert(node);
             }
         };
         let meets = |a: &[f64; 4], b: &[f64; 4]| a[0] <= b[1] && b[0] <= a[1] && a[2] <= b[3] && b[2] <= a[3];
@@ -464,7 +481,9 @@ impl Mask {
         let (self_cuts, mut nodes) = if self.node_lines { self.self_nodes(parts) } else { Default::default() };
         let mut lines: Vec<Vec<Coord>> = Vec::new();
         let mut contacts = Vec::new();
-        // Lines retracing one another leave the same piece twice; GEOS keeps one.
+        // Lines retracing one another leave the same piece twice; GEOS keeps one. Only overlapping
+        // segments (or identical parts) can repeat a piece, and each records a node, so the check
+        // runs only when there is one. A piece is a straight segment, its two ends identify it.
         let mut pieces = HashSet::new();
         let mut index = 0;
         for coords in parts {
@@ -477,7 +496,12 @@ impl Mask {
                 index += 1;
                 let (a, b) = (&pair[0], &pair[1]);
                 let segment = geo::Line::new(xy(a), xy(b));
-                let mut cuts = vec![(0.0, a.clone()), (1.0, b.clone())];
+                // A meeting's point comes first: where the cuts share a fraction, the first is kept.
+                let mut cuts: Vec<_> = self_cuts
+                    .get(&segment_index)
+                    .map(|m| m.iter().map(|(t, c)| (f64::from_bits(*t), c.clone())).collect())
+                    .unwrap_or_default();
+                cuts.extend([(0.0, a.clone()), (1.0, b.clone())]);
                 for edge in self.edges_at(segment) {
                     if let Some(hit) = line_intersection(segment, edge) {
                         let points = match hit {
@@ -494,9 +518,6 @@ impl Mask {
                             cuts.push((t, cut));
                         }
                     }
-                }
-                if let Some(extra) = self_cuts.get(&segment_index) {
-                    cuts.extend_from_slice(extra);
                 }
                 cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
                 cuts.dedup_by(|a, b| a.0 == b.0);
@@ -1017,7 +1038,7 @@ mod tests {
             ),
             // A line turning back from a vertex on the region's edge is cut there.
             ("LINESTRING (0.5 0.5,2 1,0.75 1.5)", &["LINESTRING (0.5 0.5,2 1)", "LINESTRING (2 1,0.75 1.5)"]),
-            // A line that only touches the edge of the region, or leaves a gap, stays as before.
+            // A line wholly inside the region, with no self-meeting, stays whole.
             ("LINESTRING (0.25 0.25,1.75 0.25,1.75 1.75,0.25 1.75)", &["LINESTRING (0.25 0.25,1.75 0.25,1.75 1.75,0.25 1.75)"]),
         ] {
             for ty in [Some(GeometryType::LineString), None] {
@@ -1076,30 +1097,114 @@ mod tests {
         assert_eq!(parts[1].first().map(|c| (c.x, c.y)), parts[1].last().map(|c| (c.x, c.y)));
     }
 
-    /// Many features, clipped on the pool, come out as a feature-by-feature pass gives them.
+    /// A vertex on another segment of the line gives its own Z/M to the meeting, on both sides, and the
+    /// first of two vertices at one point gives it, as GEOS does; elsewhere a crossing takes the mean.
     #[test]
-    fn many_features_keep_their_order_and_ids() {
-        let mut input = layer("LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)", Some(GeometryType::LineString));
+    fn a_vertex_on_another_segment_keeps_its_z_and_m() {
+        let zm = |xyzm: &[[f64; 4]]| {
+            let mut input = layer("LINESTRING (0 0,1 1)", Some(GeometryType::LineString));
+            input.features[0].geometry =
+                Some(Geometry::LineString(xyzm.iter().map(|c| Coord { x: c[0], y: c[1], z: Some(c[2]), m: Some(c[3]) }).collect()));
+            let out = clip(&input, &bbox()).unwrap();
+            out.features
+                .iter()
+                .map(|f| f.geometry.as_ref().unwrap().all_coords().iter().map(|c| (c.x, c.y, c.z.unwrap(), c.m.unwrap())).collect())
+                .collect::<Vec<Vec<_>>>()
+        };
+        // GDAL 3.13.3 (GEOS 3.14.1): a T, the vertex (0.75 0.25 9) on the first segment.
+        let t = zm(&[[0.25, 0.25, 1., 10.], [1.25, 0.25, 1., 10.], [1.25, 1.25, 1., 10.], [0.75, 0.25, 9., 90.], [0.75, 0.75, 1., 10.]]);
+        assert_eq!(
+            t,
+            vec![
+                vec![(0.25, 0.25, 1., 10.), (0.75, 0.25, 9., 90.)],
+                vec![(0.75, 0.25, 9., 90.), (1.25, 0.25, 1., 10.), (1.25, 1.25, 1., 10.), (0.75, 0.25, 9., 90.)],
+                vec![(0.75, 0.25, 9., 90.), (0.75, 0.75, 1., 10.)],
+            ]
+        );
+        // The same point a vertex twice, with 5 and then 7 (the way back along the second piece is the same piece).
+        let v = zm(&[[0.2, 0.2, 1., 10.], [1., 1., 5., 50.], [1.8, 0.2, 2., 20.], [1., 1., 7., 70.], [0.2, 1.8, 3., 30.]]);
+        assert_eq!(
+            v,
+            vec![
+                vec![(0.2, 0.2, 1., 10.), (1., 1., 5., 50.)],
+                vec![(1., 1., 5., 50.), (1.8, 0.2, 2., 20.)],
+                vec![(1., 1., 5., 50.), (0.2, 1.8, 3., 30.)],
+            ]
+        );
+    }
+    /// Many features clipped in chunks on the pool, whatever its size, come out as a pass over the
+    /// features gives them: the same parts, attributes and sequential ids, and the first error.
+    #[test]
+    fn chunked_clipping_keeps_the_order_and_ids() {
         let wkts = [
             "LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)",
             "LINESTRING (-1 1,3 1)",
             "LINESTRING (5 5,6 6)",
             "LINESTRING (0.5 0.5,1.5 0.5)",
         ];
+        let mut input = layer(wkts[0], Some(GeometryType::LineString));
         input.features = (0..2000u64)
             .map(|i| Feature { fid: i, geometry: Some(geometry(wkts[i as usize % 4])), attributes: vec![FieldValue::Integer(i as i64)] })
             .collect();
+        let mask = Mask::new(polygons(&bbox().geometry, 0).unwrap()).with_noded_lines();
+        let sequential = clip_features(&input, &mask, false, false).unwrap();
+        let chunked = clip_features(&input, &mask, false, true).unwrap();
+        assert_eq!(sequential.len(), 2000 / 4 * 5);
+        let flat = |fs: &[Feature]| fs.iter().map(|f| (f.geometry.clone(), f.attributes.clone())).collect::<Vec<_>>();
+        assert_eq!(flat(&sequential), flat(&chunked));
+        // Each feature on its own gives the same parts, ids from 1 in order.
         let whole = clip(&input, &bbox()).unwrap();
-        let mut one_by_one = Vec::new();
+        let mut single = crate::ops::geometry::header(&input, input.geom_type);
+        single.schema = input.schema.clone();
+        let mut parts = Vec::new();
         for f in &input.features {
-            let mut single = input.clone();
             single.features = vec![f.clone()];
-            one_by_one.extend(clip(&single, &bbox()).unwrap().features.into_iter().map(|o| (o.geometry, o.attributes)));
+            parts.extend(clip(&single, &bbox()).unwrap().features.into_iter().map(|o| (o.geometry, o.attributes)));
         }
-        assert_eq!(whole.features.len(), one_by_one.len());
-        for (k, (f, (g, a))) in whole.features.iter().zip(one_by_one).enumerate() {
+        assert_eq!(whole.features.len(), parts.len());
+        for (k, (f, (g, a))) in whole.features.iter().zip(parts).enumerate() {
             assert_eq!((f.fid, &f.geometry, &f.attributes), (k as u64 + 1, &g, &a));
         }
+        // The first error in feature order, not the first to fail.
+        input.features[1500].geometry = Some(geometry("LINESTRING (0 0,1 1)"));
+        if let Some(Geometry::LineString(cs)) = &mut input.features[1500].geometry {
+            cs[1] = cs[0].clone();
+        }
+        input.features[300].geometry = input.features[1500].geometry.clone();
+        input.features[1500].fid = 1500;
+        input.features[300].fid = 300;
+        let seq = clip_features(&input, &mask, false, false).unwrap_err().to_string();
+        assert!(seq.contains("300"), "{seq}");
+        assert_eq!(clip_features(&input, &mask, false, true).unwrap_err().to_string(), seq);
+    }
+
+    /// A meeting on the region's edge keeps its mean Z/M, not the edge cut's (GDAL 3.13.3, GEOS 3.14.1).
+    #[test]
+    fn a_crossing_on_the_region_edge_keeps_its_mean_z_and_m() {
+        let line = |a: [f64; 2], b: [f64; 2], z: f64, m: f64| {
+            vec![Coord { x: a[0], y: a[1], z: Some(z), m: Some(m) }, Coord { x: b[0], y: b[1], z: Some(z), m: Some(m) }]
+        };
+        let mut input = layer("LINESTRING (0 0,1 1)", Some(GeometryType::LineString));
+        input.features[0].geometry =
+            Some(Geometry::MultiLineString(vec![line([-1., 0.5], [1., 1.5], 0., 1.), line([-1., 1.5], [1., 0.5], 10., 3.)]));
+        let out = clip(&input, &bbox()).unwrap();
+        let parts: Vec<Vec<(f64, f64, f64, f64)>> = out
+            .features
+            .iter()
+            .map(|f| f.geometry.as_ref().unwrap().all_coords().iter().map(|c| (c.x, c.y, c.z.unwrap(), c.m.unwrap())).collect())
+            .collect();
+        assert_eq!(parts, vec![vec![(0., 1., 5., 2.), (1., 1.5, 0., 1.)], vec![(0., 1., 5., 2.), (1., 0.5, 10., 3.)]]);
+    }
+    /// A line retracing the same segment thousands of times is clipped to that segment, and its cuts
+    /// are kept once (they were once stored for every pair of segments).
+    #[test]
+    fn a_retraced_segment_is_cut_once() {
+        let coords: Vec<_> = (0..=1200).map(|i| Coord::xy(if i % 2 == 0 { 0.25 } else { 1.75 }, 1.0)).collect();
+        let mut input = layer("LINESTRING (0 0,1 1)", Some(GeometryType::LineString));
+        input.features[0].geometry = Some(Geometry::LineString(coords));
+        let out = clip(&input, &bbox()).unwrap();
+        assert_eq!(out.features.len(), 1);
+        assert_eq!(out.features[0].geometry, Some(geometry("LINESTRING (0.25 1,1.75 1)")));
     }
 
     #[test]
