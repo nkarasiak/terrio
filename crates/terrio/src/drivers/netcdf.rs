@@ -1111,6 +1111,13 @@ impl crate::cog::WindowSource for NcWindow {
             crate::dataset::fallible::check_raster_buffer("a window", window.width, window.height, bands.len(), data_type)?;
         }
         let whole = window == crate::Window::full(p.cols, p.rows) && bands.iter().copied().eq(1..=p.bands);
+        if whole && let Some(data_type) = pixel_type(&p.dtype, p.unsigned) {
+            // The variable is read into an array, then copied into the raster's samples: both are
+            // held at once.
+            let bytes = [p.cols, p.rows, p.bands, data_type.size_bytes(), 2].iter().try_fold(1usize, |n, &d| n.checked_mul(d));
+            crate::dataset::fallible::check_usable(bytes, || format!("netCDF variable {} read whole", p.name))
+                .map_err(Error::ResourceLimit)?;
+        }
         let selection = if whole { None } else { Some((window, bands.as_slice())) };
         p.read(&self.file, &self.path, selection, cancel)
     }
