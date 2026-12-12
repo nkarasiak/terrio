@@ -47,7 +47,8 @@ impl Huffman {
     /// An entry of [`Self::combined`] is `total_bits | (run + 1) << 8 | coefficient << 16`, with
     /// the coefficient a sign-extended `i16`: `total_bits` is the code's length plus the `SSSS`
     /// extra bits that follow it. The run field is 16 for a ZRL symbol (`0xF0`) and 0 for any
-    /// other symbol without extra bits (end of block); DC entries leave it 0.
+    /// other symbol without extra bits (end of block, as a sequential scan reads them: the
+    /// progressive decoders do not use this table); DC entries leave it 0.
     pub(super) fn new(counts: &[u8; 16], values: Vec<u8>, ac: bool) -> Result<Self> {
         let mut maxcode = [-1i32; 18];
         let mut valptr = [0i32; 17];

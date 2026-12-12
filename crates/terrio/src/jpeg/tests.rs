@@ -348,6 +348,12 @@ fn combined_lookup_decoder_matches_the_streaming_reader_on_noisy_streams() {
             assert!(eager.data == streaming.data, "{sampling:?}, restart {restart}, optimized {optimized}");
             checked += 1;
         }
+        // Cut anywhere in the entropy-coded data, as libjpeg continues with zero bits: the two
+        // readers still agree, errors included.
+        for cut in (bytes.len() - 12..bytes.len()).chain((600..bytes.len()).step_by(37)) {
+            let (eager, streaming) = (decode(&bytes[..cut], Color::Raw), decode_streaming_bytes(&bytes[..cut], Color::Raw));
+            assert_eq!(eager.map(|i| i.data).ok(), streaming.map(|i| i.data).ok(), "{sampling:?}, restart {restart}, cut {cut}");
+        }
     }
     assert_eq!(checked, 10);
     assert!(stuffed > 20, "{stuffed} stuffed bytes");
