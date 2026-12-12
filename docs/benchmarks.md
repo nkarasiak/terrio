@@ -356,13 +356,15 @@ Each output is deleted after its sample, and the run's output directory when it 
 Zarr writes load a GeoTIFF fixture as GeoTIFF writes do and write it with
 `terrio.write_raster(driver="Zarr", compress=..., options={"FORMAT": ...})` and GDAL's Zarr driver
 (`FORMAT`, `COMPRESS`), each in 256 x 256 chunks, their default; outputs are compared the same way,
-and so are the codecs of the raster array (names and levels), which equal pixels do not show.
+and so are the codecs of the raster array (names, levels and chunk shape), which equal pixels do not show.
 Output sizes are the whole stores', X and Y coordinate arrays and metadata included (GDAL's
 12-band store also holds a PAM sidecar).
 terrio writes ZSTD at level 1, so GDAL is given `ZSTD_LEVEL=1` (its default is 13); ZLIB and GZIP
-are level 6 in both, and ZLIB is Zarr v2 only in both. terrio's Zarr writer also reads its codec
-from `options={"COMPRESS": ...}`, but not GDAL's `*_LEVEL` options. Sharding, Blosc and other chunk
-sizes are not measured: terrio cannot write them.
+are level 6 in both, and ZLIB and LZ4 are Zarr v2 only in both. The Blosc cases (`BLOSC_CNAME`,
+`BLOSC_SHUFFLE`), LZ4 and a 512 x 512 `BLOCKSIZE` are given to both writers as GDAL's creation
+options, and the chunk shape and Blosc parameters are compared with the codecs. Sharding is not
+measured: GDAL 3.13.3 has no creation option to write it. terrio's Blosc chunks are written by its
+own encoders: they decode as GDAL's, with sizes within about 10% of GDAL's.
 GDAL's Zarr writer runs on one thread whatever `GDAL_NUM_THREADS` is, so `v2_threads1` also
 compares terrio on one thread. GDAL 3.13.3 keeps a multi-band array's CRS in a PAM sidecar it does
 not read back: the 12-band reference is compared through a VRT carrying the source's CRS. In Zarr
