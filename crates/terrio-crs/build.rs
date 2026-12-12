@@ -60,7 +60,12 @@ fn line_index(text: &[u8]) -> Vec<u8> {
         else {
             continue;
         };
-        if geog == code && !flags.contains('3') && proj.starts_with("+proj=longlat") {
+        // As `geographic_on` reads the fields: the geographic CRS's code is the line's, numerically.
+        if let (Ok(code), Ok(geog)) = (code.parse::<u32>(), geog.parse::<u32>())
+            && geog == code
+            && !flags.contains('3')
+            && proj.starts_with("+proj=longlat")
+        {
             datums.extend(datum.parse::<u32>());
         }
     }
