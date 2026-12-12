@@ -15,7 +15,7 @@ use geo::algorithm::line_intersection::{LineIntersection, line_intersection};
 use geo::{Area, BooleanOps, BoundingRect, CoordsIter, Intersects};
 use rstar::primitives::{GeomWithData, Rectangle};
 use rstar::{AABB, RTree};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use wbvector::{Coord, Ring};
 
 use super::topology::{from_polygons, polygons, require_valid, union};
@@ -212,21 +212,52 @@ pub fn clip(layer: &Layer, region: &ClipRegion) -> Result<Layer> {
     if transformed.is_some() {
         require_valid(geometry, 0)?;
     }
-    let mask = Mask::new(polygons(geometry, 0)?);
+    let mask = Mask::new(polygons(geometry, 0)?).with_noded_lines();
     let keep_lower = matches!(layer.geom_type, None | Some(GeometryType::GeometryCollection));
     let mut out = super::geometry::header(layer, layer.geom_type);
-    for f in &layer.features {
-        let Some(g) = &f.geometry else { continue };
+    let one = |f: &Feature| -> Result<Vec<Geometry>> {
+        let Some(g) = &f.geometry else { return Ok(vec![]) };
         require_valid(g, f.fid)?;
         let mut parts = Vec::new();
         mask.intersection(g, keep_lower, &mut parts)?;
-        for geometry in fit_type(parts, layer.geom_type) {
+        Ok(fit_type(parts, layer.geom_type))
+    };
+    let mut push = |f: &Feature, geometries: Vec<Geometry>| {
+        for geometry in geometries {
             let mut attributes = f.attributes.clone();
             attributes.resize(layer.schema.len(), crate::FieldValue::Null);
             out.features.push(Feature { fid: out.features.len() as u64 + 1, geometry: Some(geometry), attributes });
         }
+    };
+    let n = layer.features.len();
+    if crate::par::threads() == 1 || n < 512 {
+        for f in &layer.features {
+            push(f, one(f)?);
+        }
+    } else {
+        // Features are clipped independently, in chunks on the pool, and gathered in order, so the
+        // output and the first error are those of a sequential pass.
+        let size = crate::par::chunk_len(n, 256);
+        let chunks = crate::par::map_range(n.div_ceil(size), |c| {
+            layer.features[c * size..n.min((c + 1) * size)].iter().map(one).collect::<Result<Vec<_>>>()
+        });
+        for (f, geometries) in layer.features.iter().zip(chunks.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten()) {
+            push(f, geometries);
+        }
     }
     Ok(out)
+}
+
+/// The cuts of each segment of a line made by its own meetings, by segment: a fraction along it and a point.
+type SelfCuts = HashMap<usize, Vec<(f64, Coord)>>;
+
+/// A segment of a clipped line, and the part (line of a multi-line) it belongs to.
+struct Segment<'a> {
+    a: &'a Coord,
+    b: &'a Coord,
+    part: usize,
+    /// Its extent: x min, x max, y min, y max.
+    span: [f64; 4],
 }
 
 pub(super) struct Mask {
@@ -235,6 +266,8 @@ pub(super) struct Mask {
     edges: Vec<geo::Line<f64>>,
     index: RTree<GeomWithData<Rectangle<[f64; 2]>, usize>>,
     vertices: RTree<[f64; 2]>,
+    /// Whether a line is cut where it meets itself, as GEOS's overlay does.
+    node_lines: bool,
 }
 
 fn envelope(line: geo::Line<f64>) -> AABB<[f64; 2]> {
@@ -248,6 +281,28 @@ fn xy(c: &Coord) -> geo::Coord<f64> {
 }
 fn same(a: &Coord, b: &Coord) -> bool {
     a.x == b.x && a.y == b.y
+}
+/// The bits of a coordinate's XY, with -0.0 as 0.0, to hash and compare points exactly.
+fn point_key(c: &Coord) -> [u64; 2] {
+    [if c.x == 0.0 { 0 } else { c.x.to_bits() }, if c.y == 0.0 { 0 } else { c.y.to_bits() }]
+}
+/// Which side of a line a point is on, 1 or -1, by plain floating point with a margin for its rounding;
+/// 0 when the point may lie on the line.
+fn side(l: geo::Line<f64>, p: geo::Coord<f64>) -> i8 {
+    let a = (l.end.x - l.start.x) * (p.y - l.start.y);
+    let b = (l.end.y - l.start.y) * (p.x - l.start.x);
+    let margin = 1e-12 * (a.abs() + b.abs());
+    if a - b > margin {
+        1
+    } else if b - a > margin {
+        -1
+    } else {
+        0
+    }
+}
+/// Whether two segments surely do not meet: each lies wholly to one side of the other's line.
+fn surely_apart(a: geo::Line<f64>, b: geo::Line<f64>) -> bool {
+    side(a, b.start) * side(a, b.end) > 0 || side(b, a.start) * side(b, a.end) > 0
 }
 fn point(c: &Coord) -> geo::Point<f64> {
     geo::Point(xy(c))
@@ -274,7 +329,13 @@ impl Mask {
             RTree::bulk_load(edges.iter().enumerate().map(|(i, l)| GeomWithData::new(Rectangle::from_aabb(envelope(*l)), i)).collect());
         let bounds = area.bounding_rect();
         let vertices = RTree::bulk_load(area.coords_iter().map(|c| [c.x, c.y]).collect());
-        Self { area, bounds, edges, index, vertices }
+        Self { area, bounds, edges, index, vertices, node_lines: false }
+    }
+    /// Cuts the lines it clips where they meet themselves or one another, as GEOS's overlay (and
+    /// so `gdal vector clip`) does: a line crossing itself comes out as one line per loop and tail.
+    pub(super) fn with_noded_lines(mut self) -> Self {
+        self.node_lines = true;
+        self
     }
     pub(super) fn covers(&self, p: geo::Coord<f64>) -> bool {
         let Some(bounds) = self.bounds else {
@@ -309,45 +370,156 @@ impl Mask {
     fn edges_at(&self, line: geo::Line<f64>) -> impl Iterator<Item = geo::Line<f64>> + '_ {
         self.index.locate_in_envelope_intersecting(envelope(line)).map(|e| self.edges[e.data])
     }
-    fn line(&self, coords: &[Coord], keep_lower: bool, out: &mut Vec<Geometry>) {
+    /// The cuts of a line's own segments: where two of them meet other than end to end (a crossing,
+    /// a vertex on another segment, an overlap), as the cuts of each segment, and the meeting points.
+    /// A crossing takes the mean Z and M of its two segments, as GEOS does.
+    fn self_nodes(&self, parts: &[&[Coord]]) -> (SelfCuts, HashSet<[u64; 2]>) {
+        let mut cuts = SelfCuts::new();
+        let mut nodes = HashSet::new();
+        // Cuts matter only where the line is inside the region, so a line outside its bounds has none.
+        let Some(bounds) = self.bounds else {
+            return (cuts, nodes);
+        };
+        let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+        for coords in parts {
+            for c in *coords {
+                lo = [lo[0].min(c.x), lo[1].min(c.y)];
+                hi = [hi[0].max(c.x), hi[1].max(c.y)];
+            }
+        }
+        if lo[0] > bounds.max().x || hi[0] < bounds.min().x || lo[1] > bounds.max().y || hi[1] < bounds.min().y {
+            return (cuts, nodes);
+        }
+        let mut segments = Vec::with_capacity(parts.iter().map(|p| p.len()).sum());
+        for (part, coords) in parts.iter().enumerate() {
+            for p in coords.windows(2).filter(|p| !same(&p[0], &p[1])) {
+                let span = [p[0].x.min(p[1].x), p[0].x.max(p[1].x), p[0].y.min(p[1].y), p[0].y.max(p[1].y)];
+                segments.push(Segment { a: &p[0], b: &p[1], part, span });
+            }
+        }
+        let n = segments.len();
+        if n < 2 {
+            return (cuts, nodes);
+        }
+        let line = |i: usize| geo::Line::new(xy(segments[i].a), xy(segments[i].b));
+        let mut pair = |i: usize, j: usize| {
+            let (si, sj) = (&segments[i], &segments[j]);
+            let (li, lj) = (line(i), line(j));
+            // Segments next to each other, or the ends of a closed line, share a vertex, and meet
+            // elsewhere only by retracing one another.
+            let neighbours = si.part == sj.part
+                && (j == i + 1
+                    || ((i == 0 || segments[i - 1].part != si.part)
+                        && (j + 1 == n || segments[j + 1].part != sj.part)
+                        && same(si.a, sj.b)));
+            if if neighbours { side(li, lj.end) != 0 } else { surely_apart(li, lj) } {
+                return;
+            }
+            let Some(hit) = line_intersection(li, lj) else { return };
+            let points = match hit {
+                LineIntersection::SinglePoint { intersection, .. } if !neighbours => [Some(intersection), None],
+                LineIntersection::SinglePoint { .. } => return,
+                LineIntersection::Collinear { intersection } => [Some(intersection.start), Some(intersection.end)],
+            };
+            for c in points.into_iter().flatten() {
+                let (ti, tj) = (fraction(li, c), fraction(lj, c));
+                let (ci, cj) = (interpolate(si.a, si.b, ti, c), interpolate(sj.a, sj.b, tj, c));
+                let mean = |a: Option<f64>, b: Option<f64>| a.zip(b).map(|(a, b)| (a + b) / 2.0);
+                let node = Coord { x: ci.x, y: ci.y, z: mean(ci.z, cj.z), m: mean(ci.m, cj.m) };
+                nodes.insert(point_key(&node));
+                cuts.entry(j).or_default().push((tj, node.clone()));
+                cuts.entry(i).or_default().push((ti, node));
+            }
+        };
+        let meets = |a: &[f64; 4], b: &[f64; 4]| a[0] <= b[1] && b[0] <= a[1] && a[2] <= b[3] && b[2] <= a[3];
+        if n > 32 {
+            let tree = RTree::bulk_load(
+                segments
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| GeomWithData::new(Rectangle::from_corners([s.span[0], s.span[2]], [s.span[1], s.span[3]]), i))
+                    .collect(),
+            );
+            for (i, segment) in segments.iter().enumerate() {
+                let s = segment.span;
+                tree.locate_in_envelope_intersecting(AABB::from_corners([s[0], s[2]], [s[1], s[3]]))
+                    .map(|e| e.data)
+                    .filter(|&j| j > i)
+                    .for_each(|j| pair(i, j));
+            }
+        } else {
+            for (i, si) in segments.iter().enumerate() {
+                for (j, sj) in segments.iter().enumerate().skip(i + 1) {
+                    if meets(&si.span, &sj.span) {
+                        pair(i, j);
+                    }
+                }
+            }
+        }
+        (cuts, nodes)
+    }
+    /// Clips the lines of one geometry. With `node_lines`, they are cut where they meet themselves or
+    /// one another, as GEOS's overlay cuts them; the cuts are found on the source segments.
+    fn line(&self, parts: &[&[Coord]], keep_lower: bool, out: &mut Vec<Geometry>) {
+        let (self_cuts, mut nodes) = if self.node_lines { self.self_nodes(parts) } else { Default::default() };
         let mut lines: Vec<Vec<Coord>> = Vec::new();
         let mut contacts = Vec::new();
-        for pair in coords.windows(2) {
-            let a = &pair[0];
-            let b = &pair[1];
-            if same(a, b) {
-                continue;
-            }
-            let segment = geo::Line::new(xy(a), xy(b));
-            let mut cuts = vec![(0.0, a.clone()), (1.0, b.clone())];
-            for edge in self.edges_at(segment) {
-                if let Some(hit) = line_intersection(segment, edge) {
-                    let points = match hit {
-                        LineIntersection::SinglePoint { intersection, .. } => vec![intersection],
-                        LineIntersection::Collinear { intersection } => vec![intersection.start, intersection.end],
-                    };
-                    for c in points {
-                        let t = fraction(segment, c);
-                        cuts.push((t, interpolate(a, b, t, c)));
+        // Lines retracing one another leave the same piece twice; GEOS keeps one.
+        let mut pieces = HashSet::new();
+        let mut index = 0;
+        for coords in parts {
+            let part_start = lines.len();
+            for pair in coords.windows(2) {
+                if same(&pair[0], &pair[1]) {
+                    continue;
+                }
+                let segment_index = index;
+                index += 1;
+                let (a, b) = (&pair[0], &pair[1]);
+                let segment = geo::Line::new(xy(a), xy(b));
+                let mut cuts = vec![(0.0, a.clone()), (1.0, b.clone())];
+                for edge in self.edges_at(segment) {
+                    if let Some(hit) = line_intersection(segment, edge) {
+                        let points = match hit {
+                            LineIntersection::SinglePoint { intersection, .. } => vec![intersection],
+                            LineIntersection::Collinear { intersection } => vec![intersection.start, intersection.end],
+                        };
+                        for c in points {
+                            let t = fraction(segment, c);
+                            let cut = interpolate(a, b, t, c);
+                            // A vertex on the region's edge is a node, where the line is cut as it touches the edge.
+                            if self.node_lines && (t == 0.0 || t == 1.0) {
+                                nodes.insert(point_key(&cut));
+                            }
+                            cuts.push((t, cut));
+                        }
                     }
                 }
-            }
-            cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
-            cuts.dedup_by(|a, b| a.0 == b.0);
-            for cut in cuts.windows(2) {
-                let mid = geo::Point::new(cut[0].1.x * 0.5 + cut[1].1.x * 0.5, cut[0].1.y * 0.5 + cut[1].1.y * 0.5);
-                if self.covers(mid.0) {
-                    let start = &cut[0].1;
-                    let end = &cut[1].1;
-                    if let Some(last) = lines.last_mut().filter(|l| same(l.last().unwrap(), start)) {
-                        last.push(end.clone());
-                    } else {
-                        lines.push(vec![start.clone(), end.clone()]);
+                if let Some(extra) = self_cuts.get(&segment_index) {
+                    cuts.extend_from_slice(extra);
+                }
+                cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
+                cuts.dedup_by(|a, b| a.0 == b.0);
+                for cut in cuts.windows(2) {
+                    let mid = geo::Point::new(cut[0].1.x * 0.5 + cut[1].1.x * 0.5, cut[0].1.y * 0.5 + cut[1].1.y * 0.5);
+                    if self.covers(mid.0) {
+                        let start = &cut[0].1;
+                        let end = &cut[1].1;
+                        let (from, to) = (point_key(start), point_key(end));
+                        if same(start, end) || (!nodes.is_empty() && !pieces.insert((from.min(to), from.max(to)))) {
+                            continue;
+                        }
+                        let joins = lines.len() > part_start && !nodes.contains(&from);
+                        if let Some(last) = lines.last_mut().filter(|l| joins && same(l.last().unwrap(), start)) {
+                            last.push(end.clone());
+                        } else {
+                            lines.push(vec![start.clone(), end.clone()]);
+                        }
                     }
                 }
-            }
-            if keep_lower {
-                contacts.extend(cuts.into_iter().map(|(_, c)| c).filter(|c| self.covers(xy(c))));
+                if keep_lower {
+                    contacts.extend(cuts.into_iter().map(|(_, c)| c).filter(|c| self.covers(xy(c))));
+                }
             }
         }
         if !contacts.is_empty() {
@@ -367,7 +539,6 @@ impl Mask {
                     .any(|entry| segments[entry.data].intersects(&point(c)))
             };
             out.retain(|g| !matches!(g, Geometry::Point(c) if on_line(c)));
-            let point_key = |c: &Coord| [if c.x == 0.0 { 0 } else { c.x.to_bits() }, if c.y == 0.0 { 0 } else { c.y.to_bits() }];
             let mut points: HashSet<_> =
                 out.iter().filter_map(|g| if let Geometry::Point(c) = g { Some(point_key(c)) } else { None }).collect();
             for c in contacts {
@@ -390,12 +561,8 @@ impl Mask {
                     self.intersection(&Geometry::Point(c.clone()), keep_lower, out)?;
                 }
             }
-            Geometry::LineString(cs) => self.line(cs, keep_lower, out),
-            Geometry::MultiLineString(ls) => {
-                for l in ls {
-                    self.line(l, keep_lower, out);
-                }
-            }
+            Geometry::LineString(cs) => self.line(&[cs], keep_lower, out),
+            Geometry::MultiLineString(ls) => self.line(&ls.iter().map(Vec::as_slice).collect::<Vec<_>>(), keep_lower, out),
             Geometry::Polygon { .. } | Geometry::MultiPolygon(_) => {
                 let shape = polygons(g, 0).expect("validated polygon");
                 // Disjoint bounds cannot produce area or boundary contacts.
@@ -782,6 +949,156 @@ mod tests {
                 let p = geo::coord! {x:x as f64/4.,y:y as f64/4.};
                 assert_eq!(mask.covers(p), mask.area.intersects(&geo::Point(p)), "{p:?}");
             }
+        }
+    }
+
+    /// Each part of a clipped line, as its XY vertices, within 1e-9 of the expected ones.
+    fn assert_parts(out: &Layer, expected: &[&str], what: &str) {
+        let parts: Vec<Vec<(f64, f64)>> =
+            out.features.iter().map(|f| f.geometry.as_ref().unwrap().all_coords().iter().map(|c| (c.x, c.y)).collect()).collect();
+        let want: Vec<Vec<(f64, f64)>> = expected.iter().map(|w| geometry(w).all_coords().iter().map(|c| (c.x, c.y)).collect()).collect();
+        assert_eq!(parts.len(), want.len(), "{what}: {parts:?}");
+        for (p, w) in parts.iter().zip(&want) {
+            assert!(
+                p.len() == w.len() && p.iter().zip(w).all(|(p, w)| (p.0 - w.0).abs() < 1e-9 && (p.1 - w.1).abs() < 1e-9),
+                "{what}: {parts:?}"
+            );
+        }
+    }
+    /// A line that meets itself is cut there, as `gdal vector clip` (GDAL 3.13.3, GEOS 3.14) cuts it:
+    /// one line per loop and tail, in the order along the source, whether it lies inside the region
+    /// or crosses its edge, and a line meeting only its own ends stays whole. A line is cut likewise
+    /// where a vertex touches the region's edge.
+    #[test]
+    fn lines_are_cut_where_they_meet_themselves() {
+        for (input, expected) in [
+            (
+                "LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)",
+                &["LINESTRING (0.25 0.25,1 1)", "LINESTRING (1 1,1.75 1.75,1.75 0.25,1 1)", "LINESTRING (1 1,0.25 1.75)"][..],
+            ),
+            (
+                "LINESTRING (0.25 0.25,3 3,3 0.25,0.25 1.75)",
+                &[
+                    "LINESTRING (0.25 0.25,1.22058823529412 1.22058823529412)",
+                    "LINESTRING (1.22058823529412 1.22058823529412,2 2)",
+                    "LINESTRING (2 0.795454545454545,1.22058823529412 1.22058823529412)",
+                    "LINESTRING (1.22058823529412 1.22058823529412,0.25 1.75)",
+                ],
+            ),
+            // A vertex on the line's earlier crossing point is the same node.
+            (
+                "LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,1 1,0.25 1.75)",
+                &["LINESTRING (0.25 0.25,1 1)", "LINESTRING (1 1,1.75 1.75,1.75 0.25,1 1)", "LINESTRING (1 1,0.25 1.75)"],
+            ),
+            // A vertex on another segment of the line (a T) is a node.
+            (
+                "LINESTRING (0.25 0.25,1.25 0.25,1.25 1.25,0.75 0.25,0.75 0.75)",
+                &[
+                    "LINESTRING (0.25 0.25,0.75 0.25)",
+                    "LINESTRING (0.75 0.25,1.25 0.25,1.25 1.25,0.75 0.25)",
+                    "LINESTRING (0.75 0.25,0.75 0.75)",
+                ],
+            ),
+            // A closed line without a crossing, and one starting on a loop it closes, are kept whole or cut at the crossing only.
+            (
+                "LINESTRING (0.25 0.25,1.75 0.25,1.75 1.75,0.25 1.75,0.25 0.25)",
+                &["LINESTRING (0.25 0.25,1.75 0.25,1.75 1.75,0.25 1.75,0.25 0.25)"],
+            ),
+            (
+                "LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75,0.25 0.25)",
+                &["LINESTRING (0.25 0.25,1 1)", "LINESTRING (1 1,1.75 1.75,1.75 0.25,1 1)", "LINESTRING (1 1,0.25 1.75,0.25 0.25)"],
+            ),
+            // Lines retracing one another leave each piece once.
+            ("LINESTRING (0.25 0.25,1.25 0.25,0.75 0.25)", &["LINESTRING (0.25 0.25,0.75 0.25)", "LINESTRING (0.75 0.25,1.25 0.25)"]),
+            // The lines of a multi-line are cut where they cross one another.
+            (
+                "MULTILINESTRING ((0.25 0.25,1.75 1.75),(0.25 1.75,1.75 0.25))",
+                &["LINESTRING (0.25 0.25,1 1)", "LINESTRING (1 1,1.75 1.75)", "LINESTRING (0.25 1.75,1 1)", "LINESTRING (1 1,1.75 0.25)"],
+            ),
+            // A line turning back from a vertex on the region's edge is cut there.
+            ("LINESTRING (0.5 0.5,2 1,0.75 1.5)", &["LINESTRING (0.5 0.5,2 1)", "LINESTRING (2 1,0.75 1.5)"]),
+            // A line that only touches the edge of the region, or leaves a gap, stays as before.
+            ("LINESTRING (0.25 0.25,1.75 0.25,1.75 1.75,0.25 1.75)", &["LINESTRING (0.25 0.25,1.75 0.25,1.75 1.75,0.25 1.75)"]),
+        ] {
+            for ty in [Some(GeometryType::LineString), None] {
+                let out = clip(&layer(input, ty), &bbox()).unwrap();
+                if ty.is_some() {
+                    assert_parts(&out, expected, input);
+                    assert!(out.features.iter().all(|f| f.fid > 0 && f.attributes == vec![FieldValue::Integer(5)]), "{input}");
+                } else {
+                    let total: usize = out.features.iter().map(|f| f.geometry.as_ref().unwrap().all_coords().len()).sum();
+                    assert_eq!(total, expected.iter().map(|w| geometry(w).all_coords().len()).sum::<usize>(), "{input}");
+                }
+            }
+        }
+    }
+    /// A crossing takes the mean Z and M of the two segments that cross, as GEOS does.
+    #[test]
+    fn a_crossing_takes_the_mean_z_and_m() {
+        let mut input = layer("LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)", Some(GeometryType::LineString));
+        input.features[0].geometry = Some(Geometry::LineString(vec![
+            Coord { x: 0.25, y: 0.25, z: Some(1.), m: Some(10.) },
+            Coord { x: 1.75, y: 1.75, z: Some(2.), m: Some(20.) },
+            Coord { x: 1.75, y: 0.25, z: Some(3.), m: Some(30.) },
+            Coord { x: 0.25, y: 1.75, z: Some(4.), m: Some(40.) },
+        ]));
+        let out = clip(&input, &bbox()).unwrap();
+        let ends: Vec<_> = out
+            .features
+            .iter()
+            .map(|f| f.geometry.as_ref().unwrap().all_coords())
+            .map(|c| (c[0].z, c[0].m, c.last().unwrap().z, c.last().unwrap().m))
+            .collect();
+        assert_eq!(
+            ends,
+            vec![
+                (Some(1.), Some(10.), Some(2.5), Some(25.)),
+                (Some(2.5), Some(25.), Some(2.5), Some(25.)),
+                (Some(2.5), Some(25.), Some(4.), Some(40.))
+            ]
+        );
+    }
+    /// A long line (the segments are indexed) is cut at its one crossing, and the pieces are as long as the line.
+    #[test]
+    fn long_lines_are_cut_where_they_meet_themselves() {
+        let mut coords: Vec<_> = (0..=40).map(|i| Coord::xy(0.1 + 0.04 * i as f64, 0.5 + (i % 2) as f64 * 0.01)).collect();
+        coords.extend([Coord::xy(1.7, 1.0), Coord::xy(1.0, 1.0), Coord::xy(1.0, 0.2)]);
+        let length = |cs: &[Coord]| cs.windows(2).map(|p| (p[1].x - p[0].x).hypot(p[1].y - p[0].y)).sum::<f64>();
+        let mut input = layer("LINESTRING (0 0,1 1)", Some(GeometryType::LineString));
+        input.features[0].geometry = Some(Geometry::LineString(coords.clone()));
+        let out = clip(&input, &bbox()).unwrap();
+        let parts: Vec<_> =
+            out.features.iter().map(|f| f.geometry.as_ref().unwrap().all_coords().into_iter().cloned().collect::<Vec<_>>()).collect();
+        assert_eq!(parts.len(), 3);
+        assert!((parts.iter().map(|p| length(p)).sum::<f64>() - length(&coords)).abs() < 1e-9);
+        assert_eq!(parts[0].last().unwrap().x, 1.0);
+        assert_eq!((parts[1][0].x, parts[1][0].y), (1.0, parts[0].last().unwrap().y));
+        assert_eq!(parts[1].first().map(|c| (c.x, c.y)), parts[1].last().map(|c| (c.x, c.y)));
+    }
+
+    /// Many features, clipped on the pool, come out as a feature-by-feature pass gives them.
+    #[test]
+    fn many_features_keep_their_order_and_ids() {
+        let mut input = layer("LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)", Some(GeometryType::LineString));
+        let wkts = [
+            "LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)",
+            "LINESTRING (-1 1,3 1)",
+            "LINESTRING (5 5,6 6)",
+            "LINESTRING (0.5 0.5,1.5 0.5)",
+        ];
+        input.features = (0..2000u64)
+            .map(|i| Feature { fid: i, geometry: Some(geometry(wkts[i as usize % 4])), attributes: vec![FieldValue::Integer(i as i64)] })
+            .collect();
+        let whole = clip(&input, &bbox()).unwrap();
+        let mut one_by_one = Vec::new();
+        for f in &input.features {
+            let mut single = input.clone();
+            single.features = vec![f.clone()];
+            one_by_one.extend(clip(&single, &bbox()).unwrap().features.into_iter().map(|o| (o.geometry, o.attributes)));
+        }
+        assert_eq!(whole.features.len(), one_by_one.len());
+        for (k, (f, (g, a))) in whole.features.iter().zip(one_by_one).enumerate() {
+            assert_eq!((f.fid, &f.geometry, &f.attributes), (k as u64 + 1, &g, &a));
         }
     }
 

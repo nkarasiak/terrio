@@ -807,10 +807,9 @@ other than `id` are not compared. A missing `id`, no `id` field or another CRS m
 `DIFFER`. `/perf-matrix` with no format leaves `vector-ops` out (each buffer sample and its
 comparison take a minute or more): request it by name.
 
-`clip` differs from GDAL in a known way: a line inside the box that crosses itself is split at the
-crossing by GDAL (GEOS's intersection nodes it) and kept whole by terrio. In the author's run the
-105 clipped `id`s (of 105,480 features) that differ were such lines, with the same length as GDAL's
-parts; the harness does not check the length, so the case is labeled `DIFFER` and not ranked.
+`clip` matches GDAL's parts `id` for `id` within the tolerance (all 105,480 clipped features). A line
+that crosses itself is split at the crossing, as GDAL's GEOS overlay splits it; terrio's clip splits
+it likewise, and so does a line that touches itself or the box edge at a vertex.
 `clip_polygons` matches GDAL's parts `id` for `id` after GEOS's normalization (all 104,923 clipped
 `id`s, checked with `terrio vector-clip` against `gdal vector clip`).
 
