@@ -7497,26 +7497,22 @@ mod tests {
         let config = crate::raster::RasterConfig { cols, rows, bands, data_type: DataType::U8, ..Default::default() };
         let ds =
             RasterDataset::with_driver(crate::raster::Raster::from_data_native(config, data.clone()).unwrap(), RasterDriver::GTiff, false);
-        for codec in ["JXL"] {
-            let path = dir.path().join(format!("{codec}.tif"));
-            let options = crate::RasterWriteOptions {
-                driver: Some(RasterDriver::GTiff),
-                compression: Some(codec.into()),
-                tile_size: Some(16),
-                creation_options: vec![("INTERLEAVE".into(), "PIXEL".into())],
-                ..Default::default()
-            };
-            crate::write_raster_dataset(&ds, path.to_str().unwrap(), &options).unwrap();
-            let expected = crate::open_raster(path.to_str().unwrap()).unwrap().raster.data.to_f64_vec();
-            if codec == "JXL" {
-                assert_eq!(expected, data.to_f64_vec());
-            }
-            crate::geotiff::PEAK_CPU_WORKERS.store(0, Relaxed);
-            let mut reader = LazyRaster::open(path.to_str().unwrap()).unwrap();
-            let actual = reader.read_window(Window::full(cols, rows), &Default::default()).unwrap();
-            assert_eq!(actual.raster.data.to_f64_vec(), expected);
-            assert_eq!(crate::geotiff::PEAK_CPU_WORKERS.load(Relaxed), 0, "JPEG XL, a pool codec, has no scoped decoders or copiers");
-        }
+        let path = dir.path().join("JXL.tif");
+        let options = crate::RasterWriteOptions {
+            driver: Some(RasterDriver::GTiff),
+            compression: Some("JXL".into()),
+            tile_size: Some(16),
+            creation_options: vec![("INTERLEAVE".into(), "PIXEL".into())],
+            ..Default::default()
+        };
+        crate::write_raster_dataset(&ds, path.to_str().unwrap(), &options).unwrap();
+        let expected = crate::open_raster(path.to_str().unwrap()).unwrap().raster.data.to_f64_vec();
+        assert_eq!(expected, data.to_f64_vec());
+        crate::geotiff::PEAK_CPU_WORKERS.store(0, Relaxed);
+        let mut reader = LazyRaster::open(path.to_str().unwrap()).unwrap();
+        let actual = reader.read_window(Window::full(cols, rows), &Default::default()).unwrap();
+        assert_eq!(actual.raster.data.to_f64_vec(), expected);
+        assert_eq!(crate::geotiff::PEAK_CPU_WORKERS.load(Relaxed), 0, "JPEG XL, a pool codec, has no scoped decoders or copiers");
         true
     }
 
