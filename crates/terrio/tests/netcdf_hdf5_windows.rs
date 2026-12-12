@@ -133,7 +133,18 @@ fn grid_variable(dir: &Path, name: &str, leading: &[usize], deflate: Option<u8>)
 fn repository_files() -> Vec<String> {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
     let mut out = Vec::new();
-    for dir in ["netcdf_bands", "netcdf_filters", "float_reads", "hecras", ""] {
+    for dir in [
+        "netcdf_bands",
+        "netcdf_filters",
+        "netcdf_order",
+        "netcdf_unsigned",
+        "netcdf_int64_unsigned",
+        "netcdf_user_defined",
+        "rotated_pole",
+        "float_reads",
+        "hecras",
+        "",
+    ] {
         let Ok(entries) = std::fs::read_dir(data.join(dir)) else { continue };
         for e in entries.flatten() {
             let p = e.path();
