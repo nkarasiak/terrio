@@ -680,11 +680,12 @@ variable: the lazy openers (`terrio.rio.open`, `LazyRaster::open`) do so for a p
 variable in the standard layout (the last two dimensions as rows and columns). Complex,
 pixel-interleaved, half-float and geolocated variables, HDF-EOS fields with their own dimension
 order, HDF5 datasets that are not two- or three-dimensional (zero-, one- or more than
-three-dimensional), HDF5 files with a user block, character variables of netCDF-4 files (refused
-at open) and netCDF variables of fewer than two dimensions are decoded whole, as
+three-dimensional), HDF5 files with a user block (opened through the HDF5 driver; a `NETCDF:` open of
+the same file reads by window), character variables of netCDF-4 files (refused at open) and netCDF
+variables of fewer than two dimensions are decoded whole, as
 `terrio::open_raster` decodes every variable. Under an eager budget (VRT and STAC sources) all of
-them are. A variable whose first chunk the reader cannot decode (a filter it lacks) is refused at
-open, as the whole read refuses it.
+them are. A variable whose first written chunk the reader cannot decode (a filter it lacks) is refused at
+open, as the whole read refuses it (not checked for datasets of more than 16,384 chunks).
 
 `terrio::open_raster` decodes HDF5 raster datasets whole. Before decoding, the declared raw and expanded
 pixel buffers are each checked against the address space and the process's usable-memory
