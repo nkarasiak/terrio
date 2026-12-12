@@ -1226,6 +1226,21 @@ mod tests {
         assert_eq!(out.features.len(), 1);
         assert_eq!(out.features[0].geometry, Some(geometry("MULTILINESTRING ((0 1,2 1))")));
     }
+    /// A very long segment keeps its edge crossings apart from a meeting, whether the meeting is far from them
+    /// or between them (GDAL 3.13.3).
+    #[test]
+    fn a_very_long_segment_keeps_its_edge_crossings() {
+        for (input, expected) in [
+            ("MULTILINESTRING ((-10000000000000 1,10000000000000 1),(3 0.5,3 1.5))", &["LINESTRING (0 1,2 1)"][..]),
+            (
+                "MULTILINESTRING ((-10000000000000 1,10000000000000 1),(1 0.5,1 1.5))",
+                &["LINESTRING (0 1,1 1)", "LINESTRING (1 1,2 1)", "LINESTRING (1 0.5,1 1)", "LINESTRING (1 1,1 1.5)"],
+            ),
+        ] {
+            let out = clip(&layer(input, Some(GeometryType::LineString)), &bbox()).unwrap();
+            assert_parts(&out, expected, input);
+        }
+    }
     /// A line retracing the same segment thousands of times is clipped to that segment, and its cuts
     /// are kept once (they were once stored for every pair of segments).
     #[test]
