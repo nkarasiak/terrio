@@ -1222,6 +1222,22 @@ mod tests {
         }
     }
 
+    /// A straight run of neighbouring segments, whatever the number of its vertices, stays one line,
+    /// with its own Z, as GDAL 3.13.3 gives it: a shared vertex is not a meeting.
+    #[test]
+    fn a_straight_run_of_segments_stays_whole() {
+        for input in [
+            "LINESTRING (0.25 0.25,0.5 0.5,1.75 1.75)",
+            "LINESTRING (0.25 0.25,0.5 0.5,0.75 0.75,1 1,1.75 1.75)",
+            "LINESTRING (0.25 1,0.5 1,1.75 1)",
+            "LINESTRING Z (0.25 0.25 1,0.5 0.5 2,1.75 1.75 3)",
+        ] {
+            let out = clip(&layer(input, Some(GeometryType::LineString)), &bbox()).unwrap();
+            assert_eq!(out.features.len(), 1, "{input}");
+            assert_eq!(out.features[0].geometry, Some(geometry(input)), "{input}");
+        }
+    }
+
     #[test]
     fn dense_contained_untyped_lines_do_not_emit_spurious_contacts() {
         let mut input = layer("LINESTRING (0 1,2 1)", None);
