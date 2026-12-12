@@ -3120,13 +3120,9 @@ type Compressor = (Option<(Codec, u32)>, Value, Option<encode::Blosc>);
 
 /// The compressor `name` (GDAL's `COMPRESS`) at the level of the creation options `co`'s
 /// `ZLIB_LEVEL` (1 to 9, default 6), `GZIP_LEVEL` (1 to 9, default 6) or `ZSTD_LEVEL` (1 to 22,
-/// default 1). As GDAL 3.13.3 does, every level given is checked, and the levels of other codecs
-/// are ignored.
+/// default 1). Every level given is checked (GDAL 3.13.3 fails only for the codec it compresses
+/// with), and the levels of other codecs are not used.
 fn compressor(name: Option<&str>, co: &[(String, String)], version: Version) -> Result<Compressor> {
-    // Blosc and LZ4, and their options.
-    if let Some(c) = encode::compressor(name, co, version)? {
-        return Ok(c);
-    }
     let level = |key: &str, max: u32, default: u32| match co.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case(key)) {
         None => Ok(default),
         Some((_, v)) => v
@@ -3137,6 +3133,10 @@ fn compressor(name: Option<&str>, co: &[(String, String)], version: Version) -> 
             .ok_or_else(|| Error::InvalidArgument(format!("invalid {key} '{v}' (1 to {max})"))),
     };
     let (zlib, gzip, zstd) = (level("ZLIB_LEVEL", 9, 6)?, level("GZIP_LEVEL", 9, 6)?, level("ZSTD_LEVEL", 22, 1)?);
+    // Blosc and LZ4 and their options, after the levels above are checked: they are, whatever the codec.
+    if let Some(c) = encode::compressor(name, co, version)? {
+        return Ok(c);
+    }
     let v3 = version == Version::V3;
     let (codec, meta) = match name.map(str::to_ascii_uppercase).as_deref() {
         None | Some("NONE") => (None, Value::Null),
@@ -3290,6 +3290,15 @@ fn put_le(data: Samples, size: usize, start: usize, dst: &mut [u8]) {
     put!(U8, I8, U16, I16, U32, I32, U64, I64, F32, F64)
 }
 
+/// The most bytes of chunks (each counted twice, for its compressed copy) written in parallel at once.
+const CHUNK_BATCH_BYTES: usize = 1 << 30;
+
+/// How many chunks of `chunk_bytes` are written in parallel at once: all that [`CHUNK_BATCH_BYTES`]
+/// holds with their compressed copies, and at least one.
+fn chunks_in_flight(chunk_bytes: usize) -> usize {
+    (CHUNK_BATCH_BYTES / chunk_bytes.saturating_mul(2).max(1)).max(1)
+}
+
 /// Writes one array (metadata and chunks), returning its metadata documents by file name.
 fn write_array(dir: &Path, a: &NewArray, compressor: &Compressor, version: Version) -> Result<Vec<(String, Value)>> {
     memfs::create_dir_all(dir)?;
@@ -3303,8 +3312,12 @@ fn write_array(dir: &Path, a: &NewArray, compressor: &Compressor, version: Versi
         super::gtiff_write::encode_sample_le(a.data_type, f, &mut one);
         fill = one;
     }
-    // Chunks are built, compressed and written in parallel.
-    let results = crate::par::map_range_coarse(grid.iter().product::<usize>(), |k| -> Result<()> {
+    // Chunks are built, compressed and written in parallel, in batches that hold at most
+    // [`CHUNK_BATCH_BYTES`] of chunks and their compressed copies at once (a `BLOCKSIZE` makes chunks
+    // of up to 1 GiB): one batch is all the chunks, except for large ones.
+    let total = grid.iter().product::<usize>();
+    let batch = chunks_in_flight(chunk_len * size);
+    let write_chunk = |k: usize| -> Result<()> {
         // The chunk's index along each dimension (C order).
         let mut idx = vec![0usize; nd];
         let mut rest = k;
@@ -3312,7 +3325,8 @@ fn write_array(dir: &Path, a: &NewArray, compressor: &Compressor, version: Versi
             idx[d] = rest % grid[d];
             rest /= grid[d];
         }
-        let mut chunk = vec![0u8; chunk_len * size];
+        // Fallibly: a `BLOCKSIZE` allows chunks of up to 1 GiB, which the machine may not hold.
+        let mut chunk = crate::dataset::fallible::filled(chunk_len * size, 0u8, "a Zarr chunk")?;
         // Only a chunk past the array's edge keeps samples of its fill value.
         let partial = (0..nd).any(|d| (idx[d] + 1) * a.chunks[d] > a.shape[d]);
         if a.fill.is_some() && partial {
@@ -3344,8 +3358,11 @@ fn write_array(dir: &Path, a: &NewArray, compressor: &Compressor, version: Versi
         };
         memfs::write(&file, compress(codec, blosc, chunk, size)?)?;
         Ok(())
-    });
-    results.into_iter().collect::<Result<Vec<()>>>()?;
+    };
+    for start in (0..total).step_by(batch) {
+        let results = crate::par::map_range_coarse(batch.min(total - start), |i| write_chunk(start + i));
+        results.into_iter().collect::<Result<Vec<()>>>()?;
+    }
     let docs = match version {
         Version::V2 => {
             let zarray = json!({
@@ -3695,7 +3712,11 @@ pub(crate) fn write_with(
     let compression = compression.or(opt("COMPRESS"));
     // Fail on an unknown compression or level before creating anything.
     let compressor = compressor(compression, co, version)?;
-    let block = encode::block_shape(opt("BLOCKSIZE"), if r.bands == 1 { 2 } else { 3 }, r.data_type.size_bytes())?;
+    let mut defaults = vec![r.rows.min(256), r.cols.min(256)];
+    if r.bands > 1 {
+        defaults.insert(0, 1);
+    }
+    let block = encode::block_shape(opt("BLOCKSIZE"), &defaults, r.data_type.size_bytes())?;
     let block = block.as_deref();
     if memfs::exists(path) {
         return Err(Error::InvalidArgument(format!("{} already exists", path.display())));
@@ -4379,11 +4400,20 @@ mod tests {
         let p = write("chunks3", &[("FORMAT", "ZARR_V3"), ("BLOCKSIZE", "3,100,64"), ("OVERVIEW_LEVELS", "2")]).unwrap();
         assert_eq!(meta(&p, "zarr.json")["chunk_grid"]["configuration"]["chunk_shape"], json!([3, 100, 64]));
         same(&p);
+        // A 0 is the array's size: on one row, `0,5000000` is a chunk of one row, as in GDAL.
+        let row = common::make_raster(40, 1, 1, RasterData::U8(vec![7; 40]), common::NO_GEOTRANSFORM, CrsInfo::default(), None).unwrap();
+        let p = dir.path().join("row.zarr");
+        write_with(&row, None, &p, None, &[("BLOCKSIZE".into(), "0,5000000".into())], &[]).unwrap();
+        assert_eq!(meta(&p, ".zarray")["chunks"], json!([1, 5_000_000]));
+        assert_eq!(read(&p).unwrap().raster.data_u8().unwrap(), &[7u8; 40][..]);
         // Refused before anything is written.
         for co in [
             vec![("COMPRESS", "BLOSC"), ("BLOSC_CNAME", "snappy")],
             vec![("COMPRESS", "BLOSC"), ("BLOSC_CLEVEL", "10")],
             vec![("COMPRESS", "BLOSC"), ("BLOSC_SHUFFLE", "x")],
+            // The levels of the other codecs are checked too.
+            vec![("COMPRESS", "BLOSC"), ("ZSTD_LEVEL", "99")],
+            vec![("COMPRESS", "LZ4"), ("ZLIB_LEVEL", "x")],
             vec![("COMPRESS", "LZ4"), ("LZ4_ACCELERATION", "0")],
             vec![("COMPRESS", "LZ4"), ("FORMAT", "ZARR_V3")],
             vec![("COMPRESS", "LZMA")],
@@ -4393,6 +4423,16 @@ mod tests {
             assert!(write("bad", &co).is_err(), "{co:?}");
             assert!(!dir.path().join("bad.zarr").exists());
         }
+    }
+
+    /// Chunks written at once are bounded by their bytes: a chunk of 1 GiB (the most `BLOCKSIZE` gives) goes alone.
+    #[test]
+    fn large_chunks_are_written_in_small_batches() {
+        assert_eq!(chunks_in_flight(1 << 30), 1);
+        assert_eq!(chunks_in_flight(256 << 20), 2);
+        assert_eq!(chunks_in_flight(128 * 1024), 4096);
+        assert_eq!(chunks_in_flight(0), 1 << 30);
+        assert_eq!(chunks_in_flight(usize::MAX), 1);
     }
 
     /// ZLIB and GZIP chunks are standard zlib streams and gzip members (read here by flate2, not

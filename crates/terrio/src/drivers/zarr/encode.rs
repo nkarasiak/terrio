@@ -5,6 +5,10 @@
 // Derived from (translated to Rust and modified):
 //   c-blosc v1.21.6:
 //     blosc/blosc.c (the chunk format and the default block size)
+//
+// `blosclz_compress` is original: a greedy hash matcher written for this file, which writes the
+// BloscLZ (FastLZ) stream format that the decoder in `zarr.rs` (translated from c-blosc's
+// blosclz.c, itself based on FastLZ) reads. No code of blosclz.c or FastLZ is in it.
 
 //! The chunk encodings of GDAL's Zarr creation options beyond Deflate and Zstandard: `COMPRESS=BLOSC`
 //! (`BLOSC_CNAME`, `BLOSC_CLEVEL`, `BLOSC_SHUFFLE`, `BLOSC_BLOCKSIZE`) and `COMPRESS=LZ4`
@@ -282,17 +286,18 @@ impl Blosc {
                     crate::deflate_compress::Level::new(self.clevel).ok_or_else(|| bad(format!("Deflate level {}", self.clevel)))?;
                 crate::deflate_compress::zlib_compress(part, level)
             }
-            // c-blosc's level for Zstandard: 1, 3, 5, ... up to 15 for levels 1 to 8 (the 8th is 20), 22 for 9.
             Cname::Zstd => {
-                let level = match self.clevel {
-                    9 => 22,
-                    8 => 20,
-                    l => 2 * l as i32 - 1,
-                };
+                let level = zstd_level(self.clevel);
                 crate::zstandard::compress(part, level).map_err(|e| bad(format!("Blosc zstd: {e}")))?
             }
         })
     }
+}
+
+/// Zstandard's level for a Blosc level, as c-blosc 1.21 maps it (checked against the chunks of GDAL
+/// 3.13.3, whose Blosc gives level 15 for 8): 1, 3, 5, ... 15 for the levels 1 to 8, and 22 for 9.
+fn zstd_level(clevel: u32) -> i32 {
+    if clevel >= 9 { 22 } else { 2 * clevel as i32 - 1 }
 }
 
 /// Blosc's byte shuffle: byte `k` of element `e` of `src` goes to byte `e` of plane `k` of `dst`;
@@ -382,33 +387,21 @@ fn blosclz_compress(src: &[u8]) -> Vec<u8> {
 }
 
 /// GDAL's `BLOCKSIZE`: the chunk size along each dimension, `[Y, X]` or, with several bands,
-/// `[Band, Y, X]` (`dims` of them); a 0 is the default of that dimension. `None` when not given.
-/// Refused: a count of values other than `dims`, a value that is not a number, and a chunk over
-/// 1 GiB (`bytes` the size of an element).
-pub(super) fn block_shape(value: Option<&str>, dims: usize, bytes: usize) -> Result<Option<Vec<usize>>> {
+/// `[Band, Y, X]` (one value for each of the `defaults`, those of the array); a 0 is the default of
+/// that dimension. `None` when not given. Refused: a count of values other than the array's, a
+/// value that is not a number, and a chunk over 1 GiB (`bytes` the size of an element).
+pub(super) fn block_shape(value: Option<&str>, defaults: &[usize], bytes: usize) -> Result<Option<Vec<usize>>> {
     let Some(v) = value else { return Ok(None) };
     let sizes = v
         .split(',')
         .map(|s| s.trim().parse::<u32>().map(|n| n as usize))
         .collect::<std::result::Result<Vec<_>, _>>()
         .map_err(|_| Error::InvalidArgument(format!("invalid BLOCKSIZE '{v}' (a comma-separated list of chunk sizes)")))?;
-    if sizes.len() != dims {
-        return Err(Error::InvalidArgument(format!("BLOCKSIZE '{v}' has {} values, {dims} expected", sizes.len())));
+    if sizes.len() != defaults.len() {
+        return Err(Error::InvalidArgument(format!("BLOCKSIZE '{v}' has {} values, {} expected", sizes.len(), defaults.len())));
     }
-    // A 0 is the default: at most 256 (a band: 1).
-    let total = sizes
-        .iter()
-        .enumerate()
-        .map(|(d, s)| {
-            if *s > 0 {
-                *s
-            } else if dims == 3 && d == 0 {
-                1
-            } else {
-                256
-            }
-        })
-        .try_fold(bytes, |a, s| a.checked_mul(s));
+    // A 0 is the default of its dimension (the array's size, at most 256; a band: 1).
+    let total = sizes.iter().zip(defaults).map(|(s, d)| if *s > 0 { *s } else { *d }).try_fold(bytes, |a, s| a.checked_mul(s));
     if total.is_none_or(|b| b > 1 << 30) {
         return Err(Error::InvalidArgument(format!("BLOCKSIZE '{v}': a chunk of more than 1 GiB")));
     }
@@ -580,6 +573,13 @@ mod tests {
         }
     }
 
+    /// Zstandard's level for a Blosc level is c-blosc's, as measured on GDAL 3.13.3's chunks: 8 is 15 (not 20).
+    #[test]
+    fn blosc_levels_map_to_zstd_levels_as_c_blosc_does() {
+        let levels: Vec<i32> = (1..=9).map(zstd_level).collect();
+        assert_eq!(levels, [1, 3, 5, 7, 9, 11, 13, 15, 22]);
+    }
+
     #[test]
     fn blosc_options_are_checked() {
         let co = |o: &[(&str, &str)]| o.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<Vec<_>>();
@@ -613,12 +613,18 @@ mod tests {
 
     #[test]
     fn blocksize_is_checked() {
-        assert_eq!(block_shape(None, 2, 2).unwrap(), None);
-        assert_eq!(block_shape(Some(" 100, 70"), 2, 2).unwrap(), Some(vec![100, 70]));
-        assert_eq!(block_shape(Some("0,70"), 2, 2).unwrap(), Some(vec![0, 70]));
+        let (two, three) = ([256, 256], [1, 256, 256]);
+        assert_eq!(block_shape(None, &two, 2).unwrap(), None);
+        assert_eq!(block_shape(Some(" 100, 70"), &two, 2).unwrap(), Some(vec![100, 70]));
+        assert_eq!(block_shape(Some("0,70"), &two, 2).unwrap(), Some(vec![0, 70]));
         for bad in ["100", "1,2,3", "a,70", "-5,70", "", "1000000,1000000"] {
-            assert!(block_shape(Some(bad), 2, 2).is_err(), "{bad}");
+            assert!(block_shape(Some(bad), &two, 2).is_err(), "{bad}");
         }
-        assert!(block_shape(Some("1,100,70"), 3, 2).is_ok());
+        assert!(block_shape(Some("1,100,70"), &three, 2).is_ok());
+        assert!(block_shape(Some("100,70"), &three, 2).is_err());
+        // A 0 is the array's own size: one row of 5 million bytes is a chunk of 5 million.
+        assert_eq!(block_shape(Some("0,5000000"), &[1, 256], 1).unwrap(), Some(vec![0, 5_000_000]));
+        assert!(block_shape(Some("0,5000000"), &[100, 256], 1).is_ok());
+        assert!(block_shape(Some("0,5000000"), &[100, 256], 8).is_err());
     }
 }
