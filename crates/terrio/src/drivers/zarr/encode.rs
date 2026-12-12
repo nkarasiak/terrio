@@ -268,7 +268,10 @@ impl Blosc {
             for part in shuffled.chunks_exact(neblock) {
                 let c = self.stream(part)?;
                 // A stream that does not shrink is stored.
-                let stream = if c.len() < neblock { &c[..] } else { part };
+                let stream = match &c {
+                    Some(c) if c.len() < neblock => &c[..],
+                    _ => part,
+                };
                 // A chunk no smaller than its data is stored whole: out never outgrows its buffer.
                 if out.len() + 4 + stream.len() >= nbytes + 16 {
                     return Ok(stored(out, bs));
@@ -290,9 +293,9 @@ impl Blosc {
     }
 
     /// One stream of a block, by the chunk's compressor.
-    fn stream(&self, part: &[u8]) -> Result<Vec<u8>> {
-        Ok(match self.cname {
-            Cname::Blosclz => blosclz_compress(part),
+    fn stream(&self, part: &[u8]) -> Result<Option<Vec<u8>>> {
+        Ok(Some(match self.cname {
+            Cname::Blosclz => return blosclz_compress(part),
             Cname::Lz4 | Cname::Lz4hc => lz4_flex::block::compress(part),
             Cname::Zlib => {
                 let level =
@@ -303,7 +306,7 @@ impl Blosc {
                 let level = zstd_level(self.clevel);
                 crate::zstandard::compress(part, level).map_err(|e| bad(format!("Blosc zstd: {e}")))?
             }
-        })
+        }))
     }
 }
 
@@ -346,19 +349,23 @@ fn bit_shuffle(src: &[u8], dst: &mut [u8], ts: usize) {
 
 /// A BloscLZ stream (a FastLZ variant): literal runs of up to 32 bytes, and matches of at least 4
 /// bytes at distances up to 8191 found by a hash of 4 bytes, taking the first. A stream starts and
-/// ends with literals, as c-blosc's decoder requires.
-fn blosclz_compress(src: &[u8]) -> Vec<u8> {
+/// ends with literals, as c-blosc's decoder requires. `None` when the stream would not be shorter
+/// than `src`: its buffer is allocated once, fallibly, at that length.
+fn blosclz_compress(src: &[u8]) -> Result<Option<Vec<u8>>> {
     const MAX_DISTANCE: usize = 8190;
     const HASH_BITS: u32 = 13;
     let n = src.len();
-    let mut out = Vec::with_capacity(n / 2 + 16);
+    let mut out = Vec::new();
+    crate::dataset::fallible::reserve(&mut out, n, "a BloscLZ stream")?;
+    // The bytes of the literal runs of `run` bytes.
+    let literal_bytes = |run: usize| run + run.div_ceil(32);
     let literals = |out: &mut Vec<u8>, run: &[u8]| {
         for part in run.chunks(32) {
             out.push((part.len() - 1) as u8);
             out.extend_from_slice(part);
         }
     };
-    let mut table = vec![0u32; 1 << HASH_BITS];
+    let mut table = crate::dataset::fallible::filled(1 << HASH_BITS, 0u32, "a BloscLZ table")?;
     let (mut ip, mut anchor) = (0usize, 0usize);
     // A match leaves at least the last byte to a literal run: c-blosc refuses a stream ending in a match.
     while ip + 5 <= n {
@@ -374,8 +381,12 @@ fn blosclz_compress(src: &[u8]) -> Vec<u8> {
                 while ip + len + 1 < n && src[c + len] == src[ip + len] {
                     len += 1;
                 }
-                literals(&mut out, &src[anchor..ip]);
                 let (v, d) = (len - 3, dist - 1);
+                let match_bytes = if v < 6 { 2 } else { 3 + (v - 6) / 255 };
+                if out.len() + literal_bytes(ip - anchor) + match_bytes >= n {
+                    return Ok(None);
+                }
+                literals(&mut out, &src[anchor..ip]);
                 if v < 6 {
                     out.push(((v + 1) << 5) as u8 | (d >> 8) as u8);
                 } else {
@@ -395,8 +406,11 @@ fn blosclz_compress(src: &[u8]) -> Vec<u8> {
         }
         ip += 1;
     }
+    if out.len() + literal_bytes(n - anchor) >= n {
+        return Ok(None);
+    }
     literals(&mut out, &src[anchor..]);
-    out
+    Ok(Some(out))
 }
 
 /// GDAL's `BLOCKSIZE`: the chunk size along each dimension, `[Y, X]` or, with several bands,
@@ -534,14 +548,21 @@ mod tests {
             if src.is_empty() {
                 continue;
             }
-            assert_eq!(blosclz_decompress(&blosclz_compress(src), len).unwrap(), src, "{len} bytes");
+            // A stream that would not be shorter than its input is not written.
+            if let Some(stream) = blosclz_compress(src).unwrap() {
+                assert!(stream.len() < len);
+                assert_eq!(blosclz_decompress(&stream, len).unwrap(), src, "{len} bytes");
+            }
         }
-        assert!(blosclz_compress(&data).len() < data.len() / 2);
+        assert!(blosclz_compress(&data).unwrap().unwrap().len() < data.len() / 2);
+        assert_eq!(blosclz_compress(&[1, 2, 3, 4, 5, 6, 7]).unwrap(), None);
         // c-blosc refuses a stream whose last operation is a match: the last is a literal run, and
         // the first too, whatever the input's end.
+        let mut compressed = 0;
         for len in 5..60 {
             let src: Vec<u8> = (0..len).map(|i| (i % 5) as u8).collect();
-            let stream = blosclz_compress(&src);
+            let Some(stream) = blosclz_compress(&src).unwrap() else { continue };
+            compressed += 1;
             let (mut at, mut last_literal) = (0, false);
             while at < stream.len() {
                 let ctrl = stream[at] as usize;
@@ -564,6 +585,7 @@ mod tests {
             assert!(last_literal && at == stream.len() && stream[0] < 32, "{len} bytes: {stream:?}");
             assert_eq!(blosclz_decompress(&stream, len).unwrap(), src);
         }
+        assert!(compressed > 30, "{compressed}");
     }
 
     /// The shuffles are the inverses of the decoder's: a bit shuffle of 16 elements of 2 bytes is its definition.
