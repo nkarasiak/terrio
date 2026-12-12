@@ -410,7 +410,7 @@ pub(crate) fn open_lazy_netcdf_hdf5(path: &str) -> Option<Result<crate::LazyRast
     let remote = !matches!(crate::vfs::Location::parse(&file), crate::vfs::Location::Local(_));
     let local = match crate::vfs::resolve(&file) {
         Ok(local) => std::sync::Arc::new(local),
-        Err(e) if remote => return Some(whole_fallback(path, path, Err(e))),
+        Err(e) if remote => return Some(whole_fallback(path, Err(e))),
         Err(_) => return None,
     };
     let driver = if matches!(kind, Kind::Hdf5) { RasterDriver::HDF5 } else { RasterDriver::NetCDF };
@@ -442,12 +442,8 @@ pub(crate) fn open_lazy_netcdf_hdf5(path: &str) -> Option<Result<crate::LazyRast
                 Kind::Hdf5 => hdf5::read(&p, &file, selected.as_deref()),
                 Kind::NetCdf => netcdf::read(&p, selected.as_deref()),
             };
-            // GDAL, when it is asked, opens the copy as well, not the URL again.
-            let (prefix, selected) = (if matches!(kind, Kind::Hdf5) { "HDF5" } else { "NETCDF" }, selected.as_deref().unwrap_or_default());
-            let copy = format!("{prefix}:\"{}\":{selected}", p.display());
             Some(whole_fallback(
                 path,
-                &copy,
                 whole.map(|mut ds| {
                     nodata::apply_pam(&p.to_string_lossy(), &mut ds);
                     ds.into()
@@ -458,13 +454,15 @@ pub(crate) fn open_lazy_netcdf_hdf5(path: &str) -> Option<Result<crate::LazyRast
 }
 
 /// The result of a whole read of a subdataset of a remote file, as `open_raster` gives it: GDAL
-/// reads what terrio's drivers refuse, when GDAL is built in, from `gdal_name` (the dataset's name
-/// for GDAL: the copy already downloaded).
-fn whole_fallback(path: &str, gdal_name: &str, result: Result<crate::LazyRaster>) -> Result<crate::LazyRaster> {
+/// reads what terrio's drivers refuse, when GDAL is built in. GDAL is given the name as it was
+/// given, not the downloaded copy, which is deleted when this returns: the names of a geolocated
+/// raster's arrays (`X_DATASET`, `Y_DATASET`) must stay valid, and it reads the file again, as it
+/// does after `open_raster`'s own refusal.
+fn whole_fallback(path: &str, result: Result<crate::LazyRaster>) -> Result<crate::LazyRaster> {
     #[cfg(feature = "gdal")]
-    let result = crate::dataset::gdal_fallback(path, result, |_| crate::gdal_backend::open_raster(gdal_name).map(crate::LazyRaster::from));
+    let result = crate::dataset::gdal_fallback(path, result, |p| crate::gdal_backend::open_raster(p).map(crate::LazyRaster::from));
     #[cfg(not(feature = "gdal"))]
-    let _ = (path, gdal_name);
+    let _ = path;
     result
 }
 
