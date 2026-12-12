@@ -457,12 +457,17 @@ impl Mask {
                     .map(|(i, s)| GeomWithData::new(Rectangle::from_corners([s.span[0], s.span[2]], [s.span[1], s.span[3]]), i))
                     .collect(),
             );
+            // The pairs in the order of the brute-force loop below, so that where three or more
+            // segments meet at one point, the same pair gives it its Z/M whatever the line's length.
+            let mut found = Vec::new();
             for (i, segment) in segments.iter().enumerate() {
                 let s = segment.span;
-                tree.locate_in_envelope_intersecting(AABB::from_corners([s[0], s[2]], [s[1], s[3]]))
-                    .map(|e| e.data)
-                    .filter(|&j| j > i)
-                    .for_each(|j| pair(i, j));
+                found.clear();
+                found.extend(
+                    tree.locate_in_envelope_intersecting(AABB::from_corners([s[0], s[2]], [s[1], s[3]])).map(|e| e.data).filter(|&j| j > i),
+                );
+                found.sort_unstable();
+                found.iter().for_each(|&j| pair(i, j));
             }
         } else {
             for (i, si) in segments.iter().enumerate() {
@@ -501,6 +506,7 @@ impl Mask {
                     .get(&segment_index)
                     .map(|m| m.iter().map(|(t, c)| (f64::from_bits(*t), c.clone())).collect())
                     .unwrap_or_default();
+                let meetings = cuts.len();
                 cuts.extend([(0.0, a.clone()), (1.0, b.clone())]);
                 for edge in self.edges_at(segment) {
                     if let Some(hit) = line_intersection(segment, edge) {
@@ -511,6 +517,9 @@ impl Mask {
                         for c in points {
                             let t = fraction(segment, c);
                             let cut = interpolate(a, b, t, c);
+                            // An edge cut within rounding of a meeting is the meeting: a crossing a few ulps
+                            // off the edge would otherwise leave a piece of that length.
+                            let (t, cut) = cuts[..meetings].iter().find(|m| (m.0 - t).abs() <= 1e-12).cloned().unwrap_or((t, cut));
                             // A vertex on the region's edge is a node, where the line is cut as it touches the edge.
                             if self.node_lines && (t == 0.0 || t == 1.0) {
                                 nodes.insert(point_key(&cut));
@@ -1238,6 +1247,65 @@ mod tests {
             assert_eq!(out.features.len(), 1, "{input}");
             assert_eq!(out.features[0].geometry, Some(geometry(input)), "{input}");
         }
+    }
+
+    /// Where three segments meet at one point, the Z of the meeting on each piece is the same whether
+    /// the line has few segments or many (the indexed search), and GDAL 3.13.3's (GEOS 3.14.1).
+    #[test]
+    fn a_triple_point_gets_the_same_z_whatever_the_number_of_segments() {
+        let triple = [(0.2, 0.2, 1.), (1.8, 1.8, 2.), (1.8, 0.2, 3.), (0.2, 1.8, 4.), (1., 0.2, 5.), (1., 1.8, 6.)];
+        let parts_of = |pts: &[(f64, f64, f64)]| {
+            let mut input = layer("LINESTRING (0 0,1 1)", Some(GeometryType::LineString));
+            input.features[0].geometry =
+                Some(Geometry::LineString(pts.iter().map(|&(x, y, z)| Coord { x, y, z: Some(z), m: None }).collect()));
+            let out = clip(&input, &bbox()).unwrap();
+            out.features
+                .iter()
+                .map(|f| f.geometry.as_ref().unwrap().all_coords().iter().map(|c| (c.x, c.y, c.z.unwrap())).collect::<Vec<_>>())
+                .collect::<Vec<_>>()
+        };
+        let few = parts_of(&triple);
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        // GDAL: the meeting at (1 1) is 2.5 on the first pieces, 3.5 on the last two.
+        let gdal = [
+            vec![(0.2, 0.2, 1.), (0.7333333333, 0.7333333333, 3.)],
+            vec![(0.7333333333, 0.7333333333, 3.), (1., 1., 2.5)],
+            vec![(1., 1., 2.5), (1.8, 1.8, 2.), (1.8, 0.2, 3.), (1., 1., 2.5)],
+            vec![(1., 1., 2.5), (0.2, 1.8, 4.), (0.7333333333, 0.7333333333, 3.)],
+            vec![(0.7333333333, 0.7333333333, 3.), (1., 0.2, 5.), (1., 1., 3.5)],
+            vec![(1., 1., 3.5), (1., 1.8, 6.)],
+        ];
+        assert_eq!(few.len(), gdal.len());
+        for (f, g) in few.iter().zip(&gdal) {
+            assert!(f.len() == g.len() && f.iter().zip(g).all(|(a, b)| close(a.0, b.0) && close(a.1, b.1) && close(a.2, b.2)), "{few:?}");
+        }
+        // The same line after forty more segments elsewhere in the region: the indexed search.
+        let mut many: Vec<_> = (0..40).map(|i| (0.05 + 0.002 * i as f64, 0.05 + (i % 2) as f64 * 0.01, 7.)).collect();
+        many.push((0.05, 1.95, 9.));
+        many.extend(triple);
+        let after = parts_of(&many);
+        // (the first piece begins with the tail's vertices, which run on into the triple's first piece)
+        assert_eq!(after.len(), few.len());
+        assert_eq!(&after[1..], &few[1..]);
+        assert_eq!(&after[0][after[0].len() - few[0].len()..], &few[0][..]);
+    }
+
+    /// Two segments crossing within rounding of the region's edge are cut into two pieces with no piece of
+    /// rounding's length between them (GDAL 3.13.3 gives the same two, with the segments' own Z there).
+    #[test]
+    fn a_crossing_a_few_ulps_off_the_edge_leaves_no_sliver() {
+        let region = ClipRegion::bbox([0.1, 0.1, 0.7, 0.9], None).unwrap();
+        let input = layer(
+            "LINESTRING (0.436499788630848 0.6528749508162636,0.963500211369152 0.7163064423678217,0.7925797511747484 0.578481572682058,0.6074202488252515 0.7906998205020273)",
+            Some(GeometryType::LineString),
+        );
+        let out = clip(&input, &region).unwrap();
+        let parts: Vec<Vec<(f64, f64)>> =
+            out.features.iter().map(|f| f.geometry.as_ref().unwrap().all_coords().iter().map(|c| (c.x, c.y)).collect()).collect();
+        assert_eq!(parts.len(), 2, "{parts:?}");
+        let (end, start) = (parts[0].last().unwrap(), parts[1][0]);
+        assert!((end.0 - 0.7).abs() < 1e-12 && (end.1 - 0.684591).abs() < 1e-6 && (start.0 - 0.7).abs() < 1e-12, "{parts:?}");
+        assert!(parts.iter().all(|p| p.len() == 2 && (p[0].0 - p[1].0).hypot(p[0].1 - p[1].1) > 1e-3), "{parts:?}");
     }
 
     #[test]
