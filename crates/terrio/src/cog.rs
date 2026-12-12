@@ -7519,8 +7519,9 @@ mod tests {
     /// A thread limit of `cap` decodes JPEG tiles on workers beside the caller, as
     /// `RAYON_NUM_THREADS=cap` does, and not on the calling thread alone, and the decode workers
     /// and the band copy threads together stay within it. (A JPEG tile of a TIFF is decoded by
-    /// terrio's own decoder, which runs on the calling thread and never enters the pool: only
-    /// `jpeg::decode_file`, which TIFF chunks do not use, falls back to `jpeg-decoder`.)
+    /// terrio's own decoder, which runs on whichever thread decodes the chunk and never enters the
+    /// pool: only `jpeg::decode_file`, which TIFF chunks do not use, falls back to
+    /// `jpeg-decoder`.)
     #[cfg(not(target_family = "wasm"))]
     fn check_jpeg_budget(cap: usize, copy_groups_expected: usize) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
