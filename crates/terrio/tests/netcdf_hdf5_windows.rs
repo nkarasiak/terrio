@@ -677,3 +677,32 @@ fn a_variable_larger_than_the_memory_opens_by_window_and_is_refused_whole() {
         assert!(matches!(lazy.read(), Err(terrio::Error::ResourceLimit(_))), "{name}");
     }
 }
+
+/// The same file, named as a netCDF-4 file, is read by the netCDF reader, which locates its
+/// superblock after the user block itself: windows, lazy or whole, equal the whole read (and GDAL
+/// 3.13.3's values, checked once).
+#[test]
+fn a_netcdf4_file_with_a_user_block_reads_by_window_as_it_reads_whole() {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_user_block.h5");
+    let dir = tempfile::tempdir().unwrap();
+    let copy = dir.path().join("user_block.nc");
+    std::fs::copy(&file, &copy).unwrap();
+    for name in ["d", "chunked"] {
+        let subdataset = format!("NETCDF:\"{}\":{name}", copy.display());
+        let eager = terrio::open_raster(&subdataset).unwrap();
+        let mut lazy = LazyRaster::open(&subdataset).unwrap();
+        assert!(lazy.is_lazy(), "{subdataset}: read by window");
+        assert!(same(&lazy.read().unwrap().raster.data.to_f64_vec(), &eager.raster.data.to_f64_vec()), "{subdataset}");
+        for (w, bands) in
+            [(Window { x: 0, y: 0, width: 8, height: 6 }, vec![1, 2]), (Window { x: 2, y: 1, width: 5, height: 3 }, vec![2, 1])]
+        {
+            let read = lazy.read_window(w, &WindowOptions { bands: bands.clone(), overview: None }).unwrap();
+            assert!(same(&read.raster.data.to_f64_vec(), &cut(&eager, w, &bands)), "{subdataset}: {w:?}");
+        }
+        // The values are the file's, rows turned north-up (no coordinates): the file's row r is row 5 - r.
+        let at = |band: usize, row: usize, col: usize| (((band * 6 + (5 - row)) * 8 + col) * 13 + 1) as f64 % 100.0;
+        let expected: Vec<f64> = (0..2).flat_map(|b| (0..6).flat_map(move |r| (0..8).map(move |c| at(b, r, c)))).collect();
+        assert!(same(&eager.raster.data.to_f64_vec(), &expected), "{subdataset}");
+    }
+}
