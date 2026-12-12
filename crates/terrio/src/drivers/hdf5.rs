@@ -589,15 +589,47 @@ pub(crate) fn open_lazy(path: &Path, name: &str, subdataset: Option<&str>, keep:
             // read now, so that chunks the reader cannot decode (a filter it lacks) are refused at
             // open, where the whole read's fallbacks apply, not at the first window.
             crate::cog::WindowSource::read(&mut window, 0, crate::Window { x: 0, y: 0, width: 1, height: 1 }, &[1])?;
-            if window.dataset.chunks().is_some()
-                && let Some(chunk) = window.dataset.iter_chunks().map_err(|e| err(path, e))?.next()
-            {
-                chunk.map_err(|e| err(path, e))?;
-            }
+            probe_first_chunk(&window.dataset, path)?;
             Ok(Opened::Window(Box::new(ds), Box::new(window)))
         }
         Read::Whole(ds) => Ok(Opened::Whole(Box::new(ds))),
     }
+}
+
+/// The most chunks of a dataset whose first written chunk is decoded at open: finding it walks the
+/// dataset's chunk index (about 4 ms for this many, 21 ms for 100,000 in a many-chunk fixture), which a window read does
+/// not. A dataset with more chunks is checked by its first pixel alone.
+const MAX_PROBED_CHUNKS: u64 = 16_384;
+
+/// Decodes the first chunk that was written of a chunked dataset, so that a filter the reader
+/// lacks is refused at open (a dataset whose first chunk holds its fill value passes a first-pixel
+/// read). Contiguous datasets, and datasets of more than [`MAX_PROBED_CHUNKS`] chunks, are not
+/// probed; any other failure, an unreadable chunk index included, is the open's.
+fn probe_first_chunk(dataset: &hdf5_reader::dataset::Dataset, path: &Path) -> Result<()> {
+    let Some(chunk) = dataset.chunks() else { return Ok(()) };
+    let count = dataset
+        .shape()
+        .iter()
+        .zip(&chunk)
+        .try_fold(1u64, |n, (&size, &chunk)| n.checked_mul(size.div_ceil(u64::from(chunk).max(1))))
+        .unwrap_or(u64::MAX);
+    if count > MAX_PROBED_CHUNKS {
+        return Ok(());
+    }
+    if let Some(first) = dataset.iter_chunks().map_err(|e| err(path, e))?.next() {
+        first.map_err(|e| err(path, e))?;
+    }
+    Ok(())
+}
+
+/// [`probe_first_chunk`] for the dataset `/name` of the file at `path` (a netCDF-4 variable), which
+/// is opened for it; a file with a user block (held whole in memory to open) is not probed.
+pub(crate) fn probe_first_chunk_at(path: &Path, name: &str) -> Result<()> {
+    if signature_offset(path) != Some(0) {
+        return Ok(());
+    }
+    let file = open_file(path)?;
+    probe_first_chunk(&file.dataset(&format!("/{name}")).map_err(|e| err(path, e))?, path)
 }
 
 fn read_selected(f: &Hdf5File, path: &Path, name: &str, subdataset: Option<&str>, by_window: bool) -> Result<Read> {
