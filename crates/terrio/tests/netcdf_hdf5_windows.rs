@@ -550,6 +550,10 @@ fn a_remote_file_is_downloaded_once_when_it_fails_to_open() {
         let name = format!("{prefix}:\"{url}/{file}\":{variable}");
         let result = LazyRaster::open(&name);
         assert_eq!(result.is_ok(), ok, "{name}: {:?}", result.as_ref().err());
+        if let Ok(lazy) = &result {
+            // The file as it was named, not the copy downloaded for it.
+            assert_eq!(lazy.file_list().unwrap(), vec![format!("{url}/{file}")], "{name}");
+        }
         // With GDAL built in, a name the pure readers refuse is handed to GDAL by its URL (as
         // `open_raster` does, so that the names of a geolocated raster's arrays stay valid), which
         // reads the file again: the count holds for the refusals without it.
@@ -589,5 +593,28 @@ fn a_file_with_a_user_block_is_read_whole() {
         assert!(same(&lazy.read().unwrap().raster.data.to_f64_vec(), &eager.raster.data.to_f64_vec()), "{subdataset}");
         let expected: Vec<f64> = (0..2 * 6 * 8).map(|i| ((i * 13 + 1) % 100) as f64).collect();
         assert!(same(&eager.raster.data.to_f64_vec(), &expected), "{subdataset}");
+    }
+}
+
+/// A dataset whose chunks use a filter the reader lacks (LZF, written by h5py) is refused when it
+/// is opened, as the whole read refuses it, so that the whole read's fallbacks (GDAL's) apply.
+#[test]
+fn a_dataset_with_an_unsupported_filter_is_refused_at_open() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_unsupported_filter.h5");
+    let name = format!("HDF5:\"{}\"://d", file.display());
+    let whole = terrio::open_raster(&name).err().map(|e| e.to_string());
+    assert!(whole.is_some_and(|e| e.contains("unsupported filter")));
+    assert_eq!(LazyRaster::open(&name).err().map(|e| e.to_string()), terrio::open_raster(&name).err().map(|e| e.to_string()));
+}
+
+/// The files a lazy raster reads are listed as they were named, not as the copy of a remote file.
+#[test]
+fn a_lazy_raster_lists_the_file_as_it_was_named() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = write(dir.path(), "named.nc", &dataset(DataType::F32, 1), &[("FORMAT", "NC4")], None);
+    for name in [path.clone(), format!("NETCDF:\"{path}\":Band1")] {
+        let lazy = LazyRaster::open(&name).unwrap();
+        assert!(lazy.is_lazy());
+        assert_eq!(lazy.file_list().unwrap(), vec![path.clone()], "{name}");
     }
 }

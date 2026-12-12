@@ -505,9 +505,10 @@ pub(crate) enum Opened {
 
 /// Opens a variable of a local file (by default the first data variable) to be read by window: the
 /// dataset's header is read, and the pixels of a window are read from the chunks (or the rows of
-/// a contiguous variable) it covers alone. `keep` is held as long as the reader, for the file a
-/// remote one was downloaded to.
-pub(crate) fn open_lazy(path: &Path, variable: Option<&str>, keep: Box<dyn Send + Sync>) -> Result<Opened> {
+/// a contiguous variable) it covers alone. `name` is the file as it was named (a URL, for a copy
+/// downloaded to `path`), which the reader lists as its input; `keep` is held as long as the
+/// reader, for that copy.
+pub(crate) fn open_lazy(path: &Path, name: &str, variable: Option<&str>, keep: Box<dyn Send + Sync>) -> Result<Opened> {
     let f = NcFile::open(path).map_err(|e| err(path, e))?;
     let (mut ds, plan) = parse(&f, path, &|| super::hdf5::open_file(path).ok(), variable)?;
     // Geolocation arrays are kept by a raster read whole, which the windows of a source do not
@@ -516,7 +517,10 @@ pub(crate) fn open_lazy(path: &Path, variable: Option<&str>, keep: Box<dyn Send 
         set_pixels(&mut ds, plan.read(&f, path, None, None)?)?;
         return Ok(Opened::Whole(Box::new(ds)));
     }
-    let window = NcWindow { file: f, path: path.to_path_buf(), plan, inputs: vec![path.display().to_string()], _keep: keep };
+    let mut window = NcWindow { file: f, path: path.to_path_buf(), plan, inputs: vec![name.to_string()], _keep: keep };
+    // The first pixel is read now, so that chunks the reader cannot decode (a filter it lacks) are
+    // refused at open, where the whole read's fallbacks apply, not at the first window.
+    crate::cog::WindowSource::read(&mut window, 0, crate::Window { x: 0, y: 0, width: 1, height: 1 }, &[1])?;
     Ok(Opened::Window(Box::new(ds), Box::new(window)))
 }
 
@@ -1404,7 +1408,7 @@ mod tests {
             &super::super::netcdf_write::Options { format: Some("NC4"), ..Default::default() },
         )
         .unwrap();
-        let Opened::Window(_, mut source) = open_lazy(&path, None, Box::new(())).unwrap() else { panic!("not read by window") };
+        let Opened::Window(_, mut source) = open_lazy(&path, "a.nc", None, Box::new(())).unwrap() else { panic!("not read by window") };
         let window = crate::Window { x: 0, y: 0, width: 4, height: 4 };
         for bad in [vec![0], vec![4], vec![1, 0]] {
             assert!(matches!(source.read(0, window, &bad), Err(Error::InvalidArgument(_))), "bands {bad:?}");

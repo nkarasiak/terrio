@@ -422,7 +422,7 @@ pub(crate) fn open_lazy_netcdf_hdf5(path: &str) -> Option<Result<crate::LazyRast
                 hdf5::Opened::Window(ds, w) => (ds, Some(w as Box<dyn crate::cog::WindowSource>)),
                 hdf5::Opened::Whole(ds) => (ds, None),
             },
-            Kind::NetCdf => match netcdf::open_lazy(&p, selected.as_deref(), keep).ok()? {
+            Kind::NetCdf => match netcdf::open_lazy(&p, &file, selected.as_deref(), keep).ok()? {
                 netcdf::Opened::Window(ds, w) => (ds, Some(w as Box<dyn crate::cog::WindowSource>)),
                 netcdf::Opened::Whole(ds) => (ds, None),
             },
