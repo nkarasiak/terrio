@@ -1207,6 +1207,21 @@ mod tests {
         assert_eq!(out.features[0].geometry, Some(geometry("LINESTRING (0.25 1,1.75 1)")));
     }
 
+    /// The parts of a multi-line are clipped together, and a lone contact point of one that lies on the
+    /// clipped line of another is dropped, whatever their order, as GDAL 3.13.3 gives it.
+    #[test]
+    fn contacts_of_a_multi_line_are_checked_against_all_its_parts() {
+        for (input, expected) in [
+            ("MULTILINESTRING ((-1 -1,0 0),(0 0,1 1))", "LINESTRING (0 0,1 1)"),
+            ("MULTILINESTRING ((0 0,1 1),(-1 -1,0 0))", "LINESTRING (0 0,1 1)"),
+            ("MULTILINESTRING ((-1 -1,0 0),(-1 1,0 1,0.5 1))", "GEOMETRYCOLLECTION (POINT (0 0),LINESTRING (0 1,0.5 1))"),
+        ] {
+            let out = clip(&layer(input, None), &bbox()).unwrap();
+            assert_eq!(out.features.len(), 1, "{input}");
+            assert_eq!(out.features[0].geometry, Some(geometry(expected)), "{input}");
+        }
+    }
+
     #[test]
     fn dense_contained_untyped_lines_do_not_emit_spurious_contacts() {
         let mut input = layer("LINESTRING (0 1,2 1)", None);
