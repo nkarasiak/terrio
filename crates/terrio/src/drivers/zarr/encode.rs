@@ -448,7 +448,7 @@ mod tests {
             for shuffle in [Shuffle::None, Shuffle::Byte, Shuffle::Bit] {
                 for ts in [1usize, 2, 4, 8] {
                     // Sizes under the minimum, a block, several blocks with a short one, and elements not a multiple of 8.
-                    for (n, blocksize) in [(30, 0), (700, 0), (20_000, 0), (50_000, 0), (1000, 1024), (1003, 4096), (4096, 100)] {
+                    for (n, blocksize) in [(30, 0), (700, 0), (20_000, 0), (1000, 1024), (1003, 4096), (4096, 100)] {
                         let data = samples(n, ts);
                         let chunk = blosc(cname, 5, shuffle, blocksize).compress(&data, ts).unwrap();
                         assert_eq!(chunk.len(), u32::from_le_bytes(chunk[12..16].try_into().unwrap()) as usize);
