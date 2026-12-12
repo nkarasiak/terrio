@@ -518,9 +518,15 @@ pub(crate) fn open_lazy(path: &Path, name: &str, variable: Option<&str>, keep: B
         return Ok(Opened::Whole(Box::new(ds)));
     }
     let mut window = NcWindow { file: f, path: path.to_path_buf(), plan, inputs: vec![name.to_string()], _keep: keep };
-    // The first pixel is read now, so that chunks the reader cannot decode (a filter it lacks) are
-    // refused at open, where the whole read's fallbacks apply, not at the first window.
+    // The first pixel, and the first chunk that was written (whose filters decode it), are read now,
+    // so that chunks the reader cannot decode (a filter it lacks) are refused at open, where the
+    // whole read's fallbacks apply, not at the first window. Classic variables have no chunks.
     crate::cog::WindowSource::read(&mut window, 0, crate::Window { x: 0, y: 0, width: 1, height: 1 }, &[1])?;
+    if let Ok(mut chunks) = window.file.iter_variable_chunks(&window.plan.name)
+        && let Some(chunk) = chunks.next()
+    {
+        chunk.map_err(|e| err(path, e))?;
+    }
     Ok(Opened::Window(Box::new(ds), Box::new(window)))
 }
 
@@ -1119,7 +1125,22 @@ impl crate::cog::WindowSource for NcWindow {
                 .map_err(Error::ResourceLimit)?;
         }
         let selection = if whole { None } else { Some((window, bands.as_slice())) };
-        p.read(&self.file, &self.path, selection, cancel)
+        let data = p.read(&self.file, &self.path, selection, cancel)?;
+        if let Some(c) = cancel {
+            c.check()?;
+        }
+        Ok(data)
+    }
+
+    /// The same read, whose own checks and kernel-independent pixels serve resampling too.
+    fn read_for_resampling_with_cancel(
+        &mut self,
+        level: usize,
+        window: crate::Window,
+        bands: &[usize],
+        cancel: Option<&crate::cancel::Cancellation>,
+    ) -> Result<RasterData> {
+        self.read_with_cancel(level, window, bands, cancel)
     }
 }
 
@@ -1425,6 +1446,13 @@ mod tests {
         let cancelled = crate::cancel::Cancellation::cancelled();
         assert!(source.read_with_cancel(0, window, &[1], Some(&cancelled)).is_err());
         assert!(source.read_with_cancel(0, window, &[1], Some(&crate::cancel::Cancellation::new())).is_ok());
+        assert!(source.read_for_resampling_with_cancel(0, window, &[1], Some(&cancelled)).is_err());
+        assert!(source.read_for_resampling_with_cancel(0, window, &[1], Some(&crate::cancel::Cancellation::new())).is_ok());
+        // A read of the whole variable that was cancelled while it ran returns no pixels: a token
+        // that expires at once is seen after the read as well as before it.
+        let whole = crate::Window::full(cols, rows);
+        let expired = crate::cancel::Cancellation::cancelled();
+        assert!(source.read_with_cancel(0, whole, &[1, 2, 3], Some(&expired)).is_err());
         if let Some(usable) = crate::dataset::fallible::usable_memory() {
             let repeats = usable as usize / (cols * rows * 4) + 2;
             let many = vec![1; repeats];

@@ -585,10 +585,15 @@ pub(crate) fn open_lazy(path: &Path, name: &str, subdataset: Option<&str>, keep:
             let dataset = f.dataset(&plan.path).map_err(|e| err(path, e))?;
             let inputs = vec![name.to_string()];
             let mut window = Hdf5Window { dataset, _file: f, path: path.to_path_buf(), plan, inputs, _keep: keep };
-            // The first pixel is read now, so that chunks the reader cannot decode (a filter it
-            // lacks) are refused at open, where the whole read's fallbacks apply, not at the first
-            // window.
+            // The first pixel, and the first chunk that was written (whose filters decode it), are
+            // read now, so that chunks the reader cannot decode (a filter it lacks) are refused at
+            // open, where the whole read's fallbacks apply, not at the first window.
             crate::cog::WindowSource::read(&mut window, 0, crate::Window { x: 0, y: 0, width: 1, height: 1 }, &[1])?;
+            if window.dataset.chunks().is_some()
+                && let Some(chunk) = window.dataset.iter_chunks().map_err(|e| err(path, e))?.next()
+            {
+                chunk.map_err(|e| err(path, e))?;
+            }
             Ok(Opened::Window(Box::new(ds), Box::new(window)))
         }
         Read::Whole(ds) => Ok(Opened::Whole(Box::new(ds))),
@@ -719,8 +724,10 @@ fn read_dataset(
         .map(|d| usize::try_from(*d))
         .collect::<std::result::Result<_, _>>()
         .map_err(|_| Error::ResourceLimit(format!("{dataset_name}: dimensions exceed the address space")))?;
-    let whole_len = checked_dataset_bytes(&shape, Some(element), &dataset_name)?;
-    let output_len = checked_dataset_bytes(&shape, output_element, &dataset_name)?;
+    // The sizes of the whole dataset, which only a whole read must hold: a window of a dataset larger
+    // than the memory is read, and a whole read is refused (below, and in `Hdf5Window::read`).
+    let whole_len = dataset_bytes(&shape, Some(element), &dataset_name)?;
+    let output_len = dataset_bytes(&shape, output_element, &dataset_name)?;
     let nd = shape.len();
     if nd == 0 {
         return Err(err(path, format!("{} is a scalar", e.path)));
@@ -778,6 +785,8 @@ fn read_dataset(
     } else {
         // Bound every simultaneously live pixel buffer before the first whole read. Using the
         // whole shape for the selected output conservatively covers omitted dimensions too.
+        checked_dataset_bytes(&shape, Some(element), &dataset_name)?;
+        checked_dataset_bytes(&shape, output_element, &dataset_name)?;
         let reordered = if standard { 0 } else { whole_len };
         let parts = if t.complex.is_some() { checked_dataset_bytes(&shape, t.part_size().checked_mul(2), &dataset_name)? } else { 0 };
         checked_peak_bytes(&[whole_len, reordered, parts, output_len], fallible::usable_memory(), &dataset_name)?;
@@ -1004,10 +1013,33 @@ impl crate::cog::WindowSource for Hdf5Window {
             let raw = self.dataset.read_raw_bytes().map_err(|e| err(&self.path, e))?;
             let n = fallible::len(&[p.cols, p.rows, bands_of_dataset], "an HDF5 raster")?;
             let used = raw.get(..n * p.t.element_size()).ok_or_else(|| err(&self.path, "dataset shorter than its shape"))?;
-            return decode_parts(used, p.t, p.cols, p.rows, bands_of_dataset);
+            let data = decode_parts(used, p.t, p.cols, p.rows, bands_of_dataset)?;
+            if let Some(c) = cancel {
+                c.check()?;
+            }
+            return Ok(data);
         }
         self.read_window(window, &bands, cancel)
     }
+
+    /// The same read, whose own checks and kernel-independent pixels serve resampling too.
+    fn read_for_resampling_with_cancel(
+        &mut self,
+        level: usize,
+        window: crate::Window,
+        bands: &[usize],
+        cancel: Option<&crate::cancel::Cancellation>,
+    ) -> Result<RasterData> {
+        self.read_with_cancel(level, window, bands, cancel)
+    }
+}
+
+/// The bytes of a whole raw or decoded pixel buffer, refused when they exceed the address space.
+fn dataset_bytes(shape: &[usize], element: Option<usize>, name: &str) -> Result<usize> {
+    let bytes = element.and_then(|element| shape.iter().try_fold(element, |n, d| n.checked_mul(*d)));
+    bytes.ok_or_else(|| {
+        Error::ResourceLimit(format!("HDF5 dataset {name}: pixel buffer is too large: more bytes than the address space holds"))
+    })
 }
 
 /// Checks a whole raw or decoded pixel buffer before asking the HDF5 reader to allocate it.
@@ -1219,6 +1251,13 @@ mod tests {
         let cancelled = crate::cancel::Cancellation::cancelled();
         assert!(source.read_with_cancel(0, window, &[1], Some(&cancelled)).is_err());
         assert!(source.read_with_cancel(0, window, &[1], Some(&crate::cancel::Cancellation::new())).is_ok());
+        assert!(source.read_for_resampling_with_cancel(0, window, &[1], Some(&cancelled)).is_err());
+        assert!(source.read_for_resampling_with_cancel(0, window, &[1], Some(&crate::cancel::Cancellation::new())).is_ok());
+        // A read of the whole variable that was cancelled while it ran returns no pixels: a token
+        // that expires at once is seen after the read as well as before it.
+        let whole = crate::Window::full(cols, rows);
+        let expired = crate::cancel::Cancellation::cancelled();
+        assert!(source.read_with_cancel(0, whole, &[1, 2, 3], Some(&expired)).is_err());
         if let Some(usable) = crate::dataset::fallible::usable_memory() {
             let repeats = usable as usize / (cols * rows * 4) + 2;
             let many = vec![1; repeats];

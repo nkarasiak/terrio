@@ -608,11 +608,16 @@ fn a_file_with_a_user_block_is_read_whole() {
 #[test]
 fn a_dataset_with_an_unsupported_filter_is_refused_at_open() {
     let _one_at_a_time = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_unsupported_filter.h5");
-    let name = format!("HDF5:\"{}\"://d", file.display());
-    let whole = terrio::open_raster(&name).err().map(|e| e.to_string());
-    assert!(whole.is_some_and(|e| e.contains("unsupported filter")));
-    assert_eq!(LazyRaster::open(&name).err().map(|e| e.to_string()), terrio::open_raster(&name).err().map(|e| e.to_string()));
+    // The second also has its first chunk unwritten (its fill value, no decoding): the filter is
+    // met by the first chunk that was written.
+    for fixture in ["hdf5_unsupported_filter.h5", "hdf5_unsupported_filter_sparse.h5"] {
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(fixture);
+        for name in [format!("HDF5:\"{}\"://d", file.display()), format!("NETCDF:\"{}\":d", file.display())] {
+            let whole = terrio::open_raster(&name).err().map(|e| e.to_string());
+            assert!(whole.as_ref().is_some_and(|e| e.contains("unsupported filter")), "{name}: {whole:?}");
+            assert_eq!(LazyRaster::open(&name).err().map(|e| e.to_string()), whole, "{name}");
+        }
+    }
 }
 
 /// The files a lazy raster reads are listed as they were named, not as the copy of a remote file.
@@ -629,7 +634,7 @@ fn a_lazy_raster_lists_the_file_as_it_was_named() {
 }
 
 /// A dataset (24,000 x 24,000 Float32, 2.3 GB, one chunk written, the rest its fill value, written
-/// by h5py) is opened by window and read by window under a 4 GiB limit on the address space, which
+/// by h5py) is opened by window and read by window under a 4 GiB and a 2 GiB limit on the address space, which
 /// `usable_memory` honours; reading it whole is refused as a `ResourceLimit` before anything is
 /// allocated (its raw and decoded buffers would not fit together), not by running out of memory.
 /// The limit is set for a child process running this test, as the allocator tests of this file
@@ -641,14 +646,18 @@ fn a_variable_larger_than_the_memory_opens_by_window_and_is_refused_whole() {
     let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/hdf5_sparse_large.h5");
     if std::env::var_os("TERRIO_SPARSE_CHILD").is_none() {
         let test = "a_variable_larger_than_the_memory_opens_by_window_and_is_refused_whole";
-        let status = std::process::Command::new("sh")
-            .arg("-c")
-            .arg(format!("ulimit -v 4194304 && exec \"$0\" --exact {test}"))
-            .arg(std::env::current_exe().unwrap())
-            .env("TERRIO_SPARSE_CHILD", "1")
-            .status()
-            .unwrap();
-        assert!(status.success(), "the child under the memory limit failed");
+        // 4 GiB: the raw and decoded buffers of a whole read would not fit together; 2 GiB: even
+        // the raw dataset does not fit.
+        for limit_kib in [4_194_304, 2_097_152] {
+            let status = std::process::Command::new("sh")
+                .arg("-c")
+                .arg(format!("ulimit -v {limit_kib} && exec \"$0\" --exact {test}"))
+                .arg(std::env::current_exe().unwrap())
+                .env("TERRIO_SPARSE_CHILD", "1")
+                .status()
+                .unwrap();
+            assert!(status.success(), "the child under a {limit_kib} KiB limit failed");
+        }
         return;
     }
     // The netCDF reader turns a grid without coordinates north-up, as GDAL does: the written chunk
