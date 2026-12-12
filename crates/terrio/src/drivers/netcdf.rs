@@ -518,14 +518,13 @@ pub(crate) fn open_lazy(path: &Path, name: &str, variable: Option<&str>, keep: B
         return Ok(Opened::Whole(Box::new(ds)));
     }
     let mut window = NcWindow { file: f, path: path.to_path_buf(), plan, inputs: vec![name.to_string()], _keep: keep };
-    // The first pixel, and the first chunk that was written (whose filters decode it), are read now,
-    // so that chunks the reader cannot decode (a filter it lacks) are refused at open, where the
-    // whole read's fallbacks apply, not at the first window. Classic variables have no chunks.
+    // The first pixel, and the first chunk that was written (whose filters decode it; see
+    // `hdf5::probe_first_chunk`), are read now, so that chunks the reader cannot decode (a filter it
+    // lacks) are refused at open, where the whole read's fallbacks apply, not at the first window.
+    // Classic variables have no chunks.
     crate::cog::WindowSource::read(&mut window, 0, crate::Window { x: 0, y: 0, width: 1, height: 1 }, &[1])?;
-    if let Ok(mut chunks) = window.file.iter_variable_chunks(&window.plan.name)
-        && let Some(chunk) = chunks.next()
-    {
-        chunk.map_err(|e| err(path, e))?;
+    if !matches!(window.file.format(), NcFormat::Classic | NcFormat::Offset64 | NcFormat::Cdf5) {
+        super::hdf5::probe_first_chunk_at(path, &window.plan.name)?;
     }
     Ok(Opened::Window(Box::new(ds), Box::new(window)))
 }
