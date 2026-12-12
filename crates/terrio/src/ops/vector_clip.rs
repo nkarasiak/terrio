@@ -518,8 +518,18 @@ impl Mask {
                             let t = fraction(segment, c);
                             let cut = interpolate(a, b, t, c);
                             // An edge cut within rounding of a meeting is the meeting: a crossing a few ulps
-                            // off the edge would otherwise leave a piece of that length.
-                            let (t, cut) = cuts[..meetings].iter().find(|m| (m.0 - t).abs() <= 1e-12).cloned().unwrap_or((t, cut));
+                            // off the edge would otherwise leave a piece of that length. Require coordinate-level
+                            // agreement too so a very long segment does not snap distinct boundary cuts to a
+                            // distant meeting with a nearby fraction.
+                            let near_meeting = |m: &(f64, Coord)| {
+                                if (m.0 - t).abs() > 1e-12 {
+                                    return false;
+                                }
+                                let scale = 1.0_f64.max(cut.x.abs()).max(cut.y.abs()).max(m.1.x.abs()).max(m.1.y.abs());
+                                let tol = 1e-12 * scale;
+                                (m.1.x - cut.x).abs() <= tol && (m.1.y - cut.y).abs() <= tol
+                            };
+                            let (t, cut) = cuts[..meetings].iter().find(|m| near_meeting(m)).cloned().unwrap_or((t, cut));
                             // A vertex on the region's edge is a node, where the line is cut as it touches the edge.
                             if self.node_lines && (t == 0.0 || t == 1.0) {
                                 nodes.insert(point_key(&cut));
@@ -1205,6 +1215,16 @@ mod tests {
             .map(|f| f.geometry.as_ref().unwrap().all_coords().iter().map(|c| (c.x, c.y, c.z.unwrap(), c.m.unwrap())).collect())
             .collect();
         assert_eq!(parts, vec![vec![(0., 1., 5., 2.), (1., 1.5, 0., 1.)], vec![(0., 1., 5., 2.), (1., 0.5, 10., 3.)]]);
+    }
+
+    /// On a very long segment, a self-meeting outside the mask whose fraction is within 1e-12 of
+    /// the boundary crossings must not collapse those distinct boundary cuts into the meeting.
+    #[test]
+    fn long_segment_boundary_cuts_do_not_snap_to_distant_meeting() {
+        let input = layer("MULTILINESTRING ((-10000000000000 1,10000000000000 1),(3 0.5,3 1.5))", Some(GeometryType::MultiLineString));
+        let out = clip(&input, &bbox()).unwrap();
+        assert_eq!(out.features.len(), 1);
+        assert_eq!(out.features[0].geometry, Some(geometry("MULTILINESTRING ((0 1,2 1))")));
     }
     /// A line retracing the same segment thousands of times is clipped to that segment, and its cuts
     /// are kept once (they were once stored for every pair of segments).
