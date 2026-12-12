@@ -583,11 +583,13 @@ pub(crate) fn open_lazy(path: &Path, name: &str, subdataset: Option<&str>, keep:
     match read_selected(&f, path, name, subdataset, by_window)? {
         Read::Window(ds, plan) => {
             let dataset = f.dataset(&plan.path).map_err(|e| err(path, e))?;
-            let inputs = vec![path.display().to_string()];
-            Ok(Opened::Window(
-                Box::new(ds),
-                Box::new(Hdf5Window { dataset, _file: f, path: path.to_path_buf(), plan, inputs, _keep: keep }),
-            ))
+            let inputs = vec![name.to_string()];
+            let mut window = Hdf5Window { dataset, _file: f, path: path.to_path_buf(), plan, inputs, _keep: keep };
+            // The first pixel is read now, so that chunks the reader cannot decode (a filter it
+            // lacks) are refused at open, where the whole read's fallbacks apply, not at the first
+            // window.
+            crate::cog::WindowSource::read(&mut window, 0, crate::Window { x: 0, y: 0, width: 1, height: 1 }, &[1])?;
+            Ok(Opened::Window(Box::new(ds), Box::new(window)))
         }
         Read::Whole(ds) => Ok(Opened::Whole(Box::new(ds))),
     }
