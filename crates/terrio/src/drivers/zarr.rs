@@ -3290,13 +3290,14 @@ fn put_le(data: Samples, size: usize, start: usize, dst: &mut [u8]) {
     put!(U8, I8, U16, I16, U32, I32, U64, I64, F32, F64)
 }
 
-/// The most bytes of chunks (each counted twice, for its compressed copy) written in parallel at once.
+/// The most bytes that the chunks written in parallel at once hold, with their compressed copies.
 const CHUNK_BATCH_BYTES: usize = 1 << 30;
 
-/// How many chunks of `chunk_bytes` are written in parallel at once: all that [`CHUNK_BATCH_BYTES`]
-/// holds with their compressed copies, and at least one.
-fn chunks_in_flight(chunk_bytes: usize) -> usize {
-    (CHUNK_BATCH_BYTES / chunk_bytes.saturating_mul(2).max(1)).max(1)
+/// How many chunks that each hold `peak_bytes` while they are written (the chunk and what its
+/// compression holds) are written in parallel at once: all that [`CHUNK_BATCH_BYTES`] holds, and at
+/// least one.
+fn chunks_in_flight(peak_bytes: usize) -> usize {
+    (CHUNK_BATCH_BYTES / peak_bytes.max(1)).max(1)
 }
 
 /// Writes one array (metadata and chunks), returning its metadata documents by file name.
@@ -3316,7 +3317,9 @@ fn write_array(dir: &Path, a: &NewArray, compressor: &Compressor, version: Versi
     // [`CHUNK_BATCH_BYTES`] of chunks and their compressed copies at once (a `BLOCKSIZE` makes chunks
     // of up to 1 GiB): one batch is all the chunks, except for large ones.
     let total = grid.iter().product::<usize>();
-    let batch = chunks_in_flight(chunk_len * size);
+    let chunk_bytes = chunk_len * size;
+    // A chunk, and its compressed copy (Blosc: its buffer, a block and a stream).
+    let batch = chunks_in_flight(chunk_bytes.saturating_add(blosc.as_ref().map_or(chunk_bytes, |b| b.peak_bytes(chunk_bytes, size))));
     let write_chunk = |k: usize| -> Result<()> {
         // The chunk's index along each dimension (C order).
         let mut idx = vec![0usize; nd];
@@ -4428,9 +4431,9 @@ mod tests {
     /// Chunks written at once are bounded by their bytes: a chunk of 1 GiB (the most `BLOCKSIZE` gives) goes alone.
     #[test]
     fn large_chunks_are_written_in_small_batches() {
-        assert_eq!(chunks_in_flight(1 << 30), 1);
-        assert_eq!(chunks_in_flight(256 << 20), 2);
-        assert_eq!(chunks_in_flight(128 * 1024), 4096);
+        assert_eq!(chunks_in_flight(2 << 30), 1);
+        assert_eq!(chunks_in_flight(512 << 20), 2);
+        assert_eq!(chunks_in_flight(2 * 128 * 1024), 4096);
         assert_eq!(chunks_in_flight(0), 1 << 30);
         assert_eq!(chunks_in_flight(usize::MAX), 1);
     }

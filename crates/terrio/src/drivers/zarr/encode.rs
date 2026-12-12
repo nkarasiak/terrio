@@ -220,26 +220,31 @@ impl Blosc {
             _ => {}
         }
         let header = |flags: u8, bs: usize, cbytes: usize| {
-            let mut h = vec![2, 1, flags, ts as u8];
-            h.extend_from_slice(&(nbytes as u32).to_le_bytes());
-            h.extend_from_slice(&(bs as u32).to_le_bytes());
-            h.extend_from_slice(&(cbytes as u32).to_le_bytes());
+            let mut h = [2, 1, flags, ts as u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            h[4..8].copy_from_slice(&(nbytes as u32).to_le_bytes());
+            h[8..12].copy_from_slice(&(bs as u32).to_le_bytes());
+            h[12..16].copy_from_slice(&(cbytes as u32).to_le_bytes());
             h
         };
+        // The chunk's buffer, allocated once (fallibly) at the most it can hold: a chunk that does not
+        // shrink is stored in it, with no second copy.
+        let mut out = Vec::new();
+        crate::dataset::fallible::reserve(&mut out, nbytes + 16, "a Blosc chunk")?;
         // Stored, as c-blosc does for a chunk too small to compress or that does not shrink.
-        let stored = |bs: usize| {
-            let mut out = header(flags | 0x02, bs, nbytes + 16);
+        let stored = |mut out: Vec<u8>, bs: usize| {
+            out.clear();
+            out.extend_from_slice(&header(flags | 0x02, bs, nbytes + 16));
             out.extend_from_slice(data);
             out
         };
         if nbytes < 128 || u32::try_from(nbytes).is_err() {
-            return Ok(stored(nbytes));
+            return Ok(stored(out, nbytes));
         }
         let bs = self.block_size(nbytes, ts);
         let nblocks = nbytes.div_ceil(bs);
-        let mut out = header(flags, bs, 0);
+        out.extend_from_slice(&header(flags, bs, 0));
         out.resize(16 + 4 * nblocks, 0);
-        let mut scratch = vec![0u8; bs];
+        let mut scratch = crate::dataset::fallible::filled(bs, 0u8, "a Blosc block")?;
         for (j, block) in data.chunks(bs).enumerate() {
             let size = block.len();
             let shuffled: &[u8] = match self.shuffle {
@@ -264,16 +269,24 @@ impl Blosc {
                 let c = self.stream(part)?;
                 // A stream that does not shrink is stored.
                 let stream = if c.len() < neblock { &c[..] } else { part };
+                // A chunk no smaller than its data is stored whole: out never outgrows its buffer.
+                if out.len() + 4 + stream.len() >= nbytes + 16 {
+                    return Ok(stored(out, bs));
+                }
                 out.extend_from_slice(&(stream.len() as u32).to_le_bytes());
                 out.extend_from_slice(stream);
-            }
-            if out.len() >= nbytes + 16 {
-                return Ok(stored(bs));
             }
         }
         let cbytes = out.len();
         out[12..16].copy_from_slice(&(cbytes as u32).to_le_bytes());
+        out.shrink_to_fit();
         Ok(out)
+    }
+
+    /// The bytes one call of [`Blosc::compress`] holds besides its data, for a chunk of `nbytes` of
+    /// elements of `typesize` bytes: the chunk's buffer, and a block and a stream.
+    pub(super) fn peak_bytes(&self, nbytes: usize, typesize: usize) -> usize {
+        nbytes.saturating_add(self.block_size(nbytes, typesize.clamp(1, 255)).saturating_mul(2))
     }
 
     /// One stream of a block, by the chunk's compressor.
