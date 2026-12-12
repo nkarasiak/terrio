@@ -215,15 +215,34 @@ pub fn clip(layer: &Layer, region: &ClipRegion) -> Result<Layer> {
     let mask = Mask::new(polygons(geometry, 0)?).with_noded_lines();
     let keep_lower = matches!(layer.geom_type, None | Some(GeometryType::GeometryCollection));
     let mut out = super::geometry::header(layer, layer.geom_type);
-    for f in &layer.features {
-        let Some(g) = &f.geometry else { continue };
+    let one = |f: &Feature| -> Result<Vec<Geometry>> {
+        let Some(g) = &f.geometry else { return Ok(vec![]) };
         require_valid(g, f.fid)?;
         let mut parts = Vec::new();
         mask.intersection(g, keep_lower, &mut parts)?;
-        for geometry in fit_type(parts, layer.geom_type) {
+        Ok(fit_type(parts, layer.geom_type))
+    };
+    let mut push = |f: &Feature, geometries: Vec<Geometry>| {
+        for geometry in geometries {
             let mut attributes = f.attributes.clone();
             attributes.resize(layer.schema.len(), crate::FieldValue::Null);
             out.features.push(Feature { fid: out.features.len() as u64 + 1, geometry: Some(geometry), attributes });
+        }
+    };
+    let n = layer.features.len();
+    if crate::par::threads() == 1 || n < 512 {
+        for f in &layer.features {
+            push(f, one(f)?);
+        }
+    } else {
+        // Features are clipped independently, in chunks on the pool, and gathered in order, so the
+        // output and the first error are those of a sequential pass.
+        let size = crate::par::chunk_len(n, 256);
+        let chunks = crate::par::map_range(n.div_ceil(size), |c| {
+            layer.features[c * size..n.min((c + 1) * size)].iter().map(one).collect::<Result<Vec<_>>>()
+        });
+        for (f, geometries) in layer.features.iter().zip(chunks.into_iter().collect::<Result<Vec<_>>>()?.into_iter().flatten()) {
+            push(f, geometries);
         }
     }
     Ok(out)
@@ -1055,6 +1074,32 @@ mod tests {
         assert_eq!(parts[0].last().unwrap().x, 1.0);
         assert_eq!((parts[1][0].x, parts[1][0].y), (1.0, parts[0].last().unwrap().y));
         assert_eq!(parts[1].first().map(|c| (c.x, c.y)), parts[1].last().map(|c| (c.x, c.y)));
+    }
+
+    /// Many features, clipped on the pool, come out as a feature-by-feature pass gives them.
+    #[test]
+    fn many_features_keep_their_order_and_ids() {
+        let mut input = layer("LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)", Some(GeometryType::LineString));
+        let wkts = [
+            "LINESTRING (0.25 0.25,1.75 1.75,1.75 0.25,0.25 1.75)",
+            "LINESTRING (-1 1,3 1)",
+            "LINESTRING (5 5,6 6)",
+            "LINESTRING (0.5 0.5,1.5 0.5)",
+        ];
+        input.features = (0..2000u64)
+            .map(|i| Feature { fid: i, geometry: Some(geometry(wkts[i as usize % 4])), attributes: vec![FieldValue::Integer(i as i64)] })
+            .collect();
+        let whole = clip(&input, &bbox()).unwrap();
+        let mut one_by_one = Vec::new();
+        for f in &input.features {
+            let mut single = input.clone();
+            single.features = vec![f.clone()];
+            one_by_one.extend(clip(&single, &bbox()).unwrap().features.into_iter().map(|o| (o.geometry, o.attributes)));
+        }
+        assert_eq!(whole.features.len(), one_by_one.len());
+        for (k, (f, (g, a))) in whole.features.iter().zip(one_by_one).enumerate() {
+            assert_eq!((f.fid, &f.geometry, &f.attributes), (k as u64 + 1, &g, &a));
+        }
     }
 
     #[test]
