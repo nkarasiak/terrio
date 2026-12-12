@@ -75,6 +75,13 @@ def main():
                 )
             gdal.Translate(str(tmp / f"{name}.zarr"), plain, format="Zarr", creationOptions=["FORMAT=ZARR_V3"])
             plain = None
+            store = gdal.Open(str(tmp / f"{name}.zarr"))
+            # MEM bands are Undefined by default; the premise of these cases is checked, not assumed.
+            assert all(
+                store.GetRasterBand(band + 1).GetColorInterpretation() == gdal.GCI_Undefined
+                for band in range(bands)
+            ), f"{name}: GDAL does not read Undefined bands"
+            store = None
         cases = [
             (
                 "Zarr without georeferencing to GeoTIFF: no geotransform, every pixel",
