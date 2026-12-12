@@ -387,7 +387,7 @@ fn combined_lookup_handles_zrl_long_codes_and_invalid_dc_sizes() {
     counts[12..].fill(0);
     let values = vec![0x00, 0x01, 0x02, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x03];
     let ac = Huffman::new(&counts, values, true).unwrap();
-    assert!(ac.combined.iter().any(|&e| e == 0), "a code past the lookup has no entry");
+    assert!(ac.combined.contains(&0), "a code past the lookup has no entry");
     // 0 (DC) 111111111110 101 0 (EOB).
     let data = [0b0111_1111, 0b1111_0101, 0b0100_0000, 0xff, 0xd9];
     let mut block = [0i32; 64];
