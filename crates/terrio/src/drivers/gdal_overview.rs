@@ -142,13 +142,14 @@ pub(crate) fn ovr_block(source_block: Option<(usize, usize)>) -> usize {
 /// The smallest block [`memory_block`] shrinks to.
 const OVR_BLOCK_MIN: usize = 32;
 
-/// The rows of the overviews' block rows: `block`, or under a memory limit (`usable` bytes) the
+/// The block height to compute overviews in: `block`, or under a memory limit (`usable` bytes) the
 /// largest power-of-two fraction of it, down to [`OVR_BLOCK_MIN`], whose block row (`row_bytes` of
-/// its rows) takes at most a quarter of the memory. The overviews are the same whatever the rows
-/// ([`Plan::with_block_rows`]).
-pub(crate) fn memory_block(block: usize, usable: Option<u64>, row_bytes: impl Fn(usize) -> usize) -> usize {
+/// its height) takes at most a quarter of the memory. Shrinking only the block height (see
+/// [`Plan::with_chunk_height`]) keeps horizontal chunk width identical to the unlimited plan so
+/// overview pixels remain bit-for-bit identical even for floating-point `Cubic`/`Lanczos` with
+/// non-finite values.
+pub(crate) fn memory_block(mut block: usize, usable: Option<u64>, row_bytes: impl Fn(usize) -> usize) -> usize {
     let Some(usable) = usable else { return block };
-    let mut block = block;
     while block > OVR_BLOCK_MIN && row_bytes(block) as u64 > usable / 4 {
         block /= 2;
     }
@@ -245,12 +246,13 @@ impl Plan {
         Self { method, src, dst, rx, ry, margin, chunk: (cx, block as usize), nan_aware }
     }
 
-    /// The plan with block rows of `rows` rows, the chunks' width unchanged. The width, not the
-    /// height, decides which neighbours the cubic and Lanczos kernels' NaN fallback reads (it
-    /// indexes the chunk flattened), so the values do not depend on the rows.
-    pub(crate) fn with_block_rows(mut self, rows: usize) -> Self {
-        self.chunk.1 = rows;
-        self
+    /// A copy of this plan with a smaller block row height (`chunk.1`) while keeping its
+    /// horizontal chunk width (`chunk.0`) unchanged. Keeping `chunk.0` fixed preserves GDAL's
+    /// horizontal chunk layout (including the `Cubic`/`Lanczos` non-finite sign check across
+    /// `dst_w`) while shrinking [`Self::block_row_bytes`] under a memory limit.
+    pub(crate) fn with_chunk_height(&self, height: usize) -> Self {
+        debug_assert!(height > 0);
+        Self { chunk: (self.chunk.0, height.max(1)), ..self.clone() }
     }
 
     fn span(&self, dst0: usize, dst_n: usize, ratio: f64, src: usize, dst: usize) -> Span {
@@ -2443,15 +2445,13 @@ mod tests {
     /// most a quarter of the usable memory, and without a limit (or with plenty) they stay.
     #[test]
     fn overview_blocks_shrink_until_a_block_row_fits_a_quarter_of_the_memory() {
-        let bytes = |block: usize| {
-            Plan::new(Method::Average, (32768, 32768), (16384, 16384), 1, 512, DataType::U16)
-                .with_block_rows(block)
-                .block_row_bytes(1, DataType::U16)
-        };
+        let base = Plan::new(Method::Average, (32768, 32768), (16384, 16384), 1, 512, DataType::U16);
+        let bytes = |block: usize| base.with_chunk_height(block).block_row_bytes(1, DataType::U16);
         assert!((400 << 20..500 << 20).contains(&bytes(512)), "{} bytes", bytes(512));
         let usable = 256 << 20;
         let block = memory_block(512, Some(usable), bytes);
         assert_eq!(block, 64);
+        assert_eq!(base.with_chunk_height(block).chunk.0, base.chunk.0);
         assert!(bytes(block) as u64 <= usable / 4 && bytes(2 * block) as u64 > usable / 4);
         assert_eq!(memory_block(512, None, bytes), 512);
         assert_eq!(memory_block(512, Some(8 << 30), bytes), 512);
@@ -2459,7 +2459,7 @@ mod tests {
         assert_eq!(memory_block(512, Some(1 << 20), bytes), OVR_BLOCK_MIN);
     }
 
-    /// The overviews of a block row computed in fewer rows (`Plan::with_block_rows`, as a COG
+    /// The overviews of a block row computed in fewer rows (`Plan::with_chunk_height`, as a COG
     /// writer under a memory limit does) are the ones computed in the source's block rows, for every
     /// kernel, data type and nodata handling, including the NaN fallback of the cubic and Lanczos
     /// kernels, which reads along a row of the chunk: infinities that a chunk edge splits from the
@@ -2498,7 +2498,7 @@ mod tests {
                             let plan = |bands: usize, rows: Option<usize>| {
                                 let mut plan = Plan::new(method, src, dst, bands, 512, dt);
                                 plan.nan_aware = nan_aware;
-                                rows.map_or(plan.clone(), |rows| plan.with_block_rows(rows))
+                                rows.map_or(plan.clone(), |rows| plan.with_chunk_height(rows))
                             };
                             let run = |plan: &Plan| level(plan, &data, 1, nodata, Weights::default());
                             let reference = run(&plan(64, None));
