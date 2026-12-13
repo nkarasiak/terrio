@@ -1383,6 +1383,10 @@ pub(crate) fn open_vector_native(path: &str, options: &VectorOpenOptions) -> Res
     #[cfg(all(remote, feature = "flatgeobuf"))]
     let local = if crate::stream::remote_flatgeobuf(path, options) {
         crate::drivers::vector::flatgeobuf::with_declared_dims(|| crate::stream::flatgeobuf_copy(path)).0?
+    } else if crate::drivers::vector::flatgeobuf::is_remote(path) {
+        // A file without an index read with a spatial filter (or by a reader that needs none): the
+        // whole file, named `.fgb` when its URL's name is not, as a file so named is read.
+        vfs::download_without(&vfs::Location::parse(path), Some("fgb"), |_| Ok(0..0))?
     } else {
         vfs::resolve(path)?
     };

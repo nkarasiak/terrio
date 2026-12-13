@@ -813,8 +813,8 @@ fn download(loc: &Location) -> Result<LocalPath> {
 
 /// [`download`], leaving out of the copy the bytes `skip` names: see
 /// [`crate::http::download_checked_without`]. A copy of a file that is not named for `extension` is
-/// named with it appended, so that the readers that choose a driver by name take it as they take a
-/// file named so.
+/// named with it in place of the name's own, so that the readers that choose a driver by name take
+/// it as they take a file named so, and its stem is the file's (`key.v2` is copied as `key.fgb`).
 #[cfg(remote)]
 pub(crate) fn download_without(
     loc: &Location,
@@ -825,7 +825,7 @@ pub(crate) fn download_without(
     let temp = tempfile::Builder::new().prefix("terrio-").tempdir()?;
     let mut name = download_file_name(&loc.file_name());
     if let Some(extension) = extension.filter(|e| extension_of(&name).as_deref() != Some(e)) {
-        name = format!("{name}.{extension}");
+        name = Path::new(&name).with_extension(extension).to_string_lossy().into_owned();
     }
     let path = temp.path().join(&name);
     // By range, and refused after its first bytes when they, or its size, are not what its name

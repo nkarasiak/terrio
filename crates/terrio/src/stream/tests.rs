@@ -1670,6 +1670,46 @@ fn remote_flatgeobuf_arrow_stream_with_a_profile_downloads_once() {
     assert!(seen.lock().unwrap().is_empty());
 }
 
+/// A remote FlatGeobuf at a URL named for no driver reads with a spatial filter as one named `.fgb`
+/// does when it has no index (the whole file, filtered), and a layer selected by the URL's file
+/// name stem (`layers = ["key"]` for `key` and for `key.v2`) selects it.
+#[cfg(all(remote, feature = "flatgeobuf"))]
+#[test]
+fn remote_flatgeobuf_without_an_extension_keeps_its_route_without_an_index_and_its_stem() {
+    use crate::vector::schema::{DeclaredGeometry, DeclaredSchema};
+    let dir = tempfile::tempdir().unwrap();
+    let local = dir.path().join("cut.fgb");
+    let schema = DeclaredSchema {
+        name: Some("data".into()),
+        geometry: Some(DeclaredGeometry { kind: Some(wbvector::GeometryType::Point), ..Default::default() }),
+        ..Default::default()
+    };
+    let options = FlatGeobufWriteOptions { index: FlatGeobufIndex::Disabled, ..Default::default() };
+    let mut w = FeatureWriter::create_flatgeobuf(local.to_str().unwrap(), &schema, &options).unwrap();
+    let points: Vec<Feature> =
+        (0..300).map(|k| Feature { fid: k, geometry: Some(Geometry::point(k as f64, 1.0)), attributes: vec![] }).collect();
+    w.write_features(&points).unwrap();
+    w.finish().unwrap();
+    let (base, _) = crate::http::test_server(std::fs::read(&local).unwrap());
+    let filtered = VectorOpenOptions { spatial_filter: Some((10.0, 0.0, 19.5, 2.0)), ..Default::default() };
+    let want = crate::open_vector(&format!("{base}/cut.fgb"), &filtered).unwrap();
+    assert_eq!(want.layers[0].features.len(), 10);
+    for url in [format!("{base}/cut"), format!("{base}/cut?token=a"), format!("{base}/key.v2")] {
+        let got = crate::open_vector(&url, &filtered).unwrap();
+        assert_eq!(got.layers[0].features.len(), 10, "{url}");
+        same_content(&got.layers[0], &want.layers[0]);
+        let streamed = open_layers(&url, &filtered, 100).unwrap().remove(0).read_all().unwrap();
+        same_content(&streamed, &want.layers[0]);
+    }
+    // The stem of the URL's file name selects the layer, whatever its extension.
+    for (name, stem) in [("key", "key"), ("key.v2", "key"), ("key.fgb", "key")] {
+        let selected = VectorOpenOptions { layers: vec![stem.into()], ..Default::default() };
+        let url = format!("{base}/{name}");
+        assert_eq!(crate::open_vector(&url, &selected).unwrap().layers.len(), 1, "{url}");
+        assert_eq!(open_layers(&url, &selected, 100).unwrap().len(), 1, "{url}");
+    }
+}
+
 /// A remote FlatGeobuf whose header is longer than the first request, without an index, and one
 /// that the first request holds whole, convert as streams, each byte fetched once.
 #[cfg(all(remote, feature = "flatgeobuf"))]
