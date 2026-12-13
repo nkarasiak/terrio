@@ -4766,15 +4766,17 @@ impl CogWriter {
         // `BIGTIFF=NO` refuses what GDAL refuses before anything is written; the file's own size
         // is known once its tiles are compressed.
         opts.bigtiff.bigtiff(image_size, opts.compression != Compression::None, FileSize::Estimated(Some(0)))?;
-        let method = cog_method(opts);
-        let make_builds = |block: usize| -> Vec<CogBuild> {
+        let (method, block) = (cog_method(opts), gdal_overview::ovr_block(opts.source_block));
+        let make_builds = |rows: usize| -> Vec<CogBuild> {
             (1..if copied { 1 } else { sizes.len() })
                 .map(|level| {
                     // As GDAL does, each overview is computed from the previous one when it is larger.
                     let src = if sizes[level - 1].0 > sizes[level].0 { level - 1 } else { 0 };
-                    let plan = gdal_overview::Plan::new(method, sizes[src], sizes[level], raster.bands, block, raster.data_type);
+                    let plan = gdal_overview::Plan::new(method, sizes[src], sizes[level], raster.bands, block, raster.data_type)
+                        .with_block_rows(rows);
                     let buf = std::sync::Arc::new(RasterData::new_filled(raster.data_type, 0, 0.0));
-                    let mask_plan = gdal_overview::Plan::new(method, sizes[src], sizes[level], 1, block, DataType::U8);
+                    let mask_plan =
+                        gdal_overview::Plan::new(method, sizes[src], sizes[level], 1, block, DataType::U8).with_block_rows(rows);
                     CogBuild {
                         level,
                         src,
@@ -4792,13 +4794,13 @@ impl CogWriter {
                 })
                 .collect()
         };
-        // Each value is computed alone, so the block rows' height does not change the overviews:
-        // under a memory limit, the blocks shrink from the source's size until a block row takes at
-        // most a quarter of the memory the process can use.
-        let block = gdal_overview::memory_block(gdal_overview::ovr_block(opts.source_block), crate::usable_memory(), |block| {
-            make_builds(block).iter().map(|b| b.plan.block_row_bytes(raster.bands, raster.data_type)).max().unwrap_or(0)
+        // The block rows' height does not change the overviews (see `Plan::with_block_rows`): under a
+        // memory limit it shrinks from the source block's until a block row takes at most a quarter
+        // of the memory the process can use. The chunks' width stays what the source's block gives.
+        let rows = gdal_overview::memory_block(block, crate::usable_memory(), |rows| {
+            make_builds(rows).iter().map(|b| b.plan.block_row_bytes(raster.bands, raster.data_type)).max().unwrap_or(0)
         });
-        let builds = make_builds(block);
+        let builds = make_builds(rows);
         let dir = spool_dir(path);
         let levels = sizes
             .into_iter()

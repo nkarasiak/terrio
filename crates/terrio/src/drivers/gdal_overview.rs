@@ -142,10 +142,10 @@ pub(crate) fn ovr_block(source_block: Option<(usize, usize)>) -> usize {
 /// The smallest block [`memory_block`] shrinks to.
 const OVR_BLOCK_MIN: usize = 32;
 
-/// The block size to compute overviews in: `block`, or under a memory limit (`usable` bytes) the
+/// The rows of the overviews' block rows: `block`, or under a memory limit (`usable` bytes) the
 /// largest power-of-two fraction of it, down to [`OVR_BLOCK_MIN`], whose block row (`row_bytes` of
-/// its size) takes at most a quarter of the memory. The overviews are the same whatever the block
-/// size: each value is computed alone.
+/// its rows) takes at most a quarter of the memory. The overviews are the same whatever the rows
+/// ([`Plan::with_block_rows`]).
 pub(crate) fn memory_block(block: usize, usable: Option<u64>, row_bytes: impl Fn(usize) -> usize) -> usize {
     let Some(usable) = usable else { return block };
     let mut block = block;
@@ -243,6 +243,14 @@ impl Plan {
         let cx = cx.min(dst.0 as i64) as usize;
         let nan_aware = crate::ops::warp::KernelVersion::configured() == crate::ops::warp::KernelVersion::Gdal313;
         Self { method, src, dst, rx, ry, margin, chunk: (cx, block as usize), nan_aware }
+    }
+
+    /// The plan with block rows of `rows` rows, the chunks' width unchanged. The width, not the
+    /// height, decides which neighbours the cubic and Lanczos kernels' NaN fallback reads (it
+    /// indexes the chunk flattened), so the values do not depend on the rows.
+    pub(crate) fn with_block_rows(mut self, rows: usize) -> Self {
+        self.chunk.1 = rows;
+        self
     }
 
     fn span(&self, dst0: usize, dst_n: usize, ratio: f64, src: usize, dst: usize) -> Span {
@@ -2436,7 +2444,9 @@ mod tests {
     #[test]
     fn overview_blocks_shrink_until_a_block_row_fits_a_quarter_of_the_memory() {
         let bytes = |block: usize| {
-            Plan::new(Method::Average, (32768, 32768), (16384, 16384), 1, block, DataType::U16).block_row_bytes(1, DataType::U16)
+            Plan::new(Method::Average, (32768, 32768), (16384, 16384), 1, 512, DataType::U16)
+                .with_block_rows(block)
+                .block_row_bytes(1, DataType::U16)
         };
         assert!((400 << 20..500 << 20).contains(&bytes(512)), "{} bytes", bytes(512));
         let usable = 256 << 20;
@@ -2447,6 +2457,64 @@ mod tests {
         assert_eq!(memory_block(512, Some(8 << 30), bytes), 512);
         assert_eq!(memory_block(128, Some(8 << 30), bytes), 128);
         assert_eq!(memory_block(512, Some(1 << 20), bytes), OVR_BLOCK_MIN);
+    }
+
+    /// The overviews of a block row computed in fewer rows (`Plan::with_block_rows`, as a COG
+    /// writer under a memory limit does) are the ones computed in the source's block rows, for every
+    /// kernel, data type and nodata handling, including the NaN fallback of the cubic and Lanczos
+    /// kernels, which reads along a row of the chunk: infinities that a chunk edge splits from the
+    /// finite values after them. A chunk of another width does not, so only the rows shrink. The plan's
+    /// 64 bands keep the chunks 512 wide, narrower than the overview.
+    #[test]
+    fn block_rows_in_fewer_rows_are_the_same_overviews() {
+        use Method::*;
+        // A ratio of 2, and one of about 3 that no power of two gives.
+        for (src, dst) in [((4096usize, 200usize), (2048usize, 100usize)), ((4001, 203), (1333, 67))] {
+            let values: Vec<f64> = (0..src.0 * src.1)
+                .map(|i| match (i % src.0, i / src.0) {
+                    (c, _) if c < 1034 => f64::INFINITY,
+                    (c, r) if c > 2600 && (c + r) % 53 == 0 => f64::NAN,
+                    (c, r) if c > 3000 && (c + r) % 41 == 0 => 7.0,
+                    (c, r) => c as f64 * 0.37 + r as f64 * 1.3 - 1500.0,
+                })
+                .collect();
+            let same = |a: &RasterData, b: &RasterData| match (a, b) {
+                (RasterData::U16(a), RasterData::U16(b)) => a == b,
+                (RasterData::F32(a), RasterData::F32(b)) => a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits()),
+                (RasterData::F64(a), RasterData::F64(b)) => a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits()),
+                _ => unreachable!("one data type"),
+            };
+            for dt in [DataType::U16, DataType::F32, DataType::F64] {
+                let data = match dt {
+                    DataType::U16 => {
+                        RasterData::U16(values.iter().map(|v| if v.is_finite() { v.rem_euclid(60000.0) as u16 } else { 7 }).collect())
+                    }
+                    DataType::F32 => RasterData::F32(values.iter().map(|v| *v as f32).collect()),
+                    _ => RasterData::F64(values.clone()),
+                };
+                for nodata in [None, Some(7.0)] {
+                    for nan_aware in [false, true] {
+                        for method in [Nearest, Average, Rms, Bilinear, Cubic, CubicSpline, Lanczos, Mode, Gauss] {
+                            let plan = |bands: usize, rows: Option<usize>| {
+                                let mut plan = Plan::new(method, src, dst, bands, 512, dt);
+                                plan.nan_aware = nan_aware;
+                                rows.map_or(plan.clone(), |rows| plan.with_block_rows(rows))
+                            };
+                            let run = |plan: &Plan| level(plan, &data, 1, nodata, Weights::default());
+                            let reference = run(&plan(64, None));
+                            for rows in [64, 32] {
+                                let label = format!("{dt:?} {method:?} nodata {nodata:?} nan_aware {nan_aware}, {rows} rows");
+                                assert!(same(&reference, &run(&plan(64, Some(rows)))), "{label}: fewer rows");
+                            }
+                            // Chunks of another width (a plan of one band: 2048 columns) do change them.
+                            let wider = !same(&reference, &run(&plan(1, None)));
+                            let fallback = src.0 == 4096 && dt == DataType::F64 && matches!(method, Cubic | Lanczos) && nodata.is_none();
+                            assert!(!fallback || wider, "{dt:?} {method:?}: a wider chunk should change the pixels near the infinities");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// `GDALNoDataMaskBand` compares Float32 and Float64 values with the nodata value as GDAL
