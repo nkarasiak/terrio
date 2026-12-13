@@ -1561,6 +1561,19 @@ fn remote_flatgeobuf_convert_reads_a_dense_cluster_from_the_copy_over_the_limit(
         assert_eq!(want, std::fs::read(got).unwrap(), "{copied}");
         let ranges = std::mem::take(&mut *seen.lock().unwrap());
         assert_eq!(ranges.contains(&copy), copied, "{limit:?}: {ranges:?}");
+        // Over the limit the search stops before it reads the cluster's leaf nodes (160 kB for
+        // 4000 features), so what it holds does not grow with the cluster.
+        let longest = ranges
+            .iter()
+            .flatten()
+            .filter(|r| Some(*r) != copy.as_ref())
+            .filter_map(|r| {
+                let (from, to) = r.strip_prefix("bytes=")?.split_once('-')?;
+                Some(to.parse::<u64>().ok()? + 1 - from.parse::<u64>().ok()?)
+            })
+            .max()
+            .unwrap();
+        assert_eq!(longest >= 160_000, !copied, "{limit:?}: {longest} bytes in a request");
     }
 }
 

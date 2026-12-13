@@ -556,9 +556,7 @@ pub(crate) fn remote_index_selects(path: &str, bbox: (f64, f64, f64, f64)) -> bo
     }
     let prefetcher = file.clone();
     let prefetch = |ranges: &[(u64, u64)]| -> Result<()> { Ok(prefetcher.prefetch(ranges)?) };
-    let Ok(wanted) = index_matches(&mut file, &prepared, len, super::corners_extent(bbox), &prefetch) else { return false };
-    let bytes = wanted.iter().fold(0u64, |sum, &(_, off, end)| sum.saturating_add(end.unwrap_or(data).saturating_sub(off)));
-    bytes <= limit
+    index_matches(&mut file, &prepared, len, super::corners_extent(bbox), &prefetch, Some(limit)).is_ok()
 }
 
 /// The share of a file's extent `bbox` covers, per axis (an axis the extent has no width on counts
@@ -590,12 +588,16 @@ fn read_exact_at<R: std::io::Read + std::io::Seek>(r: &mut R, file_len: u64, off
 /// The features whose bounding box intersects `(min_x, min_y, max_x, max_y)` (corners in order),
 /// found with the packed R-tree index, by file offset: (fid, offset in the data section, end offset
 /// or None for the file's end). Only the index nodes on the way are read, a level at a time.
+/// With a `limit`, the search stops with an error as soon as the features found take more than
+/// `limit` bytes in the file, or the nodes to read more than four times that, so what it holds
+/// does not grow with the number of matches.
 fn index_matches<R: std::io::Read + std::io::Seek>(
     r: &mut R,
     prepared: &PreparedIndex,
     file_len: u64,
     (x0, y0, x1, y1): (f64, f64, f64, f64),
     prefetch: crate::sparse::Prefetch<'_>,
+    limit: Option<u64>,
 ) -> Result<Vec<(u64, u64, Option<u64>)>> {
     let (count, node_size) = (prepared.header.features_count, prepared.header.index_node_size);
     let index_start = prepared.info.header_size;
@@ -603,6 +605,9 @@ fn index_matches<R: std::io::Read + std::io::Seek>(
     let levels = level_bounds(count, node_size);
     let (leaf_start, leaf_end) = levels[0];
     let ns = node_size as u64;
+    let data_len = file_len.saturating_sub(index_start.saturating_add(prepared.info.index_size));
+    let (mut feature_bytes, mut node_bytes) = (0u64, 0u64);
+    let too_large = || bad("the features found are over the limit");
     // Nodes to visit at the current level: (first node, end), read a level at a time.
     let root = *levels.last().unwrap_or(&(0, 1));
     let mut current: Vec<(u64, u64)> = vec![root];
@@ -616,6 +621,10 @@ fn index_matches<R: std::io::Read + std::io::Seek>(
                 (index_start + a * NODE_ITEM_LEN, (b - a) * NODE_ITEM_LEN)
             })
             .collect();
+        node_bytes = node_bytes.saturating_add(ranges.iter().map(|r| r.1).sum::<u64>());
+        if limit.is_some_and(|l| node_bytes / 4 > l) {
+            return Err(too_large());
+        }
         prefetch(&ranges)?;
         let mut next = Vec::new();
         for (&(a, b), &(off, len)) in current.iter().zip(&ranges) {
@@ -633,6 +642,10 @@ fn index_matches<R: std::io::Read + std::io::Seek>(
                 if is_leaf {
                     let fid = a + k as u64 - leaf_start;
                     let end = ((k + 1) * 40 < bytes.len()).then(|| item(k + 1).4);
+                    feature_bytes = feature_bytes.saturating_add(end.unwrap_or(data_len).saturating_sub(offset));
+                    if limit.is_some_and(|l| feature_bytes > l) {
+                        return Err(too_large());
+                    }
                     wanted.push((fid, offset, end));
                 } else {
                     // `offset` is the index of the child node's first item.
@@ -692,7 +705,7 @@ fn read_impl<R: std::io::Read + std::io::Seek>(
     // The features to read: (fid, offset in the data section, end offset or None for the file's
     // end).
     let wanted = match bbox {
-        Some(bbox) if isize > 0 => index_matches(r, prepared, file_len, bbox, prefetch)?,
+        Some(bbox) if isize > 0 => index_matches(r, prepared, file_len, bbox, prefetch, None)?,
         _ => {
             // Every feature, in order, read through a buffer rather than the data section whole,
             // and decoded in parallel a chunk of about 8 MiB at a time. Without an index, a bbox
