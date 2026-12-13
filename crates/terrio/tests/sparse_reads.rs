@@ -228,7 +228,8 @@ fn corrupt_flatgeobuf_indexes_are_errors() {
             &file,
             32,
             |o, n| Ok(b[o as usize..(o + n) as usize].to_vec()),
-            || terrio::vector::read_flatgeobuf_sparse(&file, "s.fgb", Some((-180.0, -90.0, 180.0, 90.0))),
+            // Not containing the file's extent ([-170, -80, 128, 79]), whose index is not searched.
+            || terrio::vector::read_flatgeobuf_sparse(&file, "s.fgb", Some((-180.0, -90.0, 180.0, 78.0))),
         )
     };
     // The root points outside the next level.
