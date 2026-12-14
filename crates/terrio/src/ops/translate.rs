@@ -912,14 +912,14 @@ fn virtual_levels(
     source_mask: bool,
 ) -> Result<Vec<VirtualLevel>> {
     let as_is = is_whole_copy(src, read, o, overview) && !src.has_mask();
-    if as_is || driver != Some(crate::formats::RasterDriver::Cog) || !virtual_overviews_apply(src, read, options, source_mask)? {
+    if as_is || driver != Some(crate::formats::RasterDriver::Cog) {
         return Ok(Vec::new());
     }
+    let Some(count) = virtual_overview_plan(src, read, options, source_mask)? else { return Ok(Vec::new()) };
     let mut levels = virtual_overview_sizes(src, read);
     // `OVERVIEW_COUNT` keeps the first levels, as GDAL's COG driver copies that many of the VRT's.
-    let count = options.creation_options.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("OVERVIEW_COUNT"));
-    if let Some(n) = count.and_then(|(_, v)| v.trim().parse::<usize>().ok()) {
-        levels.truncate(n);
+    if let Some(count) = count {
+        levels.truncate(count);
     }
     Ok(levels)
 }
@@ -950,17 +950,39 @@ fn options_with_virtual_levels(
 }
 
 /// Whether GDAL's COG driver copies virtual overviews from the translated output ([`virtual_overview_sizes`]):
-/// the output reads the source's own resolution choice, without a mask or a tiling scheme, and
-/// `OVERVIEWS` does not ask for computed ones or none.
-fn virtual_overviews_apply(src: &LazyRaster, read: &LazyRead, options: &crate::RasterWriteOptions, source_mask: bool) -> Result<bool> {
+/// the output reads the source's own resolution choice, without a mask, explicit overview data or
+/// factors, or a tiling scheme, and `OVERVIEWS` does not ask for computed ones or none. Returns
+/// `Some(overview_count)` when virtual overviews apply.
+fn virtual_overview_plan(
+    src: &LazyRaster,
+    read: &LazyRead,
+    options: &crate::RasterWriteOptions,
+    source_mask: bool,
+) -> Result<Option<Option<usize>>> {
+    use crate::drivers::gtiff_write::{OverviewsMode, TiffOptions};
     let tiling = options.creation_options.iter().any(|(k, _)| k.eq_ignore_ascii_case("TILING_SCHEME"));
-    Ok(read.read.overview == OverviewSelection::Auto
-        && !source_mask
-        && options.mask.is_none()
-        && !tiling
-        && !src.is_complex()
-        && !src.overviews().is_empty()
-        && crate::drivers::gtiff_write::OverviewsMode::from_options(options)?.uses_existing())
+    let mode = OverviewsMode::from_options(options)?;
+    if read.read.overview != OverviewSelection::Auto
+        || source_mask
+        || options.mask.is_some()
+        || tiling
+        || src.is_complex()
+        || src.overviews().is_empty()
+        || !options.overview_data.is_empty()
+        || !options.overviews.is_empty()
+        || options.creation_options.iter().any(|(k, _)| k.eq_ignore_ascii_case("@COPY_SRC_OVERVIEWS"))
+        || !mode.uses_existing()
+    {
+        return Ok(None);
+    }
+    // The options as they are written with the virtual overviews: without the overview resampling,
+    // which GDAL ignores for them (area matched included), and with the overviews to copy.
+    let mut probe = without_overview_resampling(options);
+    probe.creation_options.push(("OVERVIEWS".into(), "AUTO".into()));
+    let Some(parsed) = TiffOptions::from_write_options(&probe, true, None)? else {
+        return Ok(None);
+    };
+    Ok(Some(parsed.overview_count))
 }
 
 /// How [`plan_lazy`] treats a source per-dataset mask.
@@ -1044,6 +1066,10 @@ fn virtual_overview_sizes(src: &LazyRaster, read: &LazyRead) -> Vec<VirtualLevel
             None if w < 128 || h < 128 => break,
             None => {}
         }
+        let prev = sizes.last().map_or((ow, oh), |&(s, _)| s);
+        if w == 0 || h == 0 || w > prev.0 || h > prev.1 || (w == prev.0 && h == prev.1) {
+            continue;
+        }
         sizes.push(((w, h), (rx, ry)));
     }
     sizes
@@ -1053,8 +1079,9 @@ impl LazyRead {
     /// The read at `size`, one of the virtual overviews of the output ([`virtual_overview_sizes`]):
     /// the output's window over the source, mapped to the level as the VRT maps it: onto
     /// `reduction` times the output's size, which `size` rounds, so the window is `size` pixels
-    /// of that scale, and may end past the source's edge by less than a pixel, as a VRT's does. The VRT's overview sources do not
-    /// take the output's resampling: they read by nearest neighbour.
+    /// of that scale, and may end past the source's edge by less than a pixel, as a VRT's does.
+    /// The VRT's overview sources do not take the output's resampling: they read by nearest
+    /// neighbour.
     fn level(&self, src: &LazyRaster, size: (usize, usize), reduction: (f64, f64)) -> LazyRead {
         let header = src.header();
         let (ow, oh) = self.read.size;
@@ -1853,13 +1880,31 @@ mod tests {
         assert_eq!(write("b.tif", (1024, 512), "AUTO").overviews(), [(256, 128)]);
         assert_eq!(write("c.tif", (1024, 512), "FORCE_USE_EXISTING").overviews(), [(256, 128)]);
         assert_eq!(write("d.tif", (1500, 750), "IGNORE_EXISTING").overviews(), [(750, 375), (375, 187)]);
-        // `OVERVIEW_COUNT` keeps the first levels (GDAL 3.13.3: none for 0, one for 1), and the
-        // overview resampling is ignored for them, area matched included.
-        let counted = |name: &str, count: &str| write_with(name, (1500, 750), vec![("OVERVIEW_COUNT".into(), count.into())]).overviews();
-        assert_eq!(counted("e.tif", "1"), [(750, 375)]);
-        assert!(counted("f.tif", "0").is_empty());
-        let area = vec![("OVERVIEW_RESAMPLING".into(), "AREA_MATCHED".into())];
-        assert_eq!(write_with("g.tif", (1500, 750), area).overviews(), [(750, 375), (375, 188)]);
+        // `OVERVIEW_COUNT` caps virtual levels (GDAL 3.13.3: none for 0, one for 1); `OVERVIEW_RESAMPLING`
+        // is ignored for them, `AREA_MATCHED` included, in the whole and the streamed write.
+        let write_co =
+            |name: &str, size: (usize, usize), assign_nodata: Option<Option<f64>>, co: &[(&str, &str)], rows_per_strip: Option<usize>| {
+                let out = at(name);
+                let options =
+                    TranslateOptions { out_size: Some((Size::Pixels(size.0), Size::Pixels(size.1))), assign_nodata, ..Default::default() };
+                let write = crate::RasterWriteOptions {
+                    driver: Some(RasterDriver::Cog),
+                    creation_options: co.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+                    ..Default::default()
+                };
+                let mut src = crate::open_raster_lazy(&source).unwrap();
+                write_lazy(&mut src, &options, OverviewSelection::Auto, &out, &write, rows_per_strip).unwrap();
+                crate::open_raster_lazy(&out).unwrap()
+            };
+        assert_eq!(write_co("count0.tif", (1500, 750), None, &[("OVERVIEW_COUNT", "0")], None).overviews(), []);
+        assert_eq!(write_co("count1.tif", (1500, 750), None, &[("OVERVIEW_COUNT", "1")], None).overviews(), [(750, 375)]);
+        assert_eq!(
+            write_co("area.tif", (1500, 750), Some(Some(-9999.0)), &[("OVERVIEW_RESAMPLING", "AREA_MATCHED")], Some(256)).overviews(),
+            [(750, 375), (375, 188)]
+        );
+        let streamed_avg = write_co("avg_streamed.tif", (1500, 750), None, &[("OVERVIEW_RESAMPLING", "AVERAGE")], Some(256));
+        assert_eq!(streamed_avg.overviews(), [(750, 375), (375, 188)]);
+        assert_eq!(std::fs::read(at("a.tif")).unwrap(), std::fs::read(at("avg_streamed.tif")).unwrap());
     }
 
     /// A translate written a few rows at a time writes the file the whole translate writes:
