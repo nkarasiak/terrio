@@ -5,9 +5,8 @@
       "severity": "notice",
       "pattern": [
         {
-          "regexp": "^\\s+(SLOW \\[\\s*[\\d.]+s\\]) \\(.*?\\) (.+)$",
-          "code": 1,
-          "message": 2
+          "regexp": "^\\s+(SLOW \\[ *[\\d.]+s\\] .+)$",
+          "message": 1
         }
       ]
     }

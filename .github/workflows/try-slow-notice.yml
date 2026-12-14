@@ -6,21 +6,15 @@ env:
   CARGO_TERM_COLOR: always
 jobs:
   try:
-    strategy:
-      fail-fast: false
-      matrix:
-        severity: [notice, warning]
-        code: ['"code": 1, ', '']
-    name: try ${{ matrix.severity }} ${{ matrix.code && 'code' || 'plain' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - run: echo "::add-matcher::.github/nextest-slow.json"
       - run: |
-          sed -i 's/"severity": "notice"/"severity": "${{ matrix.severity }}"/; s/"code": 1,/${{ matrix.code }}/' .github/nextest-slow.json
-          cat .github/nextest-slow.json
-          echo "::add-matcher::.github/nextest-slow.json"
-        env:
-          ACTIONS_STEP_DEBUG: "true"
-      - run: |
-          printf '\033[33;1m        SLOW\033[0m [   2.505s] (2/2) \033[35;1mdemo\033[0m \033[36mtests\033[0m\033[36m::\033[0m\033[34;1mslow\033[0m\n'
-          printf '        SLOW [   3.505s] (2/2) demo tests::plain_text\n'
+          cargo new --lib "$RUNNER_TEMP/demo" && cd "$RUNNER_TEMP/demo" && mkdir .config
+          sed 's/30s/1s/' "$GITHUB_WORKSPACE/.config/nextest.toml" > .config/nextest.toml
+          printf '%s\n' '#[cfg(test)] mod tests {' '#[test] fn fast() {}' '#[test] fn slow() { std::thread::sleep(std::time::Duration::from_millis(2500)); }' '}' > src/lib.rs
+          cargo nextest run --workspace --no-fail-fast --color never
