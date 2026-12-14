@@ -2613,22 +2613,37 @@ struct WholeSink {
 impl WholeSink {
     /// Counts `features` as collected, refusing when a GeoParquet output sorted by bounding box
     /// would hold more than the memory the process can use: it has no way to spill (the other
-    /// outputs written whole are as large as their input, as before). The estimate is 512 bytes
-    /// and 96 bytes a coordinate for each feature, as measured for points and for 12-vertex
-    /// polygons with a few fields (the features, their row group copies and the file bytes).
-    fn hold(&mut self, features: &[crate::Feature]) -> Result<()> {
+    /// outputs written whole are as large as their input, as before).
+    fn hold(&mut self, features: &[Feature], usable: Option<u64>) -> Result<()> {
         if self.options.driver != Some(VectorDriver::Parquet) || !self.options.parquet.sort_by_bbox {
             return Ok(());
         }
-        let chunk = features
-            .iter()
-            .map(|f| 512usize.saturating_add(96usize.saturating_mul(f.geometry.as_ref().map_or(0, crate::vector::coord_count))));
-        self.held = chunk.fold(self.held, usize::saturating_add);
-        crate::dataset::fallible::check_usable(Some(self.held), || {
-            format!("SORT_BY_BBOX holds all {} features read so far in memory to sort them", self.layer.features.len() + features.len())
-        })
-        .map(|_| ())
-        .map_err(Error::ResourceLimit)
+        self.held = features.iter().map(held_bytes).fold(self.held, usize::saturating_add);
+        check_held(self.held, self.layer.features.len() + features.len(), usable)
+    }
+}
+
+/// The bytes a feature held for sorting is estimated to take, with its copies in the row group and
+/// the file: 256 bytes, 40 for each field and the length of its text, 96 for each coordinate. As
+/// measured with GDAL's 2 million points with four fields (about 330 bytes each, estimated 520) and
+/// 400,000 polygons of 12 vertices (about 1,600, estimated 1,580).
+fn held_bytes(f: &Feature) -> usize {
+    let coords = f.geometry.as_ref().map_or(0, crate::vector::coord_count);
+    let fields = f.attributes.iter().map(|v| match v {
+        FieldValue::Text(s) | FieldValue::Date(s) | FieldValue::DateTime(s) => 40 + s.len(),
+        FieldValue::Blob(b) => 40 + b.len(),
+        _ => 40,
+    });
+    fields.fold(256usize.saturating_add(coords.saturating_mul(96)), usize::saturating_add)
+}
+
+/// Refuses `held` bytes (of `count` features) that exceed the memory the process can use.
+fn check_held(held: usize, count: usize, usable: Option<u64>) -> Result<()> {
+    match usable {
+        Some(most) if held as u64 > most => Err(Error::ResourceLimit(format!(
+            "SORT_BY_BBOX holds every feature in memory to sort them: the {count} read so far take about {held} bytes, more than the {most} bytes of memory the process can use"
+        ))),
+        _ => Ok(()),
     }
 }
 
@@ -2637,13 +2652,13 @@ impl FeatureSink for WholeSink {
         false
     }
     fn write(&mut self, chunk: &Layer) -> Result<()> {
-        self.hold(&chunk.features)?;
+        self.hold(&chunk.features, crate::usable_memory())?;
         self.layer.features.extend(chunk.features.iter().cloned());
         Ok(())
     }
 
     fn write_owned(&mut self, chunk: Layer) -> Result<()> {
-        self.hold(&chunk.features)?;
+        self.hold(&chunk.features, crate::usable_memory())?;
         self.layer.features.extend(chunk.features);
         Ok(())
     }

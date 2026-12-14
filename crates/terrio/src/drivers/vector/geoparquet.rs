@@ -1324,6 +1324,15 @@ pub fn to_bytes_with(layer: &Layer, options: &ParquetOptions) -> Result<Vec<u8>>
             let chunk: Vec<Feature> = ids.iter().map(|&i| layer.features[i].clone()).collect();
             enc.write(&mut writer, &chunk)?;
         }
+        // The `geo` metadata lists the types in the order they come: the input's, not the sorted one.
+        if enc.native.is_none() {
+            let mut names = Vec::new();
+            for g in layer.features.iter().filter_map(|f| f.geometry.as_ref()) {
+                let (z, m) = crate::vector::geometry_dims(g);
+                super::profile::add_type_name(&mut names, g.geom_type(), z, m);
+            }
+            writer.geo.type_names = names;
+        }
     } else {
         for chunk in layer.features.chunks(enc.options.row_group_size) {
             enc.write(&mut writer, chunk)?;
@@ -3521,6 +3530,24 @@ mod tests {
         let meeting = |b: &[[f64; 4]]| b.iter().filter(|b| b[0] <= 31.0 && b[2] >= 30.0 && b[1] <= 31.0 && b[3] >= 30.0).count();
         assert_eq!(meeting(&sorted_boxes), 1);
         assert!(meeting(&plain_boxes) > 1);
+    }
+
+    /// The `geo` metadata lists the geometry types in the order of the input, sorted or not.
+    #[test]
+    fn sort_by_bbox_keeps_the_geometry_types_in_input_order() {
+        let square = |x: f64| vec![Coord::xy(x, 0.0), Coord::xy(x + 1.0, 0.0), Coord::xy(x + 1.0, 1.0), Coord::xy(x, 0.0)];
+        let mut l = Layer::new("t").with_epsg(32631);
+        // A multipolygon far from the origin comes first: sorted, it comes after the polygon.
+        l.push(Feature { fid: 0, geometry: Some(Geometry::MultiPolygon(vec![(Ring(square(900.0)), vec![])])), attributes: vec![] });
+        l.push(Feature { fid: 1, geometry: Some(Geometry::polygon(square(0.0), vec![])), attributes: vec![] });
+        let types = |sorted: bool| {
+            let o = ParquetOptions { sort_by_bbox: sorted, ..Default::default() };
+            let bytes = to_bytes_with(&l, &o).unwrap();
+            let meta = ParquetRecordBatchReaderBuilder::try_new(bytes::Bytes::from(bytes)).unwrap().metadata().clone();
+            file_geo(&meta)["columns"]["geometry"]["geometry_types"].clone()
+        };
+        assert_eq!(types(false), json!(["MultiPolygon", "Polygon"]));
+        assert_eq!(types(true), types(false));
     }
 
     /// `terrio convert` and the Python and JavaScript writers take the option too: the features
