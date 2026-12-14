@@ -3567,7 +3567,8 @@ mod tests {
     #[test]
     fn geometry_and_covering_names_follow_gdal_and_read_back() {
         let l = scrambled_grid();
-        let cases: [(&[(&str, &str)], &str, Option<&str>); 6] = [
+        type Lco = &'static [(&'static str, &'static str)];
+        let cases: [(Lco, &str, Option<&str>); 6] = [
             (&[], "geometry", Some("geometry_bbox")),
             (&[("GEOMETRY_NAME", "geom")], "geom", Some("geom_bbox")),
             (&[("COVERING_BBOX_NAME", "bb")], "geometry", Some("bb")),
