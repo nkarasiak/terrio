@@ -1,0 +1,20 @@
+name: try slow notice
+on:
+  push:
+    branches: [ci/measure-slow-notice]
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - run: echo "::add-matcher::.github/nextest-slow.json"
+      - run: |
+          cargo new --lib "$RUNNER_TEMP/demo" && cd "$RUNNER_TEMP/demo" && mkdir .config
+          sed 's/30s/1s/' "$GITHUB_WORKSPACE/.config/nextest.toml" > .config/nextest.toml
+          printf '%s\n' '#[cfg(test)] mod tests {' '#[test] fn fast() {}' '#[test] fn slow() { std::thread::sleep(std::time::Duration::from_millis(2500)); }' '}' > src/lib.rs
+          cargo nextest run
