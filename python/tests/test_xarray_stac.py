@@ -319,7 +319,7 @@ def test_a_chunk_reads_only_the_items_covering_it(items, monkeypatch):
     assert [p.rsplit("/", 1)[-1] for p in opened] == ["a_red.tif"]
 
 
-def test_dataset_pickles_and_computes_in_processes(items):
+def test_dataset_round_trips_through_pickle_and_computes(items):
     import pickle
 
     ds = txr.open_stac(items, ["red"])
@@ -474,8 +474,9 @@ def test_reads_hold_the_http_cache_to_16_mib_unless_the_environment_sets_it(monk
     monkeypatch.delenv("CPL_VSIL_CURL_CACHE_SIZE")
     from terrio.rio.env import Env
 
-    with Env(TERRIO_HTTP_MULTIRANGE="PARALLEL"), _stac._read_options():
-        options = getenv()
+    with Env(TERRIO_HTTP_MULTIRANGE="PARALLEL"), Env(AWS_NO_SIGN_REQUEST="YES"):
+        with _stac._read_options():
+            options = getenv()
     assert "TERRIO_HTTP_MULTIRANGE" not in options  # the caller's stays in force in its thread
     assert options["TERRIO_HTTP_CACHE_SIZE"] == str(16 << 20)
 
@@ -538,3 +539,13 @@ def test_cubes_that_differ_only_by_their_fill_value_have_their_own_graph(items):
     a, b = dask.compute(zero.data, seven.data)  # one graph: the keys must differ
     assert (a != b).any()
     assert set(np.unique(b[a != b])) == {7}  # pixels no item covers take each cube's fill
+
+
+def test_masked_chunks_are_sized_for_the_masked_data_type(items, tmp_path):
+    import dask
+
+    with dask.config.set({"array.chunk-size": "64KiB"}):
+        raw = txr.open_stac(items, ["red"]).red
+        masked = txr.open_stac(items, ["red"], masked=True).red
+    assert masked.dtype == np.float32
+    assert max(masked.chunks[1]) * max(masked.chunks[2]) < max(raw.chunks[1]) * max(raw.chunks[2])

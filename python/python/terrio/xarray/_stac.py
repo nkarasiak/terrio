@@ -23,7 +23,8 @@ from affine import Affine
 from terrio import _terrio
 from terrio.rio import warp
 from terrio.rio.crs import CRS
-from terrio.rio.env import Env, getenv, hasenv
+from terrio.rio.env import Env
+from terrio.rio.env import _stack as _env_stack
 from terrio.xarray._crs import crs_from_user_input
 from terrio.xarray._io import _open_source, _RasterPool, _Source, maybe_promote
 from terrio.xarray._ops import geometry_input
@@ -197,8 +198,10 @@ def _read_options() -> contextlib.AbstractContextManager[Any]:
     the same requests. A choice made in the environment (`TERRIO_HTTP_MULTIRANGE`,
     `GDAL_HTTP_MULTIRANGE`, `TERRIO_HTTP_CACHE_SIZE`, `CPL_VSIL_CURL_CACHE_SIZE`) is kept.
     """
-    # An `Env` of this thread counts too (a read in the caller's thread: dask's sync scheduler).
-    active = getenv() if hasenv() else {}
+    # The `Env`s of this thread count too (a read in the caller's thread: dask's sync scheduler).
+    active: dict[str, Any] = {}
+    for env in _env_stack():
+        active.update(env.options)
 
     def chosen(*names: str) -> bool:
         return any(os.environ.get(n) or active.get(n) is not None for n in names)
@@ -732,13 +735,15 @@ def open_stac(
         fill = nodata0 if nodata0 is not None else 0
         # On the tiles of the first item (the earliest kept), whose block size this is.
         first_row, first_col = lattice[keep[0], name]
-        norm = _normalized_chunks(
-            chunks, shape, dtype, src.block_shapes[0], (row0 - first_row, col0 - first_col)
-        )
-        encoding: dict[str, Any] = {}
         native, decode, out_dtype = dtype, None, dtype
         if masked:
             out_dtype, fill = maybe_promote(dtype)
+        # Sized for the blocks computed: a masked uint8 asset's are float32, 4 times larger.
+        norm = _normalized_chunks(
+            chunks, shape, out_dtype, src.block_shapes[0], (row0 - first_row, col0 - first_col)
+        )
+        encoding: dict[str, Any] = {}
+        if masked:
             decode = []
             for i in keep:
                 e = records[i].entries[name]
