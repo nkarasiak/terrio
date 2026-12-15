@@ -387,3 +387,59 @@ def test_a_window_is_requested_in_one_request_per_run_of_tiles(tmp_path, monkeyp
     finally:
         server.close()
         terrio.clear_http_cache()
+
+
+def _bands(items, name, **band):
+    for item in items:
+        item["assets"][name]["raster:bands"] = [dict(band)]
+    return items
+
+
+def test_masked_gives_nan_for_nodata_as_open_rasterio(items, cog_dir):
+    ds = txr.open_stac(items, ["red"], masked=True)
+    assert ds.red.dtype == np.float32
+    assert "_FillValue" not in ds.red.attrs
+    assert ds.red.encoding["_FillValue"] == 0 and ds.red.encoding["dtype"] == np.uint16
+    for k, name in enumerate(ds.id.values):
+        da = txr.open_rasterio(str(cog_dir / f"{name}_red.tif"), masked=True).isel(band=0)
+        expected = da.reindex(x=ds.x, y=ds.y, method="nearest", tolerance=1.0).values
+        got = ds.red.isel(time=k).values
+        assert np.isnan(got).any()  # nodata, and pixels no item covers
+        np.testing.assert_array_equal(got, expected)
+
+
+def test_mask_and_scale_applies_each_items_raster_bands_scale_and_offset(items, cog_dir):
+    _bands(items, "red", nodata=0, scale=0.0001, offset=-0.1)
+    items[0]["assets"]["red"]["raster:bands"] = [{"nodata": 0, "scale": 0.0001, "offset": 0.0}]
+    ds = txr.open_stac(items, ["red"], mask_and_scale=True)
+    masked = txr.open_stac(items, ["red"], masked=True)
+    assert ds.red.dtype == np.float32
+    # The items' offsets differ: none is recorded for the whole variable.
+    assert "scale_factor" not in ds.red.encoding and "add_offset" not in ds.red.encoding
+    offsets = {it["id"]: it["assets"]["red"]["raster:bands"][0]["offset"] for it in items}
+    for k, name in enumerate(ds.id.values):
+        expected = masked.red.isel(time=k).values.copy()
+        np.multiply(expected, 0.0001, out=expected)
+        if offsets[name]:
+            np.add(expected, offsets[name], out=expected)
+        np.testing.assert_array_equal(ds.red.isel(time=k).values, expected)
+    uniform = _bands(items, "red", nodata=0, scale=0.0001, offset=-0.1)
+    same = txr.open_stac(uniform, ["red"], mask_and_scale=True)
+    assert same.red.encoding["scale_factor"] == 0.0001 and same.red.encoding["add_offset"] == -0.1
+
+
+def test_masked_without_scale_ignores_raster_bands_scale(items):
+    _bands(items, "red", nodata=0, scale=0.0001, offset=-0.1)
+    masked = txr.open_stac(items, ["red"], masked=True).red
+    raw = txr.open_stac(items, ["red"]).red
+    np.testing.assert_array_equal(masked.values, raw.where(raw != 0).values.astype(np.float32))
+
+
+def test_a_raster_bands_nodata_is_the_value_masked(items):
+    _bands(items, "red", nodata=4000)
+    raw = txr.open_stac(items, ["red"]).red.values
+    masked = txr.open_stac(items, ["red"], masked=True).red.values
+    assert (raw == 4000).any()
+    assert np.isnan(masked[raw == 4000]).all()
+    # The file's own nodata (0) is a value then, except where no item covers the pixel.
+    assert not np.isnan(masked[(raw == 0)]).all()

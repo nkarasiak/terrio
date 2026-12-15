@@ -134,9 +134,13 @@ cube.red.mean("time").compute()
   only the tiles they need. Each item is one time step, sorted by datetime, with an `id`
   coordinate. The native data type is kept, nodata is `_FillValue` (pixels no item covers get it,
   or 0), and the CRS is the `spatial_ref` grid mapping.
+- `masked=True` masks nodata (an asset's `raster:bands` nodata, else the file's) and pixels no
+  item covers with NaN, as `open_rasterio(masked=True)` does: integers of up to 16 bits become
+  float32. `mask_and_scale=True` also applies each item's `raster:bands` scale and offset (else
+  the file's), item by item: Sentinel-2's offset changed in 2022.
 - An item in another CRS or off the lattice raises an error naming it: reprojection onto one grid
   comes later, as do reading overviews for a coarser `resolution` (it must be the pixel size),
-  merging the items of one day, `mask_and_scale`, signing and search URLs.
+  merging the items of one day, signing and search URLs.
 
 ## API
 
@@ -146,7 +150,7 @@ cube.red.mean("time").compute()
 | `xr.open_dataset(..., engine="terrio")`, `xr.open_dataarray` | rioxarray's backend options (`mask_and_scale=True` by default), `overview_level`, `open_kwargs`, `drop_variables` |
 | DataArray and Dataset `.terrio` | `crs`, `write_crs`, `set_crs`, `estimate_utm_crs`, `grid_mapping`, `write_grid_mapping`, `transform(recalc=)`, `write_transform`, `write_coordinate_system`, `bounds`, `transform_bounds`, `resolution`, `shape`, `width`, `height`, `count`, `x_dim`, `y_dim`, `set_spatial_dims`, `set_attrs`, `update_attrs`, `set_encoding`, `update_encoding`, `isel_window` (`pad`), `slice_xy`, `clip_box` (`crs`, `auto_expand`), `clip` (`crs`, `all_touched`, `drop`, `invert`, `from_disk`), `pad_box`, `reproject` (`dst_crs`, `resolution`, `shape`, `transform`, `resampling`, `nodata`, `chunks`), `reproject_match`, `interpolate_na` (with SciPy), `to_raster` (`driver`, `dtype`, `tags`, `windowed`, `recalc_transform`, `compute`, creation options); Datasets: `vars` |
 | DataArray `.terrio` only | `nodata`, `encoded_nodata`, `write_nodata` (`encoded`), `set_nodata`, `pad_xy`, `to_rasterio_dataset` |
-| `terrio.xarray` | `open_stac` (`assets`, `geometry`, `crs`, `resolution`, `chunks`), `merge_arrays`, `merge_datasets` (`bounds`, `res`, `nodata`, `method`, `crs`), `register_rio_accessor`, `set_options` (`export_grid_mapping`, `skip_missing_spatial_dims`), `crs_to_cf`, `exceptions` |
+| `terrio.xarray` | `open_stac` (`assets`, `geometry`, `crs`, `resolution`, `chunks`, `masked`, `mask_and_scale`), `merge_arrays`, `merge_datasets` (`bounds`, `res`, `nodata`, `method`, `crs`), `register_rio_accessor`, `set_options` (`export_grid_mapping`, `skip_missing_spatial_dims`), `crs_to_cf`, `exceptions` |
 
 ## terrio operations
 

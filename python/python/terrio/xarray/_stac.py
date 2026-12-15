@@ -25,7 +25,7 @@ from terrio.rio import warp
 from terrio.rio.crs import CRS
 from terrio.rio.env import Env
 from terrio.xarray._crs import crs_from_user_input
-from terrio.xarray._io import _open_source, _RasterPool, _Source
+from terrio.xarray._io import _open_source, _RasterPool, _Source, maybe_promote
 from terrio.xarray._ops import geometry_input
 from terrio.xarray._spatial import generate_spatial_coords
 from terrio.xarray.exceptions import NoDataInBounds
@@ -46,6 +46,10 @@ class _Entry:
     crs: CRS | None
     transform: Affine | None
     shape: tuple[int, int] | None  # (rows, cols)
+    # The asset's `raster:bands` nodata, scale and offset, when it gives them.
+    nodata: float | None = None
+    scale: float | None = None
+    offset: float | None = None
     source: _Source | None = None  # when the file was opened to read them
 
     @property
@@ -75,6 +79,8 @@ class _AssetReader:
         parts: list[tuple[_RasterPool, int, int, int, int]],
         dtype: np.dtype[Any],
         fill: Any,
+        native: np.dtype[Any] | None = None,
+        decode: list[tuple[Any, float, float]] | None = None,
     ) -> None:
         """Creates the reader.
 
@@ -83,10 +89,43 @@ class _AssetReader:
                 cube, and its (rows, cols).
             dtype: The data type of the variable.
             fill: The value of pixels no item covers.
+            native: The data type of the files, when it is not the variable's (masked).
+            decode: Per time step, when masked: the nodata value masked with NaN, and the scale
+                and offset applied then (1 and 0 when not scaled).
         """
         self.parts = parts
         self.dtype = dtype
         self.fill = fill
+        self.native = dtype if native is None else native
+        self.decode = decode
+
+    def _decoded(self, data: np.ndarray[Any, Any], k: int) -> np.ndarray[Any, Any]:
+        """A time step's pixels with nodata masked and the scale and offset applied.
+
+        Args:
+            data: The pixels as read.
+            k: The time step.
+
+        Returns:
+            numpy.ndarray: The pixels in the variable's data type.
+        """
+        if self.decode is None:
+            return data
+        nodata, scale, offset = self.decode[k]
+        out = data.astype(self.dtype)
+        if nodata is not None:
+            if np.isnan(nodata):
+                invalid = np.isnan(data) if data.dtype.kind == "f" else None
+            else:
+                invalid = data == np.array(nodata).astype(data.dtype)
+            if invalid is not None:
+                np.copyto(out, self.fill, where=invalid)
+        # In place, and not at all when it changes nothing, as `open_rasterio` does.
+        if scale != 1:
+            np.multiply(out, scale, out=out)
+        if offset != 0:
+            np.add(out, offset, out=out)
+        return out
 
     def __call__(self, block_info: Any = None) -> np.ndarray[Any, Any]:
         """Reads a block.
@@ -100,6 +139,7 @@ class _AssetReader:
         (t0, t1), (r0, r1), (c0, c1) = block_info[None]["array-location"]
         out: np.ndarray[Any, Any] | None = None
         for k, (pool, row, col, rows, cols) in enumerate(self.parts[t0:t1]):
+            step = t0 + k
             top, bottom = max(r0, row), min(r1, row + rows)
             left, right = max(c0, col), min(c1, col + cols)
             covered = top < bottom and left < right
@@ -114,11 +154,12 @@ class _AssetReader:
                     [1], window=(left - col, top - row, right - left, bottom - top), overview=None
                 )
             data = np.asarray(data)
-            if data.dtype != self.dtype:
+            if data.dtype != self.native:
                 raise ValueError(
                     f"{pool.path} has data type {data.dtype}, but the cube's variable is "
-                    f"{self.dtype} (that of the first item's file)"
+                    f"{self.native} (that of the first item's file)"
                 )
+            data = self._decoded(data, step)
             if whole and t1 - t0 == 1:
                 return data  # the block is the item's window: no block to allocate and fill
             if out is None:
@@ -225,6 +266,13 @@ def _entry(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> _Ent
         value = asset.get(key)
         return props.get(key) if value is None else value
 
+    bands = asset.get("raster:bands") or [{}]
+    band = bands[0] if isinstance(bands[0], Mapping) else {}
+
+    def number(key: str) -> float | None:
+        value = band.get(key)
+        return None if value is None else float(value)
+
     code = get("proj:code") or get("proj:epsg") or get("proj:wkt2")
     transform = get("proj:transform")
     shape = get("proj:shape")
@@ -235,6 +283,9 @@ def _entry(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> _Ent
         crs=crs_from_user_input(code) if code else None,
         transform=Affine(*[float(v) for v in transform[:6]]) if transform else None,
         shape=(int(shape[0]), int(shape[1])) if shape else None,
+        nodata=number("nodata"),
+        scale=number("scale"),
+        offset=number("offset"),
     )
 
 
@@ -485,6 +536,8 @@ def open_stac(
     crs: Any = None,
     resolution: float | Sequence[float] | None = None,
     chunks: Any = True,
+    masked: bool = False,
+    mask_and_scale: bool = False,
 ) -> xarray.Dataset:
     """Opens STAC items as a lazy Dataset, one variable per asset along (time, y, x).
 
@@ -512,6 +565,13 @@ def open_stac(
             one comes later).
         chunks: `True` or `"auto"` for whole multiples of the source tiles, one time step per
             chunk; or an int, a tuple or a dict of `time`, `y` and `x` as dask takes them.
+        masked: Mask nodata pixels, and pixels no item covers, with NaN, as `open_rasterio`
+            does: integers of up to 16 bits become float32, larger ones float64. An item's nodata
+            is its asset's `raster:bands` one, else the first item's file's; the nodata value
+            goes to the encoding.
+        mask_and_scale: Mask, and apply each item's scale and offset: its asset's
+            `raster:bands` ones, else those of the first item's file (items of one collection
+            can differ, as Sentinel-2's offsets do since 2022).
 
     Returns:
         xarray.Dataset: The cube, with the coordinates `time` (the items' datetimes, UTC, sorted),
@@ -525,6 +585,7 @@ def open_stac(
     """
     if chunks is None:
         raise ValueError("open_stac is lazy and needs chunks (dask)")
+    masked = masked or mask_and_scale
     dicts = _item_dicts(items)
     if not dicts:
         raise ValueError("no items")
@@ -624,21 +685,43 @@ def open_stac(
             parts.append((pool, row - row0, col - col0, entry.shape[0], entry.shape[1]))
         fill = src.nodata if src.nodata is not None else 0
         norm = _normalized_chunks(chunks, shape, dtype, src.block_shapes[0], (row0, col0))
-        token = tokenize([p[0].path for p in parts], [p[1:] for p in parts], norm)
+        encoding: dict[str, Any] = {}
+        native, decode, out_dtype = dtype, None, dtype
+        if masked:
+            out_dtype, fill = maybe_promote(dtype)
+            decode = []
+            for i in keep:
+                e = records[i].entries[name]
+                nodata = e.nodata if e.nodata is not None else src.nodata
+                scale = e.scale if e.scale is not None else float(src.scales[0])
+                offset = e.offset if e.offset is not None else float(src.offsets[0])
+                decode.append((nodata, scale, offset) if mask_and_scale else (nodata, 1.0, 0.0))
+            encoding["dtype"] = dtype
+            if src.nodata is not None:
+                encoding["_FillValue"] = dtype.type(src.nodata)
+            if mask_and_scale and len({d[1:] for d in decode}) == 1:
+                scale, offset = decode[0][1:]
+                if scale != 1:
+                    encoding["scale_factor"] = scale
+                if offset != 0:
+                    encoding["add_offset"] = offset
+        token = tokenize(
+            [p[0].path for p in parts], [p[1:] for p in parts], norm, decode, str(out_dtype)
+        )
         array = dask.array.map_blocks(  # type: ignore[no-untyped-call]
-            _AssetReader(parts, dtype, fill),
+            _AssetReader(parts, out_dtype, fill, native, decode),
             chunks=norm,
-            dtype=dtype,
-            meta=np.empty((0, 0, 0), dtype),
+            dtype=out_dtype,
+            meta=np.empty((0, 0, 0), out_dtype),
             name=f"open_stac-{name}-{token}",
         )
         attrs: dict[str, Any] = {}
-        if src.nodata is not None:
+        if src.nodata is not None and not masked:
             attrs["_FillValue"] = dtype.type(src.nodata)
         title = (dicts[keep[0]]["assets"][name]).get("title")
         if title:
             attrs["long_name"] = title
-        data_vars[name] = (("time", "y", "x"), array, attrs)
+        data_vars[name] = xarray.Variable(("time", "y", "x"), array, attrs, encoding)
     coords: dict[Any, Any] = {
         "time": ("time", np.array([records[i].time for i in keep], dtype="datetime64[ns]")),
         "id": ("time", [records[i].id for i in keep]),

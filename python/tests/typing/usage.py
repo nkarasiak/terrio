@@ -508,6 +508,7 @@ def xarray_api(tmp: Path) -> None:
         ["data"],
         geometry=(left, bottom, right, top),
         crs="EPSG:32611",
+        mask_and_scale=True,
         chunks=True,
     )
     assert isinstance(cube, xr.Dataset)
