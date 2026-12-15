@@ -98,11 +98,16 @@ class _AssetReader:
             numpy.ndarray: The block, `(time, y, x)`.
         """
         (t0, t1), (r0, r1), (c0, c1) = block_info[None]["array-location"]
-        out = np.full((t1 - t0, r1 - r0, c1 - c0), self.fill, dtype=self.dtype)
+        out: np.ndarray[Any, Any] | None = None
         for k, (pool, row, col, rows, cols) in enumerate(self.parts[t0:t1]):
             top, bottom = max(r0, row), min(r1, row + rows)
             left, right = max(c0, col), min(c1, col + cols)
-            if top >= bottom or left >= right:
+            covered = top < bottom and left < right
+            whole = covered and (top, bottom, left, right) == (r0, r1, c0, c1)
+            if not covered:
+                if out is None:
+                    out = np.full((t1 - t0, r1 - r0, c1 - c0), self.fill, dtype=self.dtype)
+                out[k] = self.fill
                 continue
             with _serial_ranges(), pool.acquire() as raster:
                 data = raster.read(
@@ -114,7 +119,14 @@ class _AssetReader:
                     f"{pool.path} has data type {data.dtype}, but the cube's variable is "
                     f"{self.dtype} (that of the first item's file)"
                 )
+            if whole and t1 - t0 == 1:
+                return data  # the block is the item's window: no block to allocate and fill
+            if out is None:
+                out = np.empty((t1 - t0, r1 - r0, c1 - c0), dtype=self.dtype)
+            if not whole:
+                out[k] = self.fill
             out[k, top - r0 : bottom - r0, left - c0 : right - c0] = data[0]
+        assert out is not None
         return out
 
 
