@@ -627,3 +627,21 @@ def test_an_assets_own_crs_overrides_the_items(items):
     item = dict(items[0], properties=dict(items[0]["properties"], **{"proj:code": "EPSG:32632"}))
     asset = dict(item["assets"]["red"], **{"proj:epsg": 32631})
     assert _stac._entry(item, "red", asset).crs == "EPSG:32631"
+
+
+def test_a_masked_cube_without_nodata_keeps_its_nans_when_written(items, tmp_path):
+    for name, _, col, row in ITEMS:
+        path = tmp_path / f"{name}_red.tif"
+        _write(path, 1, _transform(col, row))
+        with rio.open(path, "r+") as dst:
+            dst.nodata = None
+    bare = [
+        _item(n, w, lambda n_, b: str(tmp_path / f"{n_}_{b}.tif"), _transform(c, r))
+        for n, w, c, r in ITEMS
+    ]
+    ds = txr.open_stac(bare, ["red"], masked=True)
+    assert "dtype" not in ds.red.encoding and "_FillValue" not in ds.red.encoding
+    out = tmp_path / "out.nc"
+    ds.drop_vars("spatial_ref").to_netcdf(out)
+    with xr.open_dataset(out) as back:
+        np.testing.assert_array_equal(back.red.values, ds.red.values)

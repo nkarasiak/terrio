@@ -781,8 +781,9 @@ def open_stac(
                 scale = e.scale if e.scale is not None else float(src.scales[0])
                 offset = e.offset if e.offset is not None else float(src.offsets[0])
                 decode.append((nodata, scale, offset) if mask_and_scale else (nodata, 1.0, 0.0))
-            encoding["dtype"] = dtype
+            # Without a nodata value the NaNs have nothing to be written as in the native type.
             if nodata0 is not None:
+                encoding["dtype"] = dtype
                 encoding["_FillValue"] = dtype.type(nodata0)
             if mask_and_scale and len({d[1:] for d in decode}) == 1:
                 scale, offset = decode[0][1:]
