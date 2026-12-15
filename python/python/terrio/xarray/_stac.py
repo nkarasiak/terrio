@@ -22,8 +22,8 @@ from affine import Affine
 
 from terrio import _terrio
 from terrio.rio import warp
-from terrio.rio.env import Env
 from terrio.rio.crs import CRS
+from terrio.rio.env import Env
 from terrio.xarray._crs import crs_from_user_input
 from terrio.xarray._io import _open_source, _RasterPool, _Source
 from terrio.xarray._ops import geometry_input
