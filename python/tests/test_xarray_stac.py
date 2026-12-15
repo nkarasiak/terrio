@@ -1,0 +1,322 @@
+"""`terrio.xarray.open_stac` on local COGs and synthetic STAC item dicts (no network).
+
+Three items of one UTM zone sit on one pixel lattice (offsets of whole pixels, not of whole
+tiles); their pixels are compared with `open_rasterio` of the same files, windowed and placed on
+the cube's grid.
+"""
+
+import copy
+import warnings
+
+import numpy as np
+import pytest
+
+xr = pytest.importorskip("xarray")
+pytest.importorskip("dask")
+
+from affine import Affine  # noqa: E402
+from test_remote_reads import Server  # noqa: E402
+
+import terrio  # noqa: E402
+import terrio.rio as rio  # noqa: E402
+import terrio.xarray as txr  # noqa: E402
+from terrio.xarray import _io  # noqa: E402
+from terrio.xarray.exceptions import NoDataInBounds  # noqa: E402
+
+SIZE = 200
+TILE = 64
+X0, Y0 = 500000.0, 4600000.0
+# (id, datetime, column offset, row offset) on the lattice of 10 m pixels; sorted by time, the
+# items are 20230703-b, 20230705-a, 20230705-c.
+ITEMS = [
+    ("a", "2023-07-05T10:30:00Z", 0, 0),
+    ("b", "2023-07-03T10:30:00.500000Z", 150, 0),
+    ("c", "2023-07-05T10:30:01Z", 50, 100),
+]
+
+
+def _transform(col, row, crs_x0=X0, crs_y0=Y0, size=10.0):
+    return Affine(size, 0.0, crs_x0 + col * size, 0.0, -size, crs_y0 - row * size)
+
+
+def _write(path, seed, transform, crs="EPSG:32631", dtype="uint16", nodata=0, size=SIZE):
+    rng = np.random.default_rng(seed)
+    pixels = rng.integers(1, 5000, (1, size, size)).astype(dtype)
+    pixels[:, :5, :7] = nodata
+    profile = dict(
+        driver="GTiff",
+        width=size,
+        height=size,
+        count=1,
+        dtype=dtype,
+        crs=crs,
+        transform=transform,
+        nodata=nodata,
+        tiled=True,
+        blockxsize=TILE,
+        blockysize=TILE,
+        compress="deflate",
+    )
+    with rio.open(path, "w", **profile) as dst:
+        dst.write(pixels)
+
+
+def _item(name, when, href_for, transform, *, proj=True, crs="EPSG:32631", size=SIZE, bbox=None):
+    asset = {"type": "image/tiff; application=geotiff; profile=cloud-optimized", "roles": ["data"]}
+    props = {"datetime": when}
+    if proj:
+        props.update({"proj:code": crs, "proj:transform": list(transform)[:6]})
+        props["proj:shape"] = [size, size]
+    return {
+        "type": "Feature",
+        "stac_version": "1.0.0",
+        "stac_extensions": [],
+        "links": [],
+        "geometry": None,
+        "id": name,
+        "bbox": bbox or [3.0, 41.5, 3.4, 41.9],
+        "properties": props,
+        "assets": {
+            "red": {**asset, "href": href_for(name, "red"), "title": "Red"},
+            "nir": {**asset, "href": href_for(name, "nir")},
+            "thumbnail": {"type": "image/jpeg", "roles": ["thumbnail"], "href": "x.jpg"},
+        },
+    }
+
+
+@pytest.fixture(scope="module")
+def cog_dir(tmp_path_factory):
+    d = tmp_path_factory.mktemp("stac")
+    for k, (name, _, col, row) in enumerate(ITEMS):
+        for j, band in enumerate(("red", "nir")):
+            _write(d / f"{name}_{band}.tif", 10 * k + j, _transform(col, row))
+    return d
+
+
+@pytest.fixture
+def items(cog_dir):
+    return [
+        _item(name, when, lambda n, b: str(cog_dir / f"{n}_{b}.tif"), _transform(col, row))
+        for name, when, col, row in ITEMS
+    ]
+
+
+def _expected(ds, path):
+    """`open_rasterio` of a file, on the cube's grid (0 where the file has no pixel)."""
+    da = txr.open_rasterio(str(path)).isel(band=0, drop=True)
+    return da.reindex(x=ds.x, y=ds.y, method="nearest", tolerance=1.0, fill_value=0).values
+
+
+def test_pixels_equal_open_rasterio_of_each_file(items, cog_dir):
+    ds = txr.open_stac(items, ["red", "nir"])
+    assert set(ds.data_vars) == {"red", "nir"}
+    assert ds.red.dims == ("time", "y", "x") and ds.red.dtype == np.uint16
+    # Sorted by time; one time step per item.
+    assert list(ds.id.values) == ["b", "a", "c"]
+    assert ds.time.dtype == np.dtype("datetime64[ns]")
+    assert ds.time.values[0] == np.datetime64("2023-07-03T10:30:00.500000000")
+    assert ds.sizes == {"time": 3, "y": 300, "x": 350}
+    assert ds.terrio.crs == "EPSG:32631"
+    assert ds.terrio.transform() == _transform(0, 0)
+    assert ds.red.attrs["_FillValue"] == 0 and ds.red.attrs["long_name"] == "Red"
+    assert "_FillValue" in ds.nir.attrs and "long_name" not in ds.nir.attrs
+    assert ds.red.encoding["grid_mapping"] == "spatial_ref"
+    single = txr.open_rasterio(str(cog_dir / "a_red.tif"))
+    np.testing.assert_allclose(ds.x.values[:SIZE], single.x.values)
+    np.testing.assert_allclose(ds.y.values[:SIZE], single.y.values)
+    for band in ("red", "nir"):
+        for k, name in enumerate(ds.id.values):
+            np.testing.assert_array_equal(
+                ds[band].isel(time=k).values, _expected(ds, cog_dir / f"{name}_{band}.tif")
+            )
+
+
+def test_assets_default_to_the_data_geotiffs(items):
+    ds = txr.open_stac(items)
+    assert list(ds.data_vars) == ["red", "nir"]
+    assert list(txr.open_stac(items, "nir").data_vars) == ["nir"]
+
+
+def test_accepts_feature_collection_and_pystac(items):
+    expected = txr.open_stac(items, ["red"]).red.values
+    collection = {"type": "FeatureCollection", "features": items}
+    np.testing.assert_array_equal(txr.open_stac(collection, ["red"]).red.values, expected)
+    np.testing.assert_array_equal(
+        txr.open_stac(items[0], ["red"]).red.values[0, :SIZE, :SIZE], expected[1, :SIZE, :SIZE]
+    )
+    pystac = pytest.importorskip("pystac")
+    objs = [pystac.Item.from_dict(copy.deepcopy(i)) for i in items]
+    np.testing.assert_array_equal(txr.open_stac(objs, ["red"]).red.values, expected)
+    with pytest.raises(TypeError, match="URL"):
+        txr.open_stac("https://example.com/search", ["red"])
+
+
+def test_geometry_sets_an_aligned_grid_and_reads_windows(items, cog_dir):
+    # 1 km x 1 km across the corner of a, b and c, not on the lattice.
+    bounds = (501234.5, 4598503.3, 502034.5, 4599203.3)
+    ds = txr.open_stac(items, ["red"], geometry=bounds, crs="EPSG:32631")
+    t = ds.terrio.transform()
+    assert (t.c - X0) % 10 == 0 and (Y0 - t.f) % 10 == 0 and t.a == 10 and t.e == -10
+    left, bottom, right, top = ds.terrio.bounds()
+    assert left <= bounds[0] < left + 10 and bottom <= bounds[1] < bottom + 10
+    assert right - 10 < bounds[2] <= right and top - 10 < bounds[3] <= top
+    assert list(ds.id.values) == ["b", "a", "c"]
+    for k, name in enumerate(ds.id.values):
+        np.testing.assert_array_equal(
+            ds.red.isel(time=k).values, _expected(ds, cog_dir / f"{name}_red.tif")
+        )
+
+
+def test_geometry_in_lon_lat_and_geojson(items):
+    bounds = (3.005, 41.535, 3.015, 41.545)
+    from_bounds = txr.open_stac(items, ["red"], geometry=bounds)
+    x0, y0, x1, y1 = bounds
+    ring = [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]
+    geojson = {"type": "Polygon", "coordinates": [ring]}
+    from_geojson = txr.open_stac(items, ["red"], geometry=geojson)
+    assert from_geojson.terrio.crs == "EPSG:32631"
+    assert from_geojson.sizes == from_bounds.sizes
+
+
+def test_geometry_misses_every_item(items):
+    with pytest.raises(NoDataInBounds, match="footprint"):
+        txr.open_stac(items, ["red"], geometry=(100.0, 10.0, 100.1, 10.1))
+    # Inside the items' footprint (bbox), but on none of their pixels.
+    with pytest.raises(NoDataInBounds, match="pixels"):
+        txr.open_stac(items, ["red"], geometry=(3.3, 41.8, 3.31, 41.81))
+
+
+def test_footprint_filtering_opens_no_file_of_a_missing_item_and_reads_windows(cog_dir, tmp_path):
+    """Dropped items (one with proj:*, one without) cost no request; a window costs its tiles."""
+    for name, *_ in ITEMS:
+        (tmp_path / f"{name}_red.tif").write_bytes((cog_dir / f"{name}_red.tif").read_bytes())
+    server = Server(tmp_path)
+    try:
+        terrio.clear_http_cache()
+
+        def href(n, b):
+            return f"{server.url}/{n}_{b}.tif"
+
+        near = [_item(n, w, href, _transform(c, r)) for n, w, c, r in ITEMS]
+        far = [
+            _item(
+                "far", "2023-07-06T10:00:00Z", href, _transform(0, 0), bbox=[20.0, 10.0, 20.4, 10.4]
+            ),
+            _item(
+                "far-no-proj",
+                "2023-07-07T10:00:00Z",
+                href,
+                _transform(0, 0),
+                proj=False,
+                bbox=[20.0, 10.0, 20.4, 10.4],
+            ),
+        ]
+        bounds = (500100.0, 4599500.0, 500400.0, 4599900.0)  # inside a
+        ds = txr.open_stac(near + far, ["red"], geometry=bounds, crs="EPSG:32631")
+        assert list(ds.id.values) == ["a"]
+        assert all(row[2] != 404 for row in server.log), server.log
+        opened = len(server.log)
+        values = ds.red.compute().values[0]
+        reference = txr.open_rasterio(f"{server.url}/a_red.tif").isel(band=0, drop=True)
+        np.testing.assert_array_equal(
+            values, reference.reindex(x=ds.x, y=ds.y, method="nearest", tolerance=1.0).values
+        )
+        window_bytes = server.bytes_sent()
+        assert all(row[2] != 404 for row in server.log)
+        assert opened > 0
+        assert window_bytes < (tmp_path / "a_red.tif").stat().st_size
+    finally:
+        server.close()
+        terrio.clear_http_cache()
+
+
+def test_items_without_proj_metadata_are_opened_and_give_the_same_cube(items, cog_dir):
+    bare = [
+        _item(n, w, lambda n_, b: str(cog_dir / f"{n_}_{b}.tif"), _transform(c, r), proj=False)
+        for n, w, c, r in ITEMS
+    ]
+    with_proj = txr.open_stac(items, ["red", "nir"])
+    ds = txr.open_stac(bare, ["red", "nir"])
+    xr.testing.assert_identical(ds, with_proj)
+    np.testing.assert_array_equal(ds.nir.values, with_proj.nir.values)
+
+
+def test_proj_metadata_that_disagrees_with_the_file_is_an_error(items):
+    items[1]["assets"]["red"]["proj:shape"] = [SIZE + 1, SIZE]  # item b, the first by time
+    with pytest.raises(ValueError, match="item 'b'.*proj"):
+        txr.open_stac(items, ["red"])
+
+
+def test_another_crs_is_an_error_naming_the_item(items, cog_dir, tmp_path):
+    _write(tmp_path / "d_red.tif", 7, _transform(0, 0, 400000.0), crs="EPSG:32632")
+    other = _item(
+        "d",
+        "2023-07-08T10:00:00Z",
+        lambda n, b: str(tmp_path / "d_red.tif"),
+        _transform(0, 0, 400000.0),
+        crs="EPSG:32632",
+    )
+    with pytest.raises(ValueError, match=r"item 'd'.*EPSG:32632.*comes later"):
+        txr.open_stac([*items, other], ["red"])
+
+
+def test_items_off_the_lattice_are_an_error_naming_the_item(items, tmp_path):
+    shifted = _transform(0, 0)
+    shifted = Affine(10.0, 0.0, X0 + 5.0, 0.0, -10.0, Y0)
+    _write(tmp_path / "e_red.tif", 8, shifted)
+    other = _item("e", "2023-07-08T10:00:00Z", lambda n, b: str(tmp_path / "e_red.tif"), shifted)
+    with pytest.raises(ValueError, match=r"item 'e'.*off the pixel lattice"):
+        txr.open_stac([*items, other], ["red"])
+    finer = Affine(5.0, 0.0, X0, 0.0, -5.0, Y0)
+    _write(tmp_path / "f_red.tif", 9, finer)
+    other = _item("f", "2023-07-08T10:00:00Z", lambda n, b: str(tmp_path / "f_red.tif"), finer)
+    with pytest.raises(ValueError, match=r"item 'f'.*pixels of 5"):
+        txr.open_stac([*items, other], ["red"])
+
+
+def test_resolution_must_be_the_pixel_size(items):
+    assert txr.open_stac(items, ["red"], resolution=10).sizes["x"] == 350
+    assert txr.open_stac(items, ["red"], resolution=(10, 10)).sizes["x"] == 350
+    with pytest.raises(ValueError, match="overviews"):
+        txr.open_stac(items, ["red"], resolution=20)
+
+
+def test_chunks_are_whole_multiples_of_the_source_tiles(items):
+    ds = txr.open_stac(items, ["red"])
+    time, y, x = ds.red.chunks
+    assert set(time) == {1}
+    assert all(c % TILE == 0 for c in y[:-1]) and all(c % TILE == 0 for c in x[:-1])
+    big = txr.open_stac(items, ["red"], chunks={"time": 3, "y": 128, "x": 128})
+    assert big.red.chunks[0] == (3,) and big.red.chunks[1][0] == 128
+    np.testing.assert_array_equal(big.red.values, ds.red.values)
+    with pytest.warns(UserWarning, match="smaller than the source's tiles"):
+        small = txr.open_stac(items, ["red"], chunks=32)
+    np.testing.assert_array_equal(small.red.values, ds.red.values)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        txr.open_stac(items, ["red"], chunks=TILE)
+    with pytest.raises(ValueError, match="chunks"):
+        txr.open_stac(items, ["red"], chunks=None)
+
+
+def test_a_chunk_reads_only_the_items_covering_it(items, monkeypatch):
+    opened = []
+    acquire = _io._RasterPool.acquire
+
+    def counting(self):
+        opened.append(self.path)
+        return acquire(self)
+
+    ds = txr.open_stac(items, ["red"], chunks=TILE)
+    monkeypatch.setattr(_io._RasterPool, "acquire", counting)
+    # The top-left tile of the cube is covered by item a only.
+    ds.red.isel(y=slice(0, TILE), x=slice(0, TILE)).compute()
+    assert [p.rsplit("/", 1)[-1] for p in opened] == ["a_red.tif"]
+
+
+def test_dataset_pickles_and_computes_in_processes(items):
+    import pickle
+
+    ds = txr.open_stac(items, ["red"])
+    again = pickle.loads(pickle.dumps(ds))
+    np.testing.assert_array_equal(again.red.values, ds.red.values)

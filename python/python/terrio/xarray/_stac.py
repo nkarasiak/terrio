@@ -1,0 +1,579 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026 Qiusheng Wu and Terrio contributors
+# SPDX-License-Identifier: MIT
+
+"""`open_stac`: STAC items as a lazy xarray Dataset, one variable per asset along (time, y, x)."""
+
+from __future__ import annotations
+
+import math
+import warnings
+from collections.abc import Iterable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from functools import partial
+from typing import Any
+
+import numpy as np
+import xarray
+from affine import Affine
+
+from terrio import _terrio
+from terrio.rio import warp
+from terrio.rio.crs import CRS
+from terrio.xarray._crs import crs_from_user_input
+from terrio.xarray._io import _open_source, _RasterPool, _Source
+from terrio.xarray._ops import geometry_input
+from terrio.xarray._spatial import generate_spatial_coords
+from terrio.xarray.exceptions import NoDataInBounds
+
+# The relative tolerance of pixel sizes, and the tolerance (in pixels) of origins off the lattice.
+_SIZE_TOLERANCE = 1e-9
+_ORIGIN_TOLERANCE = 1e-3
+_OPEN_THREADS = 16
+
+
+@dataclass
+class _Entry:
+    """One asset of one item: where it is, and the grid its `proj:*` metadata gives."""
+
+    item: str
+    asset: str
+    href: str
+    crs: CRS | None
+    transform: Affine | None
+    shape: tuple[int, int] | None  # (rows, cols)
+    source: _Source | None = None  # when the file was opened to read them
+
+    @property
+    def known(self) -> bool:
+        """Whether the grid is known without opening the file."""
+        return self.crs is not None and self.transform is not None and self.shape is not None
+
+
+@dataclass
+class _Item:
+    """The parts of a STAC item `open_stac` reads."""
+
+    id: str
+    time: np.datetime64
+    bbox: tuple[float, float, float, float] | None
+    entries: dict[str, _Entry]
+
+
+class _AssetReader:
+    """The pixels of one asset: a dask block function reading the windows a block covers.
+
+    Pickles as paths, not file handles.
+    """
+
+    def __init__(
+        self,
+        parts: list[tuple[_RasterPool, int, int, int, int]],
+        dtype: np.dtype[Any],
+        fill: Any,
+    ) -> None:
+        """Creates the reader.
+
+        Args:
+            parts: Per time step: the raster's pool, the (row, col) of its first pixel in the
+                cube, and its (rows, cols).
+            dtype: The data type of the variable.
+            fill: The value of pixels no item covers.
+        """
+        self.parts = parts
+        self.dtype = dtype
+        self.fill = fill
+
+    def __call__(self, block_info: Any = None) -> np.ndarray[Any, Any]:
+        """Reads a block.
+
+        Args:
+            block_info: dask's description of the block.
+
+        Returns:
+            numpy.ndarray: The block, `(time, y, x)`.
+        """
+        (t0, t1), (r0, r1), (c0, c1) = block_info[None]["array-location"]
+        out = np.full((t1 - t0, r1 - r0, c1 - c0), self.fill, dtype=self.dtype)
+        for k, (pool, row, col, rows, cols) in enumerate(self.parts[t0:t1]):
+            top, bottom = max(r0, row), min(r1, row + rows)
+            left, right = max(c0, col), min(c1, col + cols)
+            if top >= bottom or left >= right:
+                continue
+            with pool.acquire() as raster:
+                data = raster.read(
+                    [1], window=(left - col, top - row, right - left, bottom - top), overview=None
+                )
+            out[k, top - r0 : bottom - r0, left - c0 : right - c0] = np.asarray(data)[0]
+        return out
+
+
+def _close_all(pools: list[_RasterPool]) -> None:
+    """Closes the pools of a cube's rasters."""
+    for pool in pools:
+        pool.close()
+
+
+def _item_dicts(items: Any) -> list[Mapping[str, Any]]:
+    """STAC item dicts from pystac Items, an ItemCollection, a FeatureCollection or dicts.
+
+    Args:
+        items: The items.
+
+    Returns:
+        list: The item dicts.
+
+    Raises:
+        TypeError: If `items` is a string (search URLs are not supported yet) or holds other
+            objects.
+    """
+    if isinstance(items, str):
+        raise TypeError("open_stac takes items, not a URL or path: search URLs come later")
+    if isinstance(items, Mapping):
+        if items.get("type") == "FeatureCollection":
+            return _item_dicts(items["features"])
+        return [items]
+    if hasattr(items, "to_dict"):  # a pystac Item or ItemCollection
+        return _item_dicts(items.to_dict())
+    if not isinstance(items, Iterable):
+        raise TypeError(f"items must be STAC items, not {type(items).__name__}")
+    out: list[Mapping[str, Any]] = []
+    for item in items:
+        if isinstance(item, Mapping):
+            out.append(item)
+        elif hasattr(item, "to_dict"):
+            out.append(item.to_dict())
+        else:
+            raise TypeError(f"items must be STAC items, not {type(item).__name__}")
+    return out
+
+
+def _datetime(item: Mapping[str, Any]) -> np.datetime64:
+    """The datetime of an item (`datetime`, else `start_datetime`), in UTC.
+
+    Args:
+        item: The item dict.
+
+    Returns:
+        numpy.datetime64: The time, in nanoseconds.
+
+    Raises:
+        ValueError: If the item has no datetime.
+    """
+    props = item.get("properties") or {}
+    text = props.get("datetime") or props.get("start_datetime")
+    if not text:
+        raise ValueError(f"item {item.get('id')!r} has no datetime")
+    parsed = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return np.datetime64(parsed, "ns")
+
+
+def _entry(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> _Entry:
+    """An asset's href and its `proj:*` grid (the asset's own fields override the item's).
+
+    Args:
+        item: The item dict.
+        name: The asset's key.
+        asset: The asset dict.
+
+    Returns:
+        _Entry: The asset.
+    """
+    props = item.get("properties") or {}
+
+    def get(key: str) -> Any:
+        value = asset.get(key)
+        return props.get(key) if value is None else value
+
+    code = get("proj:code") or get("proj:epsg") or get("proj:wkt2")
+    transform = get("proj:transform")
+    shape = get("proj:shape")
+    return _Entry(
+        item=str(item.get("id")),
+        asset=name,
+        href=str(asset["href"]),
+        crs=crs_from_user_input(code) if code else None,
+        transform=Affine(*[float(v) for v in transform[:6]]) if transform else None,
+        shape=(int(shape[0]), int(shape[1])) if shape else None,
+    )
+
+
+def _asset_names(
+    items: Sequence[Mapping[str, Any]], assets: Sequence[str] | str | None
+) -> list[str]:
+    """The assets to read: those given, else the GeoTIFF assets with the `data` role.
+
+    Args:
+        items: The item dicts.
+        assets: The asset keys, or None.
+
+    Returns:
+        list[str]: The keys.
+
+    Raises:
+        ValueError: If an item lacks an asset, or no asset is a data GeoTIFF.
+    """
+    if isinstance(assets, str):
+        assets = [assets]
+    if assets is None:
+
+        def is_data(a: Mapping[str, Any]) -> bool:
+            return "tiff" in str(a.get("type", "")).lower() and "data" in (a.get("roles") or [])
+
+        common = [k for k, a in (items[0].get("assets") or {}).items() if is_data(a)]
+        names = [k for k in common if all(k in (i.get("assets") or {}) for i in items)]
+        if not names:
+            raise ValueError(
+                "no GeoTIFF asset with the `data` role is in every item: pass `assets`"
+            )
+        return names
+    for item in items:
+        for name in assets:
+            if name not in (item.get("assets") or {}):
+                raise ValueError(f"item {item.get('id')!r} has no asset {name!r}")
+    return list(assets)
+
+
+def _region(geometry: Any, crs: Any) -> Any:
+    """The area as a terrio Layer with a CRS (EPSG:4326 when it has none and `crs` is None).
+
+    Args:
+        geometry: Any input of `clip`.
+        crs: The CRS of a geometry that has none.
+
+    Returns:
+        terrio.Layer: The area.
+    """
+    wkt = crs_from_user_input(crs if crs is not None else "EPSG:4326").to_wkt()
+    layer = geometry_input(geometry, wkt)
+    if not isinstance(layer, _terrio.Layer):
+        layer = _terrio.Layer.from_geojson(
+            {
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "properties": {}, "geometry": g} for g in layer],
+            },
+            crs=wkt,
+        )
+    elif layer.crs_wkt is None:
+        layer = _terrio.Layer.from_geojson(layer.to_geojson(), crs=wkt)
+    if layer.bounds is None:
+        raise ValueError("geometry has no coordinates")
+    return layer
+
+
+def _footprint_hits(bbox: Sequence[float] | None, area: tuple[float, float, float, float]) -> bool:
+    """Whether an item's footprint (`bbox`, EPSG:4326) can touch an area (EPSG:4326).
+
+    Footprints without a bbox, or across the antimeridian, are kept.
+    """
+    if bbox is None or len(bbox) < 4:
+        return True
+    west, south, east, north = (bbox[0], bbox[1], bbox[-3], bbox[-2]) if len(bbox) == 6 else bbox
+    if west > east or area[0] > area[2]:
+        return True
+    return not (east < area[0] or west > area[2] or north < area[1] or south > area[3])
+
+
+def _open_all(entries: list[_Entry]) -> None:
+    """Opens the files of entries without a known grid, in parallel, and reads their grids."""
+    if not entries:
+        return
+    with ThreadPoolExecutor(min(_OPEN_THREADS, len(entries))) as pool:
+        sources = list(pool.map(lambda e: _open_source(e.href, None), entries))
+    for entry, src in zip(entries, sources, strict=True):
+        if src.crs is None:
+            raise ValueError(f"item {entry.item!r}, asset {entry.asset!r} has no CRS")
+        src.pool.retain = False  # a cube reads each window once: keep no raster per file
+        entry.source = src
+        entry.crs, entry.transform, entry.shape = src.crs, src.transform, (src.height, src.width)
+
+
+def _open_all_for_metadata(entries: Mapping[str, _Entry]) -> None:
+    """Opens the files of entries not yet opened, and checks them against their `proj:*` grid.
+
+    Raises:
+        ValueError: If a file's grid differs from the item's `proj:*` metadata.
+    """
+    todo = [e for e in entries.values() if e.source is None]
+    known = [(e, e.crs, e.transform, e.shape) for e in todo]
+    _open_all(todo)
+    for entry, crs, transform, shape in known:
+        src = entry.source
+        assert src is not None and transform is not None
+        if (crs, shape) != (src.crs, (src.height, src.width)) or any(
+            not math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9)
+            for a, b in zip(transform[:6], src.transform[:6], strict=True)
+        ):
+            raise ValueError(
+                f"item {entry.item!r}, asset {entry.asset!r}: the file's grid ({src.crs}, "
+                f"{src.height} x {src.width}, {tuple(src.transform)[:6]}) differs from its "
+                f"proj:* metadata ({crs}, {shape}, {tuple(transform)[:6]})"
+            )
+
+
+def _lattice(ref: _Entry, entry: _Entry) -> tuple[int, int]:
+    """The (row, col) of an entry's first pixel on the reference entry's pixel lattice.
+
+    Args:
+        ref: The first entry, whose grid is the cube's.
+        entry: The entry.
+
+    Returns:
+        tuple[int, int]: The offsets, in pixels.
+
+    Raises:
+        ValueError: If the entry is in another CRS, has another pixel size or is off the lattice.
+    """
+    assert ref.crs is not None and ref.transform is not None and entry.crs is not None
+    assert entry.transform is not None
+    where = f"item {entry.item!r}, asset {entry.asset!r}"
+    later = "reprojecting items onto one grid comes later"
+    if entry.crs != ref.crs:
+        raise ValueError(
+            f"{where} is in {entry.crs.to_string()}, but item {ref.item!r} is in "
+            f"{ref.crs.to_string()}: {later}"
+        )
+    r, t = ref.transform, entry.transform
+    same_size = all(
+        math.isclose(x, y, rel_tol=_SIZE_TOLERANCE, abs_tol=0.0)
+        for x, y in ((r.a, t.a), (r.e, t.e))
+    )
+    if not same_size or t.b != 0 or t.d != 0 or r.b != 0 or r.d != 0:
+        raise ValueError(
+            f"{where} has pixels of {t.a} x {t.e} (rotation {t.b}, {t.d}), but {ref.asset!r} "
+            f"of item {ref.item!r} has {r.a} x {r.e}: items on other pixel grids "
+            f"(different resolutions, rotated or south-up) need resampling, which comes later"
+        )
+    col, row = (t.c - r.c) / r.a, (t.f - r.f) / r.e
+    if abs(col - round(col)) > _ORIGIN_TOLERANCE or abs(row - round(row)) > _ORIGIN_TOLERANCE:
+        raise ValueError(
+            f"{where} is off the pixel lattice of item {ref.item!r} by "
+            f"{col - round(col):.3f} x {row - round(row):.3f} pixels: {later}"
+        )
+    return round(row), round(col)
+
+
+def _normalized_chunks(
+    chunks: Any, shape: tuple[int, int, int], dtype: np.dtype[Any], block: tuple[int, int]
+) -> tuple[tuple[int, ...], ...]:
+    """Dask chunks of a (time, y, x) variable: whole multiples of the source tiles for `True`.
+
+    Args:
+        chunks: `True`, `"auto"`, an int, a tuple or a dict of dimensions.
+        shape: The variable's shape.
+        dtype: Its data type.
+        block: The source's tile (rows, cols).
+
+    Returns:
+        tuple: The chunk sizes per dimension.
+    """
+    from dask.array.core import normalize_chunks
+
+    if isinstance(chunks, Mapping):
+        chunks = tuple(chunks.get(d, -1) for d in ("time", "y", "x"))
+    if chunks is True or chunks == "auto":
+        norm = normalize_chunks(  # type: ignore[no-untyped-call]
+            (1, "auto", "auto"), shape, dtype=dtype, previous_chunks=(1, *block)
+        )
+    else:
+        norm = normalize_chunks(chunks, shape, dtype=dtype)  # type: ignore[no-untyped-call]
+        if norm[1][0] < min(block[0], shape[1]) or norm[2][0] < min(block[1], shape[2]):
+            warnings.warn(
+                f"chunks of {norm[1][0]} x {norm[2][0]} pixels are smaller than the source's "
+                f"tiles of {block[0]} x {block[1]}: each chunk decodes whole tiles, so tiles "
+                "shared by chunks are decoded again",
+                stacklevel=3,
+            )
+    return tuple(norm)
+
+
+def _check_resolution(resolution: Any, ref: Affine) -> None:
+    """Accepts a resolution equal to the items' pixel size.
+
+    Raises:
+        ValueError: For another resolution (overviews and resampling come later).
+    """
+    values = (resolution, resolution) if np.isscalar(resolution) else tuple(resolution)
+    if not all(
+        math.isclose(abs(v), abs(s), rel_tol=_SIZE_TOLERANCE)
+        for v, s in zip(values, (ref.a, ref.e), strict=True)
+    ):
+        raise ValueError(
+            f"resolution {resolution} is not the pixel size of the items ({abs(ref.a)} x "
+            f"{abs(ref.e)}): reading overviews for a coarser resolution comes later"
+        )
+
+
+def open_stac(
+    items: Any,
+    assets: Sequence[str] | str | None = None,
+    *,
+    geometry: Any = None,
+    crs: Any = None,
+    resolution: float | Sequence[float] | None = None,
+    chunks: Any = True,
+) -> xarray.Dataset:
+    """Opens STAC items as a lazy Dataset, one variable per asset along (time, y, x).
+
+    The items' assets must share one CRS and one pixel lattice (the same pixel size, origins a
+    whole number of pixels apart), as the tiles of a Sentinel-2 UTM zone do. Each item is one
+    time step. Pixels are read when computed: one dask task per variable and chunk reads the
+    windows of the items covering the chunk, with the tiles it needs only, from local files or
+    remote COGs. The data type of each asset and its nodata value (`_FillValue`) are those of the
+    first item's file; pixels no item covers are filled with it (0 without nodata).
+
+    Args:
+        items: pystac Items or an ItemCollection (pystac is not needed otherwise), a STAC
+            FeatureCollection dict, or item dicts.
+        assets: The asset keys to read (one variable each), else the GeoTIFF assets with the
+            `data` role that every item has. Assets must have a single band.
+        geometry: The area, as `clip` takes it (bounds, GeoJSON, WKT, a Shapely geometry, a
+            GeoDataFrame, a vector file...). Items whose footprint (`bbox`) misses it are dropped
+            before any file is opened, and the cube covers its bounds, aligned to the pixel
+            lattice (without it: the union of the items). Pixels outside the geometry itself are
+            not masked: use `clip` for that.
+        crs: The CRS of a geometry that has none (default: EPSG:4326).
+        resolution: The pixel size, which must be the items' (reading overviews for a coarser
+            one comes later).
+        chunks: `True` or `"auto"` for whole multiples of the source tiles, one time step per
+            chunk; or an int, a tuple or a dict of `time`, `y` and `x` as dask takes them.
+
+    Returns:
+        xarray.Dataset: The cube, with the coordinates `time` (the items' datetimes, UTC, sorted),
+        `id` (the item ids along `time`), `y`, `x` and the CRS as `spatial_ref`.
+
+    Raises:
+        ValueError: If an item is in another CRS or off the pixel lattice of the first one, an
+            asset has several bands, or an item lacks an asset or a datetime.
+        NoDataInBounds: If no item touches `geometry`.
+        TypeError: If `items` is not STAC items.
+    """
+    if chunks is None:
+        raise ValueError("open_stac is lazy and needs chunks (dask)")
+    dicts = _item_dicts(items)
+    if not dicts:
+        raise ValueError("no items")
+    names = _asset_names(dicts, assets)
+    area = None
+    if geometry is not None:
+        area = _region(geometry, crs)
+        lonlat = warp.transform_bounds(area.crs_wkt, "EPSG:4326", *area.bounds)
+        dicts = [d for d in dicts if _footprint_hits(d.get("bbox"), lonlat)]
+        if not dicts:
+            raise NoDataInBounds("no item's footprint touches the geometry")
+    records = [
+        _Item(
+            id=str(d.get("id")),
+            time=_datetime(d),
+            bbox=d.get("bbox"),
+            entries={n: _entry(d, n, d["assets"][n]) for n in names},
+        )
+        for d in dicts
+    ]
+    _open_all([e for r in records for e in r.entries.values() if not e.known])
+    ref = records[0].entries[names[0]]
+    lattice = {  # (item index, asset) -> (row, col) of its first pixel on the reference's lattice
+        (i, name): _lattice(ref, entry)
+        for i, rec in enumerate(records)
+        for name, entry in rec.entries.items()
+    }
+    assert ref.transform is not None and ref.crs is not None
+    if resolution is not None:
+        _check_resolution(resolution, ref.transform)
+
+    ref_wkt = ref.crs.to_wkt()
+    t0 = ref.transform
+
+    def pixel_box(i: int, name: str) -> tuple[int, int, int, int]:
+        """(row0, row1, col0, col1) of an item's asset on the lattice."""
+        row, col = lattice[i, name]
+        shape = records[i].entries[name].shape
+        assert shape is not None
+        return row, row + shape[0], col, col + shape[1]
+
+    if area is not None:
+        xmin, ymin, xmax, ymax = area.to_crs(ref_wkt).bounds
+        # Outward to whole pixels (rounded first, so an edge on a pixel boundary adds none).
+        cols = sorted(((x - t0.c) / t0.a) for x in (xmin, xmax))
+        rows = sorted(((y - t0.f) / t0.e) for y in (ymin, ymax))
+        row0, row1 = math.floor(round(rows[0], 6)), math.ceil(round(rows[1], 6))
+        col0, col1 = math.floor(round(cols[0], 6)), math.ceil(round(cols[1], 6))
+        row1, col1 = max(row1, row0 + 1), max(col1, col0 + 1)
+        keep = [
+            i
+            for i in range(len(records))
+            if any(
+                b[0] < row1 and b[1] > row0 and b[2] < col1 and b[3] > col0
+                for b in (pixel_box(i, n) for n in names)
+            )
+        ]
+        if not keep:
+            raise NoDataInBounds("no item's pixels are in the geometry's bounds")
+    else:
+        keep = list(range(len(records)))
+        boxes = [pixel_box(i, n) for i in keep for n in names]
+        row0, row1 = min(b[0] for b in boxes), max(b[1] for b in boxes)
+        col0, col1 = min(b[2] for b in boxes), max(b[3] for b in boxes)
+    keep.sort(key=lambda i: (records[i].time, records[i].id))
+    shape = (len(keep), row1 - row0, col1 - col0)
+    transform = Affine(t0.a, 0.0, t0.c + col0 * t0.a, 0.0, t0.e, t0.f + row0 * t0.e)
+
+    # One file per asset is opened for its type, nodata and tiles (a header read).
+    first = {n: records[keep[0]].entries[n] for n in names}
+    _open_all_for_metadata(first)
+    import dask.array
+    from dask.base import tokenize
+
+    pools: list[_RasterPool] = []
+    data_vars: dict[str, Any] = {}
+    for name in names:
+        src = first[name].source
+        assert src is not None
+        if src.count != 1:
+            raise ValueError(
+                f"asset {name!r} of item {first[name].item!r} has {src.count} bands: open_stac "
+                "reads single-band assets"
+            )
+        dtype = np.dtype(src.dtypes[0])
+        parts = []
+        for i in keep:
+            entry = records[i].entries[name]
+            pool = (
+                entry.source.pool
+                if entry.source is not None
+                else _RasterPool(entry.href, retain=False)
+            )
+            pools.append(pool)
+            row, col = lattice[i, name]
+            assert entry.shape is not None
+            parts.append((pool, row - row0, col - col0, entry.shape[0], entry.shape[1]))
+        fill = src.nodata if src.nodata is not None else 0
+        norm = _normalized_chunks(chunks, shape, dtype, src.block_shapes[0])
+        token = tokenize([p[0].path for p in parts], [p[1:] for p in parts], norm)
+        array = dask.array.map_blocks(  # type: ignore[no-untyped-call]
+            _AssetReader(parts, dtype, fill),
+            chunks=norm,
+            dtype=dtype,
+            meta=np.empty((0, 0, 0), dtype),
+            name=f"open_stac-{name}-{token}",
+        )
+        attrs: dict[str, Any] = {}
+        if src.nodata is not None:
+            attrs["_FillValue"] = dtype.type(src.nodata)
+        title = (dicts[keep[0]]["assets"][name]).get("title")
+        if title:
+            attrs["long_name"] = title
+        data_vars[name] = (("time", "y", "x"), array, attrs)
+    coords: dict[Any, Any] = {
+        "time": ("time", np.array([records[i].time for i in keep], dtype="datetime64[ns]")),
+        "id": ("time", [records[i].id for i in keep]),
+        **generate_spatial_coords(affine=transform, width=shape[2], height=shape[1]),
+    }
+    ds = xarray.Dataset(data_vars, coords)
+    ds.terrio.write_crs(ref.crs, inplace=True)
+    ds.terrio.write_transform(transform, inplace=True)
+    ds.set_close(partial(_close_all, pools))
+    return ds

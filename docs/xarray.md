@@ -104,6 +104,39 @@ work too); errors have rioxarray's names (`terrio.xarray.exceptions`: `MissingCR
   them): terrio, rioxarray and GDAL read it back (open with `decode_coords="all"`).
   `to_raster("x.zarr")` writes GeoZarr with terrio's Zarr writer, read by GDAL and rioxarray.
 
+## STAC items as a cube
+
+`open_stac` opens STAC items as a lazy Dataset with one variable per asset along `time`, `y` and
+`x`, for items whose assets share one CRS and one pixel lattice (the same pixel size, origins a
+whole number of pixels apart), such as the Sentinel-2 tiles of one UTM zone:
+
+```python
+import terrio.xarray as txr
+
+cube = txr.open_stac(
+    items,                       # pystac Items or an ItemCollection, or STAC item dicts
+    ["red", "green", "nir"],     # one variable each (default: the data GeoTIFF assets)
+    geometry=(-105.2, 40.0, -105.1, 40.1),  # bounds, GeoJSON, a GeoDataFrame, a file...
+    chunks=True,                 # whole multiples of the COGs' tiles
+)
+cube.red.mean("time").compute()
+```
+
+- `geometry` is used before any file is opened: items whose `bbox` misses it are dropped, and the
+  cube covers its bounds, aligned to the pixel lattice (without it, the union of the items).
+  `crs` is the CRS of a geometry that has none (default EPSG:4326). Pixels outside the geometry
+  itself are not masked: use `clip`.
+- The grid comes from the items' `proj:code` or `proj:epsg`, `proj:transform` and `proj:shape`;
+  items without them are opened (in parallel, after the footprint filter). One file per asset is
+  opened for its data type, nodata value and tile size, and checked against `proj:*`.
+- One dask task per variable and chunk reads the windows of the items covering the chunk, fetching
+  only the tiles they need. Each item is one time step, sorted by datetime, with an `id`
+  coordinate. The native data type is kept, nodata is `_FillValue` (pixels no item covers get it,
+  or 0), and the CRS is the `spatial_ref` grid mapping.
+- An item in another CRS or off the lattice raises an error naming it: reprojection onto one grid
+  comes later, as do reading overviews for a coarser `resolution` (it must be the pixel size),
+  merging the items of one day, `mask_and_scale`, signing and search URLs.
+
 ## API
 
 | | Covered |
@@ -112,7 +145,7 @@ work too); errors have rioxarray's names (`terrio.xarray.exceptions`: `MissingCR
 | `xr.open_dataset(..., engine="terrio")`, `xr.open_dataarray` | rioxarray's backend options (`mask_and_scale=True` by default), `overview_level`, `open_kwargs`, `drop_variables` |
 | DataArray and Dataset `.terrio` | `crs`, `write_crs`, `set_crs`, `estimate_utm_crs`, `grid_mapping`, `write_grid_mapping`, `transform(recalc=)`, `write_transform`, `write_coordinate_system`, `bounds`, `transform_bounds`, `resolution`, `shape`, `width`, `height`, `count`, `x_dim`, `y_dim`, `set_spatial_dims`, `set_attrs`, `update_attrs`, `set_encoding`, `update_encoding`, `isel_window` (`pad`), `slice_xy`, `clip_box` (`crs`, `auto_expand`), `clip` (`crs`, `all_touched`, `drop`, `invert`, `from_disk`), `pad_box`, `reproject` (`dst_crs`, `resolution`, `shape`, `transform`, `resampling`, `nodata`, `chunks`), `reproject_match`, `interpolate_na` (with SciPy), `to_raster` (`driver`, `dtype`, `tags`, `windowed`, `recalc_transform`, `compute`, creation options); Datasets: `vars` |
 | DataArray `.terrio` only | `nodata`, `encoded_nodata`, `write_nodata` (`encoded`), `set_nodata`, `pad_xy`, `to_rasterio_dataset` |
-| `terrio.xarray` | `merge_arrays`, `merge_datasets` (`bounds`, `res`, `nodata`, `method`, `crs`), `register_rio_accessor`, `set_options` (`export_grid_mapping`, `skip_missing_spatial_dims`), `crs_to_cf`, `exceptions` |
+| `terrio.xarray` | `open_stac` (`assets`, `geometry`, `crs`, `resolution`, `chunks`), `merge_arrays`, `merge_datasets` (`bounds`, `res`, `nodata`, `method`, `crs`), `register_rio_accessor`, `set_options` (`export_grid_mapping`, `skip_missing_spatial_dims`), `crs_to_cf`, `exceptions` |
 
 ## terrio operations
 
