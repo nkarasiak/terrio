@@ -23,7 +23,7 @@ from affine import Affine
 from terrio import _terrio
 from terrio.rio import warp
 from terrio.rio.crs import CRS
-from terrio.rio.env import Env
+from terrio.rio.env import Env, getenv, hasenv
 from terrio.xarray._crs import crs_from_user_input
 from terrio.xarray._io import _open_source, _RasterPool, _Source, maybe_promote
 from terrio.xarray._ops import geometry_input
@@ -197,10 +197,16 @@ def _read_options() -> contextlib.AbstractContextManager[Any]:
     the same requests. A choice made in the environment (`TERRIO_HTTP_MULTIRANGE`,
     `GDAL_HTTP_MULTIRANGE`, `TERRIO_HTTP_CACHE_SIZE`, `CPL_VSIL_CURL_CACHE_SIZE`) is kept.
     """
+    # An `Env` of this thread counts too (a read in the caller's thread: dask's sync scheduler).
+    active = getenv() if hasenv() else {}
+
+    def chosen(*names: str) -> bool:
+        return any(os.environ.get(n) or active.get(n) is not None for n in names)
+
     options: dict[str, Any] = {}
-    if not (os.environ.get("TERRIO_HTTP_MULTIRANGE") or os.environ.get("GDAL_HTTP_MULTIRANGE")):
+    if not chosen("TERRIO_HTTP_MULTIRANGE", "GDAL_HTTP_MULTIRANGE"):
         options["TERRIO_HTTP_MULTIRANGE"] = "SERIAL"
-    if not (os.environ.get("TERRIO_HTTP_CACHE_SIZE") or os.environ.get("CPL_VSIL_CURL_CACHE_SIZE")):
+    if not chosen("TERRIO_HTTP_CACHE_SIZE", "CPL_VSIL_CURL_CACHE_SIZE"):
         options["TERRIO_HTTP_CACHE_SIZE"] = str(16 << 20)
     return Env(**options) if options else contextlib.nullcontext()
 
@@ -507,7 +513,8 @@ def _normalized_chunks(
         shape: The variable's shape.
         dtype: Its data type.
         block: The source's tile (rows, cols).
-        origin: The (row, col) of the cube's first pixel on the lattice of the first item.
+        origin: The (row, col) of the cube's first pixel from the first pixel of the item whose
+            tiles the chunks follow.
 
     Returns:
         tuple: The chunk sizes per dimension.
@@ -621,6 +628,9 @@ def open_stac(
     """
     if chunks is None:
         raise ValueError("open_stac is lazy and needs chunks (dask)")
+    import dask.array  # before any file is opened
+    from dask.base import tokenize
+
     masked = masked or mask_and_scale
     dicts = _item_dicts(items)
     if not dicts:
@@ -693,8 +703,6 @@ def open_stac(
     # One file per asset is opened for its type, nodata and tiles (a header read).
     first = {n: records[keep[0]].entries[n] for n in names}
     _open_all_for_metadata(first)
-    import dask.array
-    from dask.base import tokenize
 
     pools: list[_RasterPool] = []
     data_vars: dict[str, Any] = {}
@@ -722,7 +730,11 @@ def open_stac(
 
         nodata0 = _nodata(first[name], dtype, src.nodata)
         fill = nodata0 if nodata0 is not None else 0
-        norm = _normalized_chunks(chunks, shape, dtype, src.block_shapes[0], (row0, col0))
+        # On the tiles of the first item (the earliest kept), whose block size this is.
+        first_row, first_col = lattice[keep[0], name]
+        norm = _normalized_chunks(
+            chunks, shape, dtype, src.block_shapes[0], (row0 - first_row, col0 - first_col)
+        )
         encoding: dict[str, Any] = {}
         native, decode, out_dtype = dtype, None, dtype
         if masked:
@@ -744,7 +756,13 @@ def open_stac(
                 if offset != 0:
                     encoding["add_offset"] = offset
         token = tokenize(
-            [p[0].path for p in parts], [p[1:] for p in parts], norm, decode, str(out_dtype)
+            [p[0].path for p in parts],
+            [p[1:] for p in parts],
+            norm,
+            decode,
+            str(out_dtype),
+            fill,
+            str(dtype),
         )
         array = dask.array.map_blocks(  # type: ignore[no-untyped-call]
             _AssetReader(parts, out_dtype, fill, native, decode),

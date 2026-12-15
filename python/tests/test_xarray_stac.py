@@ -287,7 +287,10 @@ def test_chunks_are_whole_multiples_of_the_source_tiles(items):
     ds = txr.open_stac(items, ["red"])
     time, y, x = ds.red.chunks
     assert set(time) == {1}
-    assert all(c % TILE == 0 for c in y[:-1]) and all(c % TILE == 0 for c in x[:-1])
+    # Inner chunks are whole tiles; the first is short where the cube starts inside a tile of
+    # the first item (b, 150 columns east of the cube's west edge).
+    assert all(c % TILE == 0 for c in y[:-1]) and all(c % TILE == 0 for c in x[1:-1])
+    assert x[0] == 150 % TILE
     big = txr.open_stac(items, ["red"], chunks={"time": 3, "y": 128, "x": 128})
     assert big.red.chunks[0] == (3,) and big.red.chunks[1][0] == 128
     np.testing.assert_array_equal(big.red.values, ds.red.values)
@@ -327,12 +330,14 @@ def test_dataset_pickles_and_computes_in_processes(items):
 def test_chunks_start_on_the_tiles_of_the_first_item(items):
     import dask
 
-    # A window that starts 37 rows and 20 columns into tiles of item a's lattice.
+    # A window that starts 37 rows and 20 columns into tiles of item a's lattice; the first item
+    # (the earliest) is b, 150 columns east of a.
     bounds = (500000.0 + 20 * 10, 4600000.0 - 190 * 10, 500000.0 + 330 * 10, 4600000.0 - 37 * 10)
     with dask.config.set({"array.chunk-size": "20KiB"}):
         ds = txr.open_stac(items, ["red"], geometry=bounds, crs="EPSG:32631")
     t = ds.terrio.transform()
-    row0, col0 = round((Y0 - t.f) / 10), round((t.c - X0) / 10)
+    assert ds.id.values[0] == "b"
+    row0, col0 = round((Y0 - t.f) / 10), round((t.c - X0) / 10) - 150
     _, ys, xs = ds.red.chunks
     assert len(ys) > 1 and len(xs) > 1
     for sizes, origin in ((ys, row0), (xs, col0)):
@@ -466,6 +471,13 @@ def test_reads_hold_the_http_cache_to_16_mib_unless_the_environment_sets_it(monk
     with _stac._read_options():
         options = getenv()
     assert "TERRIO_HTTP_CACHE_SIZE" not in options and options["TERRIO_HTTP_MULTIRANGE"] == "SERIAL"
+    monkeypatch.delenv("CPL_VSIL_CURL_CACHE_SIZE")
+    from terrio.rio.env import Env
+
+    with Env(TERRIO_HTTP_MULTIRANGE="PARALLEL"), _stac._read_options():
+        options = getenv()
+    assert "TERRIO_HTTP_MULTIRANGE" not in options  # the caller's stays in force in its thread
+    assert options["TERRIO_HTTP_CACHE_SIZE"] == str(16 << 20)
 
 
 def test_an_empty_asset_list_is_an_error(items):
@@ -515,3 +527,14 @@ def test_an_item_dropped_by_the_geometry_needs_no_asset(items):
     far = dict(items[0], id="far", bbox=[100.0, 10.0, 100.1, 10.1], assets={})
     ds = txr.open_stac([*items, far], ["red"], geometry=bounds)
     assert "far" not in ds.id.values
+
+
+def test_cubes_that_differ_only_by_their_fill_value_have_their_own_graph(items):
+    import dask
+
+    zero = txr.open_stac(items, ["red"]).red
+    _bands(items, "red", nodata=7)
+    seven = txr.open_stac(items, ["red"]).red
+    a, b = dask.compute(zero.data, seven.data)  # one graph: the keys must differ
+    assert (a != b).any()
+    assert set(np.unique(b[a != b])) == {7}  # pixels no item covers take each cube's fill
