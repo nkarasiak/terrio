@@ -549,3 +549,39 @@ def test_masked_chunks_are_sized_for_the_masked_data_type(items, tmp_path):
         masked = txr.open_stac(items, ["red"], masked=True).red
     assert masked.dtype == np.float32
     assert max(masked.chunks[1]) * max(masked.chunks[2]) < max(raw.chunks[1]) * max(raw.chunks[2])
+
+
+def test_a_later_item_with_several_bands_is_an_error_when_read(items, tmp_path):
+    rgb = tmp_path / "rgb.tif"
+    profile = dict(
+        driver="GTiff",
+        width=SIZE,
+        height=SIZE,
+        count=3,
+        dtype="uint16",
+        crs="EPSG:32631",
+        transform=_transform(0, 0),
+        nodata=0,
+    )
+    with rio.open(rgb, "w", **profile) as dst:
+        dst.write(np.ones((3, SIZE, SIZE), "uint16"))
+    late = _item("z", "2023-07-09T10:00:00Z", lambda n, b: str(rgb), _transform(0, 0))
+    ds = txr.open_stac([*items, late], ["red"])
+    with pytest.raises(ValueError, match="3 bands"):
+        ds.red.isel(time=-1).values
+
+
+def test_a_file_nodata_the_data_type_cannot_hold_is_no_fill_value(items, tmp_path):
+    odd = tmp_path / "odd.tif"
+    _write(odd, 3, _transform(0, 0), nodata=0)
+    with rio.open(odd, "r+") as dst:
+        dst.nodata = 0.5
+    first = _item("y", "2023-07-01T10:00:00Z", lambda n, b: str(odd), _transform(0, 0))
+    ds = txr.open_stac([first, *items], ["red"], masked=True)
+    assert "_FillValue" not in ds.red.encoding
+
+
+def test_an_asset_without_href_is_an_error_naming_the_item(items):
+    del items[1]["assets"]["red"]["href"]
+    with pytest.raises(ValueError, match="item 'b', asset 'red' has no href"):
+        txr.open_stac(items, ["red"])

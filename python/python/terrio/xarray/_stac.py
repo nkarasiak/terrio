@@ -79,7 +79,9 @@ def _nodata(entry: _Entry, dtype: np.dtype[Any], file_nodata: float | None) -> f
     """An item's nodata: its `raster:bands` one if the data type holds it, else `file_nodata`."""
     if entry.nodata is not None and _holds(dtype, entry.nodata):
         return entry.nodata
-    return file_nodata
+    if file_nodata is not None and _holds(dtype, file_nodata):
+        return file_nodata
+    return None
 
 
 class _AssetReader:
@@ -166,6 +168,10 @@ class _AssetReader:
                 out[k] = self.fill
                 continue
             with _read_options(), pool.acquire() as raster:
+                if raster.count != 1:
+                    raise ValueError(
+                        f"{pool.path} has {raster.count} bands: open_stac reads single-band assets"
+                    )
                 data = raster.read(
                     [1], window=(left - col, top - row, right - left, bottom - top), overview=None
                 )
@@ -279,6 +285,13 @@ def _datetime(item: Mapping[str, Any]) -> np.datetime64:
     return np.datetime64(parsed, "ns")
 
 
+def _href(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> str:
+    """An asset's href, or an error naming the item."""
+    if "href" not in asset:
+        raise ValueError(f"item {item.get('id')!r}, asset {name!r} has no href")
+    return str(asset["href"])
+
+
 def _entry(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> _Entry:
     """An asset's href and its `proj:*` grid (the asset's own fields override the item's).
 
@@ -309,7 +322,7 @@ def _entry(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> _Ent
     return _Entry(
         item=str(item.get("id")),
         asset=name,
-        href=str(asset["href"]),
+        href=_href(item, name, asset),
         crs=crs_from_user_input(code) if code else None,
         transform=Affine(*[float(v) for v in transform[:6]]) if transform else None,
         shape=(int(shape[0]), int(shape[1])) if shape else None,

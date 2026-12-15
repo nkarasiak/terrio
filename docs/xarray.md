@@ -126,18 +126,19 @@ cube.red.mean("time").compute()
   cube covers its bounds, aligned to the pixel lattice (without it, the union of the items).
   `crs` is the CRS of a geometry that has none (default EPSG:4326). Pixels outside the geometry
   itself are not masked: use `clip`.
-- The grid comes from the items' `proj:code` or `proj:epsg`, `proj:transform` and `proj:shape`;
-  items without them are opened (in parallel, after the footprint filter). One file per asset is
+- The grid comes from the items' `proj:code`, `proj:epsg` or `proj:wkt2`, `proj:transform` and
+  `proj:shape`; items without them are opened (in parallel, after the footprint filter). One file per asset is
   opened for its data type, nodata value and tile size, and checked against its `proj:*` (the
   other items' metadata is trusted, their data type is checked when read).
 - One dask task per variable and chunk reads the windows of the items covering the chunk, fetching
   only the tiles they need. Each item is one time step, sorted by datetime, with an `id`
   coordinate. The native data type is kept, nodata is `_FillValue` (pixels no item covers get it,
   or 0), and the CRS is the `spatial_ref` grid mapping.
-- `masked=True` masks nodata values (an asset's `raster:bands` nodata, else the file's; not
-  alpha bands or internal masks) and pixels no item covers with NaN: integers of up to 16 bits
-  become float32, as with `open_rasterio(masked=True)`. `mask_and_scale=True` also applies each item's `raster:bands` scale and offset (else
-  the file's), item by item: Sentinel-2's offset changed in 2022.
+- `masked=True` masks nodata values (each item's `raster:bands` nodata, else that of the first
+  item's file; not alpha bands or internal masks) and pixels no item covers with NaN: integers
+  of up to 16 bits become float32, as with `open_rasterio(masked=True)`. `mask_and_scale=True`
+  also applies each item's `raster:bands` scale and offset (else those of the first item's
+  file), item by item: Sentinel-2's offset changed in 2022.
 - An item in another CRS or off the lattice raises an error naming it: reprojection is not
   supported, nor a `resolution` other than the pixel size, nor search URLs. Each item is one time
   step (tiles of one acquisition are not merged). Remote files are read in dask's threads, so
