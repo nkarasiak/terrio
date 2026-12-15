@@ -278,7 +278,7 @@ def test_resolution_must_be_the_pixel_size(items):
     assert txr.open_stac(items, ["red"], resolution=(10, 10)).sizes["x"] == 350
     with pytest.raises(ValueError, match="overviews"):
         txr.open_stac(items, ["red"], resolution=20)
-    for bad in ([10], (10, 10, 10), -10, (10, -10)):
+    for bad in ((10, 10, 10), -10, (10, -10)):
         with pytest.raises(ValueError, match="not a positive pixel size"):
             txr.open_stac(items, ["red"], resolution=bad)
 
@@ -585,3 +585,45 @@ def test_an_asset_without_href_is_an_error_naming_the_item(items):
     del items[1]["assets"]["red"]["href"]
     with pytest.raises(ValueError, match="item 'b', asset 'red' has no href"):
         txr.open_stac(items, ["red"])
+
+
+def test_file_urls_of_items_with_proj_metadata_are_read(items, cog_dir):
+    plain = txr.open_stac(items, ["red"]).red.values
+    for item in items:
+        item["assets"]["red"]["href"] = "file://" + item["assets"]["red"]["href"]
+    np.testing.assert_array_equal(txr.open_stac(items, ["red"]).red.values, plain)
+
+
+def test_a_resolution_given_as_an_array_is_accepted(items):
+    assert txr.open_stac(items, ["red"], resolution=np.array(10.0)).sizes["x"] == 350
+    with pytest.raises(ValueError, match="not a positive pixel size"):
+        txr.open_stac(items, ["red"], resolution="ten")
+
+
+def test_a_callers_env_reaches_the_threads_opening_items_without_proj(cog_dir, monkeypatch):
+    from terrio.rio.env import Env
+    from terrio.xarray import _stac
+
+    seen = []
+    original = _stac._open_source
+
+    def recording(path, *args):
+        seen.append(dict(_stac._env_stack()[0].options) if _stac._env_stack() else {})
+        return original(path, *args)
+
+    monkeypatch.setattr(_stac, "_open_source", recording)
+    bare = [
+        _item(n, w, lambda n_, b: str(cog_dir / f"{n_}_{b}.tif"), _transform(c, r), proj=False)
+        for n, w, c, r in ITEMS
+    ]
+    with Env(AWS_NO_SIGN_REQUEST="YES"):
+        txr.open_stac(bare, ["red"])
+    assert seen and all(s.get("AWS_NO_SIGN_REQUEST") == "YES" for s in seen)
+
+
+def test_an_assets_own_crs_overrides_the_items(items):
+    from terrio.xarray import _stac
+
+    item = dict(items[0], properties=dict(items[0]["properties"], **{"proj:code": "EPSG:32632"}))
+    asset = dict(item["assets"]["red"], **{"proj:epsg": 32631})
+    assert _stac._entry(item, "red", asset).crs == "EPSG:32631"

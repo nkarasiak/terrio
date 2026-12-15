@@ -25,6 +25,7 @@ from terrio.rio import warp
 from terrio.rio.crs import CRS
 from terrio.rio.env import Env
 from terrio.rio.env import _stack as _env_stack
+from terrio.rio.io import _terrio_path
 from terrio.xarray._crs import crs_from_user_input
 from terrio.xarray._io import _open_source, _RasterPool, _Source, maybe_promote
 from terrio.xarray._ops import geometry_input
@@ -175,6 +176,7 @@ class _AssetReader:
                 data = raster.read(
                     [1], window=(left - col, top - row, right - left, bottom - top), overview=None
                 )
+            del raster  # its cached bytes go now, not after the next item's read
             data = np.asarray(data)
             if data.dtype != self.native:
                 raise ValueError(
@@ -316,7 +318,11 @@ def _entry(item: Mapping[str, Any], name: str, asset: Mapping[str, Any]) -> _Ent
         value = band.get(key)
         return None if value is None else float(value)
 
-    code = get("proj:code") or get("proj:epsg") or get("proj:wkt2")
+    # The asset's CRS keys first, then the item's: an asset's own CRS overrides the item's.
+    keys = ("proj:code", "proj:epsg", "proj:wkt2")
+    code = next((asset[k] for k in keys if asset.get(k)), None) or next(
+        (props[k] for k in keys if props.get(k)), None
+    )
     transform = get("proj:transform")
     shape = get("proj:shape")
     return _Entry(
@@ -416,8 +422,13 @@ def _open_all(entries: list[_Entry]) -> None:
         return
     with ThreadPoolExecutor(min(_OPEN_THREADS, len(entries))) as pool:
         # The options are those of the reads: a raster keeps the ones it was opened with.
+        callers = [dict(env.options) for env in _env_stack()]
+
         def open_one(entry: _Entry) -> _Source:
-            with _read_options():
+            with contextlib.ExitStack() as scope:
+                for options in callers:  # the caller's Envs, in this pool thread too
+                    scope.enter_context(Env(**options))
+                scope.enter_context(_read_options())
                 return _open_source(entry.href, None)
 
         sources = list(pool.map(open_one, entries))
@@ -566,8 +577,12 @@ def _check_resolution(resolution: Any, ref: Affine) -> None:
     Raises:
         ValueError: For another resolution (overviews and resampling are not supported).
     """
-    values = (resolution, resolution) if np.isscalar(resolution) else tuple(resolution)
-    if len(values) != 2 or not all(v > 0 for v in values):
+    try:
+        flat = np.atleast_1d(np.asarray(resolution, dtype=float))
+    except (TypeError, ValueError):
+        flat = np.array([np.nan])
+    values = tuple(flat) * 2 if flat.size == 1 else tuple(flat)
+    if flat.ndim != 1 or len(values) != 2 or not all(v > 0 for v in values):
         raise ValueError(f"resolution {resolution} is not a positive pixel size, or two")
     if not all(
         math.isclose(abs(v), abs(s), rel_tol=_SIZE_TOLERANCE)
@@ -594,18 +609,20 @@ def open_stac(
 
     The items' assets must share one CRS and one pixel lattice (the same pixel size, origins a
     whole number of pixels apart), as the tiles of a Sentinel-2 UTM zone do. Each item is one
-    time step. Pixels are read when computed: one dask task per variable and chunk reads the
-    windows of the items covering the chunk, with the tiles it needs only, from local files or
-    remote COGs. The first item below is the earliest of the items kept. The data type of each
-    asset is that of the first item's file (an item with another data type raises an error when
-    read), and its nodata value (`_FillValue`) that of the first item (its `raster:bands` nodata,
-    else its file's; another value in a later item is not detected); pixels no item covers are
-    filled with it (0 without nodata). Only the first item's file is checked against its `proj:*`
-    metadata: the others are trusted. The items' hrefs are opened as given (local paths and any
-    URL), so items should come from a trusted catalog. Each item is one time
-    step: tiles of one acquisition are separate steps. Remote files are opened and read in other
-    threads (dask's, and a pool for items without `proj:*`), so their credentials and options
-    come from the process environment, not from a `terrio.rio.Env` of the calling thread.
+    time step (tiles of one acquisition are separate steps). Pixels are read when computed: one
+    dask task per variable and chunk reads the windows of the items covering the chunk, with the
+    tiles it needs only, from local files or remote COGs.
+
+    The earliest item kept (the first item, below) sets each asset's data type, nodata value
+    and chunk alignment. The data type is that of its file (an item with another data type
+    raises an error when read); the nodata value (`_FillValue`) is its `raster:bands` nodata,
+    else its file's (another value in a later item is not detected); pixels no item covers are
+    filled with it (0 without nodata). Only the first item's file is checked against its
+    `proj:*` metadata: the others are trusted. The items' hrefs are opened as given (local paths
+    and any URL; a relative href is relative to the current directory), so items should come
+    from a trusted catalog. Files are read in dask's threads,
+    so their credentials and options come from the process environment or a `terrio.rio.Env`
+    around `open_stac` (for opening) and around the computation (for reading in its thread).
 
     Args:
         items: pystac Items or an ItemCollection (pystac is not needed otherwise), a STAC
@@ -737,7 +754,7 @@ def open_stac(
             pool = (
                 entry.source.pool
                 if entry.source is not None
-                else _RasterPool(entry.href, retain=False)
+                else _RasterPool(_terrio_path(entry.href), retain=False)
             )
             pools.append(pool)
             row, col = lattice[i, name]
