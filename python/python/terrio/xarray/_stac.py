@@ -105,7 +105,13 @@ class _AssetReader:
                 data = raster.read(
                     [1], window=(left - col, top - row, right - left, bottom - top), overview=None
                 )
-            out[k, top - r0 : bottom - r0, left - c0 : right - c0] = np.asarray(data)[0]
+            data = np.asarray(data)
+            if data.dtype != self.dtype:
+                raise ValueError(
+                    f"{pool.path} has data type {data.dtype}, but the cube's variable is "
+                    f"{self.dtype} (that of the first item's file)"
+                )
+            out[k, top - r0 : bottom - r0, left - c0 : right - c0] = data[0]
         return out
 
 
@@ -165,7 +171,10 @@ def _datetime(item: Mapping[str, Any]) -> np.datetime64:
     text = props.get("datetime") or props.get("start_datetime")
     if not text:
         raise ValueError(f"item {item.get('id')!r} has no datetime")
-    parsed = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    text = str(text)
+    if text.endswith("Z"):  # numpy takes any number of fraction digits, fromisoformat on 3.10 not
+        return np.datetime64(text[:-1], "ns")
+    parsed = datetime.fromisoformat(text)
     if parsed.tzinfo is not None:
         parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
     return np.datetime64(parsed, "ns")
@@ -286,7 +295,8 @@ def _open_all(entries: list[_Entry]) -> None:
     for entry, src in zip(entries, sources, strict=True):
         if src.crs is None:
             raise ValueError(f"item {entry.item!r}, asset {entry.asset!r} has no CRS")
-        src.pool.retain = False  # a cube reads each window once: keep no raster per file
+        # Lazily read files keep no raster (nor its cached bytes) between chunks.
+        src.pool.retain = False
         entry.source = src
         entry.crs, entry.transform, entry.shape = src.crs, src.transform, (src.height, src.width)
 
@@ -345,7 +355,8 @@ def _lattice(ref: _Entry, entry: _Entry) -> tuple[int, int]:
         raise ValueError(
             f"{where} has pixels of {t.a} x {t.e} (rotation {t.b}, {t.d}), but {ref.asset!r} "
             f"of item {ref.item!r} has {r.a} x {r.e}: items on other pixel grids "
-            f"(different resolutions, rotated or south-up) need resampling, which comes later"
+            "(another resolution, a rotation or another orientation) need resampling, which "
+            "comes later"
         )
     col, row = (t.c - r.c) / r.a, (t.f - r.f) / r.e
     if abs(col - round(col)) > _ORIGIN_TOLERANCE or abs(row - round(row)) > _ORIGIN_TOLERANCE:
@@ -356,16 +367,37 @@ def _lattice(ref: _Entry, entry: _Entry) -> tuple[int, int]:
     return round(row), round(col)
 
 
+def _shifted(sizes: tuple[int, ...], origin: int, tile: int) -> tuple[int, ...]:
+    """Chunk sizes with boundaries on tile boundaries, for a cube `origin` pixels into the tiles.
+
+    A short first chunk, then the chunk size of `sizes`.
+    """
+    first = (-origin) % tile
+    total = sum(sizes)
+    if first == 0 or first >= total:
+        return sizes
+    full, rest = divmod(total - first, sizes[0])
+    return (first, *([sizes[0]] * full), *([rest] if rest else []))
+
+
 def _normalized_chunks(
-    chunks: Any, shape: tuple[int, int, int], dtype: np.dtype[Any], block: tuple[int, int]
+    chunks: Any,
+    shape: tuple[int, int, int],
+    dtype: np.dtype[Any],
+    block: tuple[int, int],
+    origin: tuple[int, int],
 ) -> tuple[tuple[int, ...], ...]:
-    """Dask chunks of a (time, y, x) variable: whole multiples of the source tiles for `True`.
+    """Dask chunks of a (time, y, x) variable.
+
+    For `True`, whole multiples of the source tiles, with boundaries on the tiles of an item at
+    the lattice's origin (a short first chunk when the cube starts inside a tile).
 
     Args:
         chunks: `True`, `"auto"`, an int, a tuple or a dict of dimensions.
         shape: The variable's shape.
         dtype: Its data type.
         block: The source's tile (rows, cols).
+        origin: The (row, col) of the cube's first pixel on the lattice of the first item.
 
     Returns:
         tuple: The chunk sizes per dimension.
@@ -377,6 +409,11 @@ def _normalized_chunks(
     if chunks is True or chunks == "auto":
         norm = normalize_chunks(  # type: ignore[no-untyped-call]
             (1, "auto", "auto"), shape, dtype=dtype, previous_chunks=(1, *block)
+        )
+        norm = (
+            norm[0],
+            _shifted(norm[1], origin[0], block[0]),
+            _shifted(norm[2], origin[1], block[1]),
         )
     else:
         norm = normalize_chunks(chunks, shape, dtype=dtype)  # type: ignore[no-untyped-call]
@@ -423,7 +460,9 @@ def open_stac(
     time step. Pixels are read when computed: one dask task per variable and chunk reads the
     windows of the items covering the chunk, with the tiles it needs only, from local files or
     remote COGs. The data type of each asset and its nodata value (`_FillValue`) are those of the
-    first item's file; pixels no item covers are filled with it (0 without nodata).
+    first item's file (an item with another data type raises an error when read; another nodata
+    value is not detected); pixels no item covers are filled with it (0 without nodata). Only the
+    first item's file is checked against its `proj:*` metadata: the others are trusted.
 
     Args:
         items: pystac Items or an ItemCollection (pystac is not needed otherwise), a STAC
@@ -495,7 +534,7 @@ def open_stac(
         return row, row + shape[0], col, col + shape[1]
 
     if area is not None:
-        xmin, ymin, xmax, ymax = area.to_crs(ref_wkt).bounds
+        xmin, ymin, xmax, ymax = warp.transform_bounds(area.crs_wkt, ref_wkt, *area.bounds)
         # Outward to whole pixels (rounded first, so an edge on a pixel boundary adds none).
         cols = sorted(((x - t0.c) / t0.a) for x in (xmin, xmax))
         rows = sorted(((y - t0.f) / t0.e) for y in (ymin, ymax))
@@ -551,7 +590,7 @@ def open_stac(
             assert entry.shape is not None
             parts.append((pool, row - row0, col - col0, entry.shape[0], entry.shape[1]))
         fill = src.nodata if src.nodata is not None else 0
-        norm = _normalized_chunks(chunks, shape, dtype, src.block_shapes[0])
+        norm = _normalized_chunks(chunks, shape, dtype, src.block_shapes[0], (row0, col0))
         token = tokenize([p[0].path for p in parts], [p[1:] for p in parts], norm)
         array = dask.array.map_blocks(  # type: ignore[no-untyped-call]
             _AssetReader(parts, dtype, fill),

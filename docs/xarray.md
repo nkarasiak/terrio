@@ -128,7 +128,8 @@ cube.red.mean("time").compute()
   itself are not masked: use `clip`.
 - The grid comes from the items' `proj:code` or `proj:epsg`, `proj:transform` and `proj:shape`;
   items without them are opened (in parallel, after the footprint filter). One file per asset is
-  opened for its data type, nodata value and tile size, and checked against `proj:*`.
+  opened for its data type, nodata value and tile size, and checked against its `proj:*` (the
+  other items' metadata is trusted, their data type is checked when read).
 - One dask task per variable and chunk reads the windows of the items covering the chunk, fetching
   only the tiles they need. Each item is one time step, sorted by datetime, with an `id`
   coordinate. The native data type is kept, nodata is `_FillValue` (pixels no item covers get it,

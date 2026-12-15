@@ -320,3 +320,37 @@ def test_dataset_pickles_and_computes_in_processes(items):
     ds = txr.open_stac(items, ["red"])
     again = pickle.loads(pickle.dumps(ds))
     np.testing.assert_array_equal(again.red.values, ds.red.values)
+
+
+def test_chunks_start_on_the_tiles_of_the_first_item(items):
+    import dask
+
+    # A window that starts 37 rows and 20 columns into tiles of item a's lattice.
+    bounds = (500000.0 + 20 * 10, 4600000.0 - 190 * 10, 500000.0 + 330 * 10, 4600000.0 - 37 * 10)
+    with dask.config.set({"array.chunk-size": "20KiB"}):
+        ds = txr.open_stac(items, ["red"], geometry=bounds, crs="EPSG:32631")
+    t = ds.terrio.transform()
+    row0, col0 = round((Y0 - t.f) / 10), round((t.c - X0) / 10)
+    _, ys, xs = ds.red.chunks
+    assert len(ys) > 1 and len(xs) > 1
+    for sizes, origin in ((ys, row0), (xs, col0)):
+        edges = np.cumsum(sizes)[:-1] + origin
+        assert (edges % TILE == 0).all(), (sizes, origin)
+
+
+def test_the_cube_covers_a_lon_lat_geometry_whose_edges_curve_in_the_grid_crs(items):
+    from terrio.rio import warp
+
+    bounds = (3.0, 41.52, 3.04, 41.55)
+    ds = txr.open_stac(items, ["red"], geometry=bounds)
+    xmin, ymin, xmax, ymax = warp.transform_bounds("EPSG:4326", "EPSG:32631", *bounds)
+    left, bottom, right, top = ds.terrio.bounds()
+    assert left <= xmin and bottom <= ymin and right >= xmax and top >= ymax
+
+
+def test_an_item_of_another_data_type_is_an_error_when_read(items, tmp_path):
+    _write(tmp_path / "g_red.tif", 3, _transform(0, 0), dtype="int16")
+    items[0]["assets"]["red"]["href"] = str(tmp_path / "g_red.tif")  # item a, after b in time
+    ds = txr.open_stac(items[:2], ["red"])
+    with pytest.raises(ValueError, match="data type"):
+        ds.red.compute()
