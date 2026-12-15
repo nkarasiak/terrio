@@ -443,3 +443,24 @@ def test_a_raster_bands_nodata_is_the_value_masked(items):
     assert np.isnan(masked[raw == 4000]).all()
     # The file's own nodata (0) is a value then, except where no item covers the pixel.
     assert not np.isnan(masked[(raw == 0)]).all()
+
+
+def test_reads_hold_the_http_cache_to_16_mib_unless_the_environment_sets_it(monkeypatch):
+    from terrio.rio.env import getenv
+    from terrio.xarray import _stac
+
+    for var in (
+        "TERRIO_HTTP_MULTIRANGE",
+        "GDAL_HTTP_MULTIRANGE",
+        "TERRIO_HTTP_CACHE_SIZE",
+        "CPL_VSIL_CURL_CACHE_SIZE",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    with _stac._serial_ranges():
+        options = getenv()
+    assert options["TERRIO_HTTP_MULTIRANGE"] == "SERIAL"
+    assert options["TERRIO_HTTP_CACHE_SIZE"] == str(16 << 20)
+    monkeypatch.setenv("CPL_VSIL_CURL_CACHE_SIZE", "1000")
+    with _stac._serial_ranges():
+        options = getenv()
+    assert "TERRIO_HTTP_CACHE_SIZE" not in options and options["TERRIO_HTTP_MULTIRANGE"] == "SERIAL"

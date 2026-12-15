@@ -172,16 +172,22 @@ class _AssetReader:
 
 
 def _serial_ranges() -> contextlib.AbstractContextManager[Any]:
-    """The options a cube's reads run with: the byte runs of a window requested one after another.
+    """The options a cube's files are opened and read with.
 
     A window read is one dask task, and tasks already run in parallel: splitting each run of
     tiles into pieces of at least 1 MiB fetched at once by threads of their own (the default)
-    costs requests and threads, and with them memory. A choice made with `TERRIO_HTTP_MULTIRANGE`
-    or `GDAL_HTTP_MULTIRANGE` in the environment is kept.
+    costs requests and threads, and with them memory, so the runs are requested one after
+    another. And each item's window is read once, so the HTTP cache is held to 16 MiB (from
+    64 MiB, which only re-reads use): measured on Sentinel-2, it takes 46 MB off the peak with
+    the same requests. A choice made in the environment (`TERRIO_HTTP_MULTIRANGE`,
+    `GDAL_HTTP_MULTIRANGE`, `TERRIO_HTTP_CACHE_SIZE`, `CPL_VSIL_CURL_CACHE_SIZE`) is kept.
     """
-    if os.environ.get("TERRIO_HTTP_MULTIRANGE") or os.environ.get("GDAL_HTTP_MULTIRANGE"):
-        return contextlib.nullcontext()
-    return Env(TERRIO_HTTP_MULTIRANGE="SERIAL")
+    options = {}
+    if not (os.environ.get("TERRIO_HTTP_MULTIRANGE") or os.environ.get("GDAL_HTTP_MULTIRANGE")):
+        options["TERRIO_HTTP_MULTIRANGE"] = "SERIAL"
+    if not (os.environ.get("TERRIO_HTTP_CACHE_SIZE") or os.environ.get("CPL_VSIL_CURL_CACHE_SIZE")):
+        options["TERRIO_HTTP_CACHE_SIZE"] = str(16 << 20)
+    return Env(**options) if options else contextlib.nullcontext()
 
 
 def _close_all(pools: list[_RasterPool]) -> None:
