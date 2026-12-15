@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
+import os
 import warnings
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +22,7 @@ from affine import Affine
 
 from terrio import _terrio
 from terrio.rio import warp
+from terrio.rio.env import Env
 from terrio.rio.crs import CRS
 from terrio.xarray._crs import crs_from_user_input
 from terrio.xarray._io import _open_source, _RasterPool, _Source
@@ -101,7 +104,7 @@ class _AssetReader:
             left, right = max(c0, col), min(c1, col + cols)
             if top >= bottom or left >= right:
                 continue
-            with pool.acquire() as raster:
+            with _serial_ranges(), pool.acquire() as raster:
                 data = raster.read(
                     [1], window=(left - col, top - row, right - left, bottom - top), overview=None
                 )
@@ -113,6 +116,19 @@ class _AssetReader:
                 )
             out[k, top - r0 : bottom - r0, left - c0 : right - c0] = data[0]
         return out
+
+
+def _serial_ranges() -> contextlib.AbstractContextManager[Any]:
+    """The options a cube's reads run with: the byte runs of a window requested one after another.
+
+    A window read is one dask task, and tasks already run in parallel: splitting each run of
+    tiles into pieces of at least 1 MiB fetched at once by threads of their own (the default)
+    costs requests and threads, and with them memory. A choice made with `TERRIO_HTTP_MULTIRANGE`
+    or `GDAL_HTTP_MULTIRANGE` in the environment is kept.
+    """
+    if os.environ.get("TERRIO_HTTP_MULTIRANGE") or os.environ.get("GDAL_HTTP_MULTIRANGE"):
+        return contextlib.nullcontext()
+    return Env(TERRIO_HTTP_MULTIRANGE="SERIAL")
 
 
 def _close_all(pools: list[_RasterPool]) -> None:
@@ -291,7 +307,12 @@ def _open_all(entries: list[_Entry]) -> None:
     if not entries:
         return
     with ThreadPoolExecutor(min(_OPEN_THREADS, len(entries))) as pool:
-        sources = list(pool.map(lambda e: _open_source(e.href, None), entries))
+        # The options are those of the reads: a raster keeps the ones it was opened with.
+        def open_one(entry: _Entry) -> _Source:
+            with _serial_ranges():
+                return _open_source(entry.href, None)
+
+        sources = list(pool.map(open_one, entries))
     for entry, src in zip(entries, sources, strict=True):
         if src.crs is None:
             raise ValueError(f"item {entry.item!r}, asset {entry.asset!r} has no CRS")

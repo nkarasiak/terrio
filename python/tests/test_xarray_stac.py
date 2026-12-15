@@ -354,3 +354,36 @@ def test_an_item_of_another_data_type_is_an_error_when_read(items, tmp_path):
     ds = txr.open_stac(items[:2], ["red"])
     with pytest.raises(ValueError, match="data type"):
         ds.red.compute()
+
+
+def test_a_window_is_requested_in_one_request_per_run_of_tiles(tmp_path, monkeypatch):
+    """The tiles a window needs in one row come in one request, not in pieces fetched at once."""
+    rng = np.random.default_rng(1)
+    pixels = rng.integers(0, 60000, (1, 1024, 2048)).astype("uint16")  # two 2 MiB tiles
+    transform = _transform(0, 0)
+    profile = dict(
+        driver="GTiff", width=2048, height=1024, count=1, dtype="uint16", crs="EPSG:32631",
+        transform=transform, tiled=True, blockxsize=1024, blockysize=1024,
+    )  # fmt: skip
+    for name in ("one", "two"):
+        with rio.open(tmp_path / f"{name}.tif", "w", **profile) as dst:
+            dst.write(pixels)
+    server = Server(tmp_path)
+
+    def pixel_requests(name):
+        terrio.clear_http_cache()
+        item = _item(name, "2023-07-05T00:00:00Z", lambda n, b: f"{server.url}/{n}.tif",
+                     transform, size=1024)  # fmt: skip
+        item["properties"]["proj:shape"] = [1024, 2048]
+        ds = txr.open_stac([item], ["red"], chunks=-1)
+        server.log.clear()
+        np.testing.assert_array_equal(ds.red.values[0], pixels[0])
+        return [row for row in server.log if row[3] > 100_000]
+
+    try:
+        assert len(pixel_requests("one")) == 1
+        monkeypatch.setenv("TERRIO_HTTP_MULTIRANGE", "PARALLEL")  # the choice of the environment
+        assert len(pixel_requests("two")) > 1
+    finally:
+        server.close()
+        terrio.clear_http_cache()
