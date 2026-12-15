@@ -568,7 +568,7 @@ def test_a_later_item_with_several_bands_is_an_error_when_read(items, tmp_path):
     late = _item("z", "2023-07-09T10:00:00Z", lambda n, b: str(rgb), _transform(0, 0))
     ds = txr.open_stac([*items, late], ["red"])
     with pytest.raises(ValueError, match="3 bands"):
-        ds.red.isel(time=-1).values
+        ds.red.isel(time=-1).load()
 
 
 def test_a_file_nodata_the_data_type_cannot_hold_is_no_fill_value(items, tmp_path):
