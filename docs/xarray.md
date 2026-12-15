@@ -134,13 +134,14 @@ cube.red.mean("time").compute()
   only the tiles they need. Each item is one time step, sorted by datetime, with an `id`
   coordinate. The native data type is kept, nodata is `_FillValue` (pixels no item covers get it,
   or 0), and the CRS is the `spatial_ref` grid mapping.
-- `masked=True` masks nodata (an asset's `raster:bands` nodata, else the file's) and pixels no
-  item covers with NaN, as `open_rasterio(masked=True)` does: integers of up to 16 bits become
-  float32. `mask_and_scale=True` also applies each item's `raster:bands` scale and offset (else
+- `masked=True` masks nodata values (an asset's `raster:bands` nodata, else the file's; not
+  alpha bands or internal masks) and pixels no item covers with NaN: integers of up to 16 bits
+  become float32, as with `open_rasterio(masked=True)`. `mask_and_scale=True` also applies each item's `raster:bands` scale and offset (else
   the file's), item by item: Sentinel-2's offset changed in 2022.
-- An item in another CRS or off the lattice raises an error naming it: reprojection onto one grid
-  comes later, as do reading overviews for a coarser `resolution` (it must be the pixel size),
-  merging the items of one day, signing and search URLs.
+- An item in another CRS or off the lattice raises an error naming it: reprojection is not
+  supported, nor a `resolution` other than the pixel size, nor search URLs. Each item is one time
+  step (tiles of one acquisition are not merged). Remote files are read in dask's threads, so
+  their credentials come from the environment variables of the process.
 
 ## API
 

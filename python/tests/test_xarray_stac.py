@@ -256,12 +256,11 @@ def test_another_crs_is_an_error_naming_the_item(items, cog_dir, tmp_path):
         _transform(0, 0, 400000.0),
         crs="EPSG:32632",
     )
-    with pytest.raises(ValueError, match=r"item 'd'.*EPSG:32632.*comes later"):
+    with pytest.raises(ValueError, match=r"item 'd'.*EPSG:32632.*not supported"):
         txr.open_stac([*items, other], ["red"])
 
 
 def test_items_off_the_lattice_are_an_error_naming_the_item(items, tmp_path):
-    shifted = _transform(0, 0)
     shifted = Affine(10.0, 0.0, X0 + 5.0, 0.0, -10.0, Y0)
     _write(tmp_path / "e_red.tif", 8, shifted)
     other = _item("e", "2023-07-08T10:00:00Z", lambda n, b: str(tmp_path / "e_red.tif"), shifted)
@@ -279,6 +278,9 @@ def test_resolution_must_be_the_pixel_size(items):
     assert txr.open_stac(items, ["red"], resolution=(10, 10)).sizes["x"] == 350
     with pytest.raises(ValueError, match="overviews"):
         txr.open_stac(items, ["red"], resolution=20)
+    for bad in ([10], (10, 10, 10), -10, (10, -10)):
+        with pytest.raises(ValueError, match="not a positive pixel size"):
+            txr.open_stac(items, ["red"], resolution=bad)
 
 
 def test_chunks_are_whole_multiples_of_the_source_tiles(items):
@@ -456,11 +458,60 @@ def test_reads_hold_the_http_cache_to_16_mib_unless_the_environment_sets_it(monk
         "CPL_VSIL_CURL_CACHE_SIZE",
     ):
         monkeypatch.delenv(var, raising=False)
-    with _stac._serial_ranges():
+    with _stac._read_options():
         options = getenv()
     assert options["TERRIO_HTTP_MULTIRANGE"] == "SERIAL"
     assert options["TERRIO_HTTP_CACHE_SIZE"] == str(16 << 20)
     monkeypatch.setenv("CPL_VSIL_CURL_CACHE_SIZE", "1000")
-    with _stac._serial_ranges():
+    with _stac._read_options():
         options = getenv()
     assert "TERRIO_HTTP_CACHE_SIZE" not in options and options["TERRIO_HTTP_MULTIRANGE"] == "SERIAL"
+
+
+def test_an_empty_asset_list_is_an_error(items):
+    with pytest.raises(ValueError, match="assets is empty"):
+        txr.open_stac(items, [])
+
+
+def test_a_malformed_bbox_keeps_the_item(items):
+    items[0]["bbox"] = [0.0, 0.0, 1.0, 1.0, 5.0]
+    bounds = (3.005, 41.535, 3.015, 41.545)
+    assert "a" in txr.open_stac(items, ["red"], geometry=bounds).id.values
+
+
+def test_a_raster_bands_nodata_the_data_type_cannot_hold_is_the_files_instead(items):
+    plain = txr.open_stac(items, ["red"], masked=True).red
+    _bands(items, "red", nodata=-9999)  # no uint16 value: -9999 would wrap to 55537
+    ds = txr.open_stac(items, ["red"], masked=True).red
+    xr.testing.assert_identical(ds, plain)
+    assert txr.open_stac(items, ["red"]).red.attrs["_FillValue"] == 0
+
+
+def test_rasters_opened_for_their_grids_are_not_kept_until_read(items, cog_dir):
+    from terrio.xarray import _stac
+
+    bare = _item(
+        "a",
+        "2023-07-05T10:30:00Z",
+        lambda n, b: str(cog_dir / f"{n}_{b}.tif"),
+        _transform(0, 0),
+        proj=False,
+    )
+    entry = _stac._entry(bare, "red", bare["assets"]["red"])
+    _stac._open_all([entry])
+    assert entry.shape == (SIZE, SIZE)
+    assert not entry.source.pool._free and entry.source.pool._open_count == 0
+
+
+def test_the_first_items_raster_bands_nodata_is_the_fill_value(items):
+    _bands(items, "red", nodata=4000)
+    ds = txr.open_stac(items, ["red"])
+    assert ds.red.attrs["_FillValue"] == 4000
+    assert txr.open_stac(items, ["red"], masked=True).red.encoding["_FillValue"] == 4000
+
+
+def test_an_item_dropped_by_the_geometry_needs_no_asset(items):
+    bounds = (3.005, 41.535, 3.015, 41.545)
+    far = dict(items[0], id="far", bbox=[100.0, 10.0, 100.1, 10.1], assets={})
+    ds = txr.open_stac([*items, far], ["red"], geometry=bounds)
+    assert "far" not in ds.id.values

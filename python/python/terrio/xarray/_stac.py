@@ -64,8 +64,21 @@ class _Item:
 
     id: str
     time: np.datetime64
-    bbox: tuple[float, float, float, float] | None
     entries: dict[str, _Entry]
+
+
+def _holds(dtype: np.dtype[Any], value: float) -> bool:
+    """Whether a data type holds a value exactly (NaN in floats only)."""
+    if dtype.kind not in "iu":
+        return dtype.kind == "f" or not math.isnan(value)
+    return float(value).is_integer() and np.iinfo(dtype).min <= value <= np.iinfo(dtype).max
+
+
+def _nodata(entry: _Entry, dtype: np.dtype[Any], file_nodata: float | None) -> float | None:
+    """An item's nodata: its `raster:bands` one if the data type holds it, else `file_nodata`."""
+    if entry.nodata is not None and _holds(dtype, entry.nodata):
+        return entry.nodata
+    return file_nodata
 
 
 class _AssetReader:
@@ -116,6 +129,8 @@ class _AssetReader:
         if nodata is not None:
             if np.isnan(nodata):
                 invalid = np.isnan(data) if data.dtype.kind == "f" else None
+            elif not _holds(data.dtype, nodata):
+                invalid = None  # a value the file's type cannot hold masks nothing
             else:
                 invalid = data == np.array(nodata).astype(data.dtype)
             if invalid is not None:
@@ -149,7 +164,7 @@ class _AssetReader:
                     out = np.full((t1 - t0, r1 - r0, c1 - c0), self.fill, dtype=self.dtype)
                 out[k] = self.fill
                 continue
-            with _serial_ranges(), pool.acquire() as raster:
+            with _read_options(), pool.acquire() as raster:
                 data = raster.read(
                     [1], window=(left - col, top - row, right - left, bottom - top), overview=None
                 )
@@ -171,7 +186,7 @@ class _AssetReader:
         return out
 
 
-def _serial_ranges() -> contextlib.AbstractContextManager[Any]:
+def _read_options() -> contextlib.AbstractContextManager[Any]:
     """The options a cube's files are opened and read with.
 
     A window read is one dask task, and tasks already run in parallel: splitting each run of
@@ -182,7 +197,7 @@ def _serial_ranges() -> contextlib.AbstractContextManager[Any]:
     the same requests. A choice made in the environment (`TERRIO_HTTP_MULTIRANGE`,
     `GDAL_HTTP_MULTIRANGE`, `TERRIO_HTTP_CACHE_SIZE`, `CPL_VSIL_CURL_CACHE_SIZE`) is kept.
     """
-    options = {}
+    options: dict[str, Any] = {}
     if not (os.environ.get("TERRIO_HTTP_MULTIRANGE") or os.environ.get("GDAL_HTTP_MULTIRANGE")):
         options["TERRIO_HTTP_MULTIRANGE"] = "SERIAL"
     if not (os.environ.get("TERRIO_HTTP_CACHE_SIZE") or os.environ.get("CPL_VSIL_CURL_CACHE_SIZE")):
@@ -206,11 +221,11 @@ def _item_dicts(items: Any) -> list[Mapping[str, Any]]:
         list: The item dicts.
 
     Raises:
-        TypeError: If `items` is a string (search URLs are not supported yet) or holds other
+        TypeError: If `items` is a string (a search URL is not supported) or holds other
             objects.
     """
     if isinstance(items, str):
-        raise TypeError("open_stac takes items, not a URL or path: search URLs come later")
+        raise TypeError("open_stac takes items, not a URL or path (a search URL is not supported)")
     if isinstance(items, Mapping):
         if items.get("type") == "FeatureCollection":
             return _item_dicts(items["features"])
@@ -324,6 +339,8 @@ def _asset_names(
                 "no GeoTIFF asset with the `data` role is in every item: pass `assets`"
             )
         return names
+    if not assets:
+        raise ValueError("assets is empty")
     for item in items:
         for name in assets:
             if name not in (item.get("assets") or {}):
@@ -361,9 +378,9 @@ def _region(geometry: Any, crs: Any) -> Any:
 def _footprint_hits(bbox: Sequence[float] | None, area: tuple[float, float, float, float]) -> bool:
     """Whether an item's footprint (`bbox`, EPSG:4326) can touch an area (EPSG:4326).
 
-    Footprints without a bbox, or across the antimeridian, are kept.
+    Footprints without a usable bbox, or across the antimeridian, are kept.
     """
-    if bbox is None or len(bbox) < 4:
+    if bbox is None or len(bbox) not in (4, 6):
         return True
     west, south, east, north = (bbox[0], bbox[1], bbox[-3], bbox[-2]) if len(bbox) == 6 else bbox
     if west > east or area[0] > area[2]:
@@ -378,15 +395,18 @@ def _open_all(entries: list[_Entry]) -> None:
     with ThreadPoolExecutor(min(_OPEN_THREADS, len(entries))) as pool:
         # The options are those of the reads: a raster keeps the ones it was opened with.
         def open_one(entry: _Entry) -> _Source:
-            with _serial_ranges():
+            with _read_options():
                 return _open_source(entry.href, None)
 
         sources = list(pool.map(open_one, entries))
     for entry, src in zip(entries, sources, strict=True):
         if src.crs is None:
             raise ValueError(f"item {entry.item!r}, asset {entry.asset!r} has no CRS")
-        # Lazily read files keep no raster (nor its cached bytes) between chunks.
+        # Lazily read files keep no raster (nor its cached bytes) between chunks, nor until the
+        # first: the file is opened again when read.
         src.pool.retain = False
+        if src.pool._shared is None:
+            src.pool.close()
         entry.source = src
         entry.crs, entry.transform, entry.shape = src.crs, src.transform, (src.height, src.width)
 
@@ -430,11 +450,11 @@ def _lattice(ref: _Entry, entry: _Entry) -> tuple[int, int]:
     assert ref.crs is not None and ref.transform is not None and entry.crs is not None
     assert entry.transform is not None
     where = f"item {entry.item!r}, asset {entry.asset!r}"
-    later = "reprojecting items onto one grid comes later"
+    limit = "items must share one CRS and pixel lattice (reprojection is not supported)"
     if entry.crs != ref.crs:
         raise ValueError(
             f"{where} is in {entry.crs.to_string()}, but item {ref.item!r} is in "
-            f"{ref.crs.to_string()}: {later}"
+            f"{ref.crs.to_string()}: {limit}"
         )
     r, t = ref.transform, entry.transform
     same_size = all(
@@ -445,14 +465,14 @@ def _lattice(ref: _Entry, entry: _Entry) -> tuple[int, int]:
         raise ValueError(
             f"{where} has pixels of {t.a} x {t.e} (rotation {t.b}, {t.d}), but {ref.asset!r} "
             f"of item {ref.item!r} has {r.a} x {r.e}: items on other pixel grids "
-            "(another resolution, a rotation or another orientation) need resampling, which "
-            "comes later"
+            "(another resolution, a rotation or another orientation) need resampling, which is "
+            "not supported: open assets of one resolution together"
         )
     col, row = (t.c - r.c) / r.a, (t.f - r.f) / r.e
     if abs(col - round(col)) > _ORIGIN_TOLERANCE or abs(row - round(row)) > _ORIGIN_TOLERANCE:
         raise ValueError(
             f"{where} is off the pixel lattice of item {ref.item!r} by "
-            f"{col - round(col):.3f} x {row - round(row):.3f} pixels: {later}"
+            f"{col - round(col):.3f} x {row - round(row):.3f} pixels: {limit}"
         )
     return round(row), round(col)
 
@@ -521,16 +541,18 @@ def _check_resolution(resolution: Any, ref: Affine) -> None:
     """Accepts a resolution equal to the items' pixel size.
 
     Raises:
-        ValueError: For another resolution (overviews and resampling come later).
+        ValueError: For another resolution (overviews and resampling are not supported).
     """
     values = (resolution, resolution) if np.isscalar(resolution) else tuple(resolution)
+    if len(values) != 2 or not all(v > 0 for v in values):
+        raise ValueError(f"resolution {resolution} is not a positive pixel size, or two")
     if not all(
         math.isclose(abs(v), abs(s), rel_tol=_SIZE_TOLERANCE)
         for v, s in zip(values, (ref.a, ref.e), strict=True)
     ):
         raise ValueError(
             f"resolution {resolution} is not the pixel size of the items ({abs(ref.a)} x "
-            f"{abs(ref.e)}): reading overviews for a coarser resolution comes later"
+            f"{abs(ref.e)}): reading overviews or resampling is not supported"
         )
 
 
@@ -551,10 +573,16 @@ def open_stac(
     whole number of pixels apart), as the tiles of a Sentinel-2 UTM zone do. Each item is one
     time step. Pixels are read when computed: one dask task per variable and chunk reads the
     windows of the items covering the chunk, with the tiles it needs only, from local files or
-    remote COGs. The data type of each asset and its nodata value (`_FillValue`) are those of the
-    first item's file (an item with another data type raises an error when read; another nodata
-    value is not detected); pixels no item covers are filled with it (0 without nodata). Only the
-    first item's file is checked against its `proj:*` metadata: the others are trusted.
+    remote COGs. The first item below is the earliest of the items kept. The data type of each
+    asset is that of the first item's file (an item with another data type raises an error when
+    read), and its nodata value (`_FillValue`) that of the first item (its `raster:bands` nodata,
+    else its file's; another value in a later item is not detected); pixels no item covers are
+    filled with it (0 without nodata). Only the first item's file is checked against its `proj:*`
+    metadata: the others are trusted. The items' hrefs are opened as given (local paths and any
+    URL), so items should come from a trusted catalog. Each item is one time
+    step: tiles of one acquisition are separate steps. Remote files are opened and read in other
+    threads (dask's, and a pool for items without `proj:*`), so their credentials and options
+    come from the process environment, not from a `terrio.rio.Env` of the calling thread.
 
     Args:
         items: pystac Items or an ItemCollection (pystac is not needed otherwise), a STAC
@@ -567,14 +595,16 @@ def open_stac(
             lattice (without it: the union of the items). Pixels outside the geometry itself are
             not masked: use `clip` for that.
         crs: The CRS of a geometry that has none (default: EPSG:4326).
-        resolution: The pixel size, which must be the items' (reading overviews for a coarser
-            one comes later).
-        chunks: `True` or `"auto"` for whole multiples of the source tiles, one time step per
-            chunk; or an int, a tuple or a dict of `time`, `y` and `x` as dask takes them.
-        masked: Mask nodata pixels, and pixels no item covers, with NaN, as `open_rasterio`
-            does: integers of up to 16 bits become float32, larger ones float64. An item's nodata
-            is its asset's `raster:bands` one, else the first item's file's; the nodata value
-            goes to the encoding.
+        resolution: The pixel size, which must be the items' (overviews and resampling are not
+            supported).
+        chunks: `True` or `"auto"` for whole multiples of the source tiles, aligned with the
+            first item's tiles, one time step per chunk; or an int, a tuple or a dict of `time`,
+            `y` and `x` as dask takes them.
+        masked: Mask nodata pixels, and pixels no item covers, with NaN: integers of up to 16
+            bits become float32, larger ones float64, as with `open_rasterio`. Only nodata values
+            are masked (not alpha bands or internal masks). An item's nodata is its asset's
+            `raster:bands` one, else the first item's file's; the nodata value goes to the
+            encoding.
         mask_and_scale: Mask, and apply each item's scale and offset: its asset's
             `raster:bands` ones, else those of the first item's file (items of one collection
             can differ, as Sentinel-2's offsets do since 2022).
@@ -595,7 +625,6 @@ def open_stac(
     dicts = _item_dicts(items)
     if not dicts:
         raise ValueError("no items")
-    names = _asset_names(dicts, assets)
     area = None
     if geometry is not None:
         area = _region(geometry, crs)
@@ -603,11 +632,12 @@ def open_stac(
         dicts = [d for d in dicts if _footprint_hits(d.get("bbox"), lonlat)]
         if not dicts:
             raise NoDataInBounds("no item's footprint touches the geometry")
+    # Of the items kept: a dropped item needs no asset.
+    names = _asset_names(dicts, assets)
     records = [
         _Item(
             id=str(d.get("id")),
             time=_datetime(d),
-            bbox=d.get("bbox"),
             entries={n: _entry(d, n, d["assets"][n]) for n in names},
         )
         for d in dicts
@@ -689,7 +719,9 @@ def open_stac(
             row, col = lattice[i, name]
             assert entry.shape is not None
             parts.append((pool, row - row0, col - col0, entry.shape[0], entry.shape[1]))
-        fill = src.nodata if src.nodata is not None else 0
+
+        nodata0 = _nodata(first[name], dtype, src.nodata)
+        fill = nodata0 if nodata0 is not None else 0
         norm = _normalized_chunks(chunks, shape, dtype, src.block_shapes[0], (row0, col0))
         encoding: dict[str, Any] = {}
         native, decode, out_dtype = dtype, None, dtype
@@ -698,13 +730,13 @@ def open_stac(
             decode = []
             for i in keep:
                 e = records[i].entries[name]
-                nodata = e.nodata if e.nodata is not None else src.nodata
+                nodata = _nodata(e, dtype, src.nodata)
                 scale = e.scale if e.scale is not None else float(src.scales[0])
                 offset = e.offset if e.offset is not None else float(src.offsets[0])
                 decode.append((nodata, scale, offset) if mask_and_scale else (nodata, 1.0, 0.0))
             encoding["dtype"] = dtype
-            if src.nodata is not None:
-                encoding["_FillValue"] = dtype.type(src.nodata)
+            if nodata0 is not None:
+                encoding["_FillValue"] = dtype.type(nodata0)
             if mask_and_scale and len({d[1:] for d in decode}) == 1:
                 scale, offset = decode[0][1:]
                 if scale != 1:
@@ -722,8 +754,8 @@ def open_stac(
             name=f"open_stac-{name}-{token}",
         )
         attrs: dict[str, Any] = {}
-        if src.nodata is not None and not masked:
-            attrs["_FillValue"] = dtype.type(src.nodata)
+        if nodata0 is not None and not masked:
+            attrs["_FillValue"] = dtype.type(nodata0)
         title = (dicts[keep[0]]["assets"][name]).get("title")
         if title:
             attrs["long_name"] = title
