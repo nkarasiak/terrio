@@ -68,6 +68,11 @@ fn a_branch_a_tag_or_a_commit_is_read() {
                 assert!(error.contains("Icechunk: ") && !error.contains("SECRET"), "version {version}, {revision}: {error}");
             }
         }
+        // The names of the arrays keep the revision, and not the signature.
+        let signed = LazyRaster::open(&format!("ICECHUNK:{url}/a.icechunk?sig=SECRET?tag=v1")).unwrap();
+        let arrays: Vec<_> = signed.subdatasets().into_iter().map(|s| s.name).collect();
+        assert!(arrays.contains(&format!("ZARR:\"/vsiicechunk/{{{url}/a.icechunk?tag=v1}}\":/dem")), "{arrays:?}");
+        assert!(!arrays.concat().contains("SECRET"));
         // Without the prefix, a server would ignore the revision.
         for name in [format!("{url}/a.icechunk?tag=v1"), format!("ZARR:\"{url}/a.icechunk?branch=old\":/dem")] {
             let error = pixels(&name).unwrap_err().to_string();

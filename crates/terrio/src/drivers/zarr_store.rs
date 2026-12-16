@@ -497,8 +497,12 @@ impl Node {
         // GDAL's names of the arrays keep the prefix: `/vsiicechunk/{ICECHUNK:repository?tag=name}`.
         let name = if super::has_prefix(name, "ICECHUNK:") { &name[9..] } else { name };
         let (path, revision) = split_revision(name)?;
+        // Named without the query of a URL, which may hold its signature.
         #[cfg(remote)]
-        let served = |base| Store::new(Backend::Remote { base, fetcher: Box::new(crate::http::ObjectFetcher::new()) }, path.to_string());
+        let served = |base| {
+            let name = path.split_once('?').map_or(path, |(p, _)| p).to_string();
+            Store::new(Backend::Remote { base, fetcher: Box::new(crate::http::ObjectFetcher::new()) }, name)
+        };
         let files = match Location::parse(path) {
             Location::Local(p) => Store::directory(&absolute(&p)),
             #[cfg(remote)]
