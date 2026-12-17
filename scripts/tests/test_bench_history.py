@@ -117,7 +117,10 @@ def test_history_follows_first_parent_order(tmp_path):
     bh.write_history(tmp_path, tags=[{"name": "v0.14.2", "sha": "a" * 40, "position": 5, "date": None}], repo="o/r")
     h = json.loads((tmp_path / "history.json").read_text(encoding="utf-8"))
     assert [r["position"] for r in h["runs"]] == [10, 30, 40]
-    assert [b["name"] for b in h["benchmarks"]] == sorted(names())
+    assert sorted(b["name"] for b in h["benchmarks"]) == sorted(names())
+    # Grouped by area in the order of cases.txt's sections: reprojection first.
+    areas_in_order = list(dict.fromkeys(b["area"] for b in h["benchmarks"]))
+    assert areas_in_order[0] == "Reprojection" and len(areas_in_order) == len({b["area"] for b in h["benchmarks"]})
     assert len(h["runs"][0]["values"]) == len(h["benchmarks"])
     assert h["environments"] == {bh.env_key(ENV_A): {k: ENV_A[k] for k in bh.ENV_FIELDS}}
     assert h["tags"][0]["name"] == "v0.14.2" and h["repo"] == "o/r"

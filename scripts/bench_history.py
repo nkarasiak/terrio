@@ -224,13 +224,11 @@ def record(results_text, info, env, data, ran=None, url=None):
 
 
 def labels():
-    """{benchmark name: (area, what it runs)} from bench_comment's tables and cases.txt."""
-    cases = bench_comment.commands()
-    out = {}
-    for name in bench_comment.WHAT:
-        out[name] = (bench_comment.LIBRARY_AREA.get(name.split()[0], "Other"), bench_comment.WHAT[name])
-    for case, (area, command) in cases.items():
-        out[f"cli {case}"] = (area, command)
+    """{benchmark name: (area, what it runs)} from cases.txt and bench_comment's tables, in the
+    order of cases.txt's sections."""
+    out = {f"cli {case}": (area, command) for case, (area, command) in bench_comment.commands().items()}
+    for name, what in bench_comment.WHAT.items():
+        out[name] = (bench_comment.LIBRARY_AREA.get(name.split()[0], "Other"), what)
     return out
 
 
@@ -244,8 +242,12 @@ def history(data, tags=(), repo=None):
     """The dashboard's history.json: the records in history order, columnar ({names}, one row of
     values per run), the environments and the release tags."""
     runs = load_runs(data)
-    names = sorted({n for r in runs for n in r["values"]})
     known = labels()
+    # By area, in the order of cases.txt's sections, then by name.
+    rank = {}
+    for area, _ in known.values():
+        rank.setdefault(area, len(rank))
+    names = sorted({n for r in runs for n in r["values"]}, key=lambda n: (rank.get(area_of(n, known)[0], len(rank)), n))
     envs = {}
     for r in runs:
         envs.setdefault(r["env"], {k: r["environment"].get(k) for k in ENV_FIELDS})
@@ -381,10 +383,13 @@ def report(runs, new, repo=None, **thresholds):
             pair = (old["sha"], new["sha"])
             issue = issue_body(repo, old, new, worse, better)
     base = since_release(runs, new)
-    if base is not None:
-        moved = [r for r in compare(base, new, **thresholds) if r[5]]
+    if base is not None and old is not None and base["sha"] == old["sha"]:
+        out += ["", f"Since {new['release']}: as above, `{short(base['sha'])}` being the first run after it."]
+    elif base is not None:
+        # Worse first, the largest first; then better, the largest first.
+        moved = sorted((r for r in compare(base, new, **thresholds) if r[5]), key=lambda r: (-r[5], -abs(r[4])))
         out += ["", f"<details><summary>Since {new['release']} (first run after it: `{short(base['sha'])}`): {len(moved)} measures moved</summary>", ""]
-        out += [*table(sorted(moved, key=lambda r: -r[4]))] if moved else ["All benchmarks match."]
+        out += [*table(moved)] if moved else ["All benchmarks match."]
         out += ["</details>"]
     return "\n".join(out) + "\n", issue, pair
 
