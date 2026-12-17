@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark history</title>
+<meta name="description" content="CPU instructions, estimated cycles and peak heap of terrio's benchmarks on main, commit by commit.">
+<!--
+  The history of main's benchmarks (scripts/bench_history.py, bench.yml's `history` job), read from
+  history.json on the bench-data branch. No external dependency: vanilla JavaScript and SVG.
+  ?repo=<owner>/<name> reads another repository's bench-data branch (a fork);
+  ?data=<url> reads a history.json elsewhere (a local file served over HTTP, for instance).
+-->
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --series: #257de0;
+  --warning: #dc3c3d;
+  --good: #006c10;
+  --ref: #666666;
+  --wash: rgba(37, 125, 224, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --series: #338ced;
+    --warning: #eb6263;
+    --good: #53c556;
+    --ref: #9c9c9c;
+    --wash: rgba(51, 140, 237, 0.14);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --ink: #efefef;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --series: #338ced;
+  --warning: #eb6263;
+  --good: #53c556;
+  --ref: #9c9c9c;
+  --wash: rgba(51, 140, 237, 0.14);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 28px 0 10px; }
+p { margin: 0 0 8px; }
+a { color: inherit; }
+.sub { color: var(--ink-2); max-width: 72ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 18px 0 8px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg button {
+  font: inherit; color: var(--ink-2); background: none; border: 0; padding: 6px 12px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { color: var(--ink); background: var(--wash); font-weight: 600; }
+select, input[type="search"] {
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 8px; min-width: 0;
+}
+label { color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.key { display: flex; flex-wrap: wrap; gap: 16px; color: var(--ink-2); font-size: 12px; margin: 4px 0 0; }
+.key svg { vertical-align: middle; }
+.tiles { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0 0; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 150px; }
+.tile .v { font-size: 22px; font-weight: 600; }
+.tile .l { color: var(--ink-2); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px 6px; min-width: 0; }
+.card h3 { font-size: 13px; margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.card .what { color: var(--ink-2); font-size: 12px; margin: 2px 0 4px; overflow-wrap: anywhere; min-height: 1.45em; }
+.card .now { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.card .now b { color: var(--ink); font-size: 14px; }
+.card svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: none; }
+.worse { color: var(--warning); font-weight: 600; }
+.better { color: var(--good); font-weight: 600; }
+#tip {
+  position: fixed; pointer-events: none; z-index: 10; display: none; max-width: 320px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16); padding: 8px 10px; font-size: 12px; font-variant-numeric: tabular-nums;
+}
+#tip .m { color: var(--ink-2); }
+#status { color: var(--ink-2); margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 600; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+details summary { cursor: pointer; color: var(--ink-2); margin: 20px 0 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Benchmark history</h1>
+  <p class="sub">CPU instructions, estimated cycles and peak heap of terrio's benchmarks on <code>main</code>, under
+    Valgrind, one point per benchmarked commit. Each chart shows the change from its first point in view, in percent;
+    hover a point for its values, click it to open the commit. Lines break where the environment (toolchain, Valgrind,
+    CPU features) changes: counts of two environments are not compared.</p>
+  <p class="sub" id="source"></p>
+
+  <div class="controls" role="group" aria-label="Filters">
+    <div class="seg" id="measure" role="group" aria-label="Measure">
+      <button type="button" data-m="0" aria-pressed="true">CPU</button>
+      <button type="button" data-m="1" aria-pressed="false">Speed (cycles)</button>
+      <button type="button" data-m="2" aria-pressed="false">Memory</button>
+    </div>
+    <label>Since <select id="since">
+      <option value="all">all runs</option>
+      <option value="release" selected>last release</option>
+      <option value="90">last 90 days</option>
+      <option value="30">last 30 days</option>
+    </select></label>
+    <label>Area <select id="area"><option value="">all</option></select></label>
+    <label>Find <input type="search" id="find" placeholder="benchmark name" size="16"></label>
+  </div>
+  <div class="key" aria-hidden="true">
+    <span><svg width="22" height="10"><line x1="0" y1="5" x2="22" y2="5" stroke="var(--series)" stroke-width="2"/><circle cx="11" cy="5" r="3" fill="var(--series)"/></svg> run</span>
+    <span><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="3 2"/></svg> release tag</span>
+    <span><svg width="10" height="14"><line x1="5" y1="0" x2="5" y2="14" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="1 2"/></svg> environment change</span>
+    <span><svg width="12" height="12"><path d="M6 1 L11 10 L1 10 Z" fill="var(--warning)"/></svg> step worse than the threshold</span>
+    <span><svg width="12" height="12"><path d="M6 11 L11 2 L1 2 Z" fill="var(--good)"/></svg> step better</span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div id="status">Loading…</div>
+  <div id="charts"></div>
+  <details id="tabledetails">
+    <summary>Table: every benchmark's latest value and changes</summary>
+    <div class="tablewrap"><table id="table"></table></div>
+  </details>
+</main>
+<div id="tip" role="status"></div>
+<script>
+"use strict";
+(function () {
+  const params = new URLSearchParams(location.search);
+  const repo = params.get("repo") || "opengeos/terrio";
+  const dataUrl = params.get("data") || `https://raw.githubusercontent.com/${repo}/bench-data/history.json`;
+  const THRESHOLD = 2, MEMORY_THRESHOLD = 2, MEMORY_FLOOR = 64 * 1024; // scripts/bench_history.py
+  const MEASURES = ["CPU (instructions)", "speed (est. cycles)", "memory (peak heap)"];
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 270, H = 96, PAD = { l: 38, r: 8, t: 8, b: 14 };
+  const state = { m: 0, since: "release", area: "", find: "" };
+  let H_DATA = null;
+
+  const $ = (id) => document.getElementById(id);
+  const el = (name, attrs, parent) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const text = (s) => document.createTextNode(s);
+  function count(n, unit) {
+    unit = unit || "";
+    for (const [div, p] of [[1e9, " G"], [1e6, " M"], [1e3, " k"]]) {
+      if (Number((n / div).toPrecision(3)) >= 1) return `${Number((n / div).toPrecision(3))}${p}${unit}`;
+    }
+    return `${n}${unit ? " " + unit : ""}`;
+  }
+  const unitOf = (m) => (m === 2 ? "B" : "");
+  function pct(p) {
+    if (!isFinite(p)) return "new";
+    const t = Math.abs(p) < 0.005 ? "0%" : Math.abs(p) < 1 ? `${p > 0 ? "+" : ""}${p.toFixed(2)}%` : `${p > 0 ? "+" : ""}${p.toFixed(1)}%`;
+    return t.replace("-", "−");
+  }
+  function flagged(m, a, b) {
+    if (a == null || b == null || a === 0) return 0;
+    const p = (b - a) / a * 100;
+    const hit = m === 2 ? Math.abs(p) >= MEMORY_THRESHOLD && Math.abs(b - a) >= MEMORY_FLOOR : Math.abs(p) >= THRESHOLD;
+    return hit ? (b > a ? 1 : -1) : 0;
+  }
+  const short = (sha) => sha.slice(0, 7);
+  const day = (iso) => (iso || "").slice(0, 10);
+  const commitUrl = (sha) => `https://github.com/${H_DATA.repo || repo}/commit/${sha}`;
+
+  function visibleRuns() {
+    const runs = H_DATA.runs;
+    if (state.since === "all" || !runs.length) return runs;
+    if (state.since === "release") {
+      const last = runs[runs.length - 1];
+      const tag = (H_DATA.tags || []).filter((t) => t.position <= last.position).pop();
+      if (!tag) return runs;
+      // From the last run before the tag, so the chart starts at the release.
+      const before = runs.filter((r) => r.position < tag.position).pop();
+      return runs.filter((r) => r.position >= (before ? before.position : tag.position));
+    }
+    const cut = Date.now() - Number(state.since) * 86400e3;
+    return runs.filter((r) => Date.parse(r.date) >= cut);
+  }
+
+  // The runs of benchmark `i` with a value of the measure: [{run, v}].
+  function series(runs, i) {
+    return runs.map((r) => ({ run: r, v: r.values[i] ? r.values[i][state.m] : null })).filter((p) => p.v != null);
+  }
+
+  // Steps against the previous run of the same environment.
+  function steps(pts) {
+    const lastByEnv = {};
+    return pts.map((p) => {
+      const prev = lastByEnv[p.run.env];
+      lastByEnv[p.run.env] = p;
+      return { ...p, prev, flag: prev ? flagged(state.m, prev.v, p.v) : 0 };
+    });
+  }
+
+  function niceTicks(lo, hi) {
+    const span = hi - lo || 1;
+    const raw = span / 3;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= raw);
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Number(v.toFixed(6)));
+    return out;
+  }
+
+  function chart(card, b, i, runs, xs) {
+    const pts = steps(series(runs, i));
+    if (!pts.length) {
+      card.appendChild(Object.assign(document.createElement("div"), { className: "now", textContent: "Not measured in this range." }));
+      return;
+    }
+    const base = pts[0].v;
+    const rel = (v) => (base ? (v - base) / base * 100 : 0);
+    let lo = Math.min(0, ...pts.map((p) => rel(p.v))), hi = Math.max(0, ...pts.map((p) => rel(p.v)));
+    const pad = Math.max((hi - lo) * 0.15, 0.5);
+    lo -= pad; hi += pad;
+    const x = (pos) => PAD.l + (xs.max === xs.min ? (W - PAD.l - PAD.r) / 2 : (pos - xs.min) / (xs.max - xs.min) * (W - PAD.l - PAD.r));
+    const y = (r) => PAD.t + (hi - r) / (hi - lo) * (H - PAD.t - PAD.b);
+
+    const last = pts[pts.length - 1];
+    const now = document.createElement("div");
+    now.className = "now";
+    const total = rel(last.v);
+    const totalFlag = pts[0].run.env === last.run.env ? flagged(state.m, base, last.v) : 0;
+    now.innerHTML = "";
+    const bold = document.createElement("b");
+    bold.textContent = count(last.v, unitOf(state.m));
+    now.append(bold, text(" · "));
+    const ch = document.createElement("span");
+    ch.className = totalFlag > 0 ? "worse" : totalFlag < 0 ? "better" : "";
+    ch.textContent = (totalFlag > 0 ? "▲ " : totalFlag < 0 ? "▼ " : "") + pct(total);
+    now.append(ch, text(` since ${short(pts[0].run.sha)}`));
+    card.appendChild(now);
+
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${b.name}: ${MEASURES[state.m]}, ${pct(total)} over ${pts.length} runs` }, card);
+    for (const t of niceTicks(lo, hi)) {
+      el("line", { x1: PAD.l, x2: W - PAD.r, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
+      const lab = el("text", { x: PAD.l - 4, y: y(t) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--ink-2)" }, svg);
+      lab.textContent = `${t > 0 ? "+" : ""}${t}%`.replace("-", "−");
+    }
+    for (const t of H_DATA.tags || []) {
+      if (t.position < xs.min || t.position > xs.max) continue;
+      el("line", { x1: x(t.position), x2: x(t.position), y1: PAD.t, y2: H - PAD.b, stroke: "var(--ref)", "stroke-width": 1.5, "stroke-dasharray": "3 2" }, svg);
+      const lab = el("text", { x: x(t.position) + 2, y: H - 3, "font-size": 9, fill: "var(--ink-2)" }, svg);
+      lab.textContent = t.name;
+    }
+    // Environment changes, and one line per stretch of an environment.
+    let seg = [];
+    const segs = [];
+    pts.forEach((p, k) => {
+      if (k && p.run.env !== pts[k - 1].run.env) {
+        const xm = (x(pts[k - 1].run.position) + x(p.run.position)) / 2;
+        el("line", { x1: xm, x2: xm, y1: PAD.t, y2: H - PAD.b, stroke: "var(--ref)", "stroke-width": 1.5, "stroke-dasharray": "1 2" }, svg);
+        segs.push(seg); seg = [];
+      }
+      seg.push(p);
+    });
+    segs.push(seg);
+    for (const s of segs) {
+      if (s.length > 1) {
+        el("polyline", { points: s.map((p) => `${x(p.run.position)},${y(rel(p.v))}`).join(" "), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+      }
+    }
+    for (const p of pts) {
+      const cx = x(p.run.position), cy = y(rel(p.v));
+      if (p.flag > 0) el("path", { d: `M${cx} ${cy - 6} L${cx + 5} ${cy + 3} L${cx - 5} ${cy + 3} Z`, fill: "var(--warning)", stroke: "var(--surface)", "stroke-width": 1.5 }, svg);
+      else if (p.flag < 0) el("path", { d: `M${cx} ${cy + 6} L${cx + 5} ${cy - 3} L${cx - 5} ${cy - 3} Z`, fill: "var(--good)", stroke: "var(--surface)", "stroke-width": 1.5 }, svg);
+      else el("circle", { cx, cy, r: pts.length > 60 ? 2 : 3, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 1 }, svg);
+    }
+    // The hover layer: a crosshair snapping to the nearest run.
+    const cross = el("line", { y1: PAD.t, y2: H - PAD.b, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" }, svg);
+    const ring = el("circle", { r: 5, fill: "none", stroke: "var(--ink)", "stroke-width": 1.5, visibility: "hidden" }, svg);
+    const hit = el("rect", { x: PAD.l - 6, y: 0, width: W - PAD.l - PAD.r + 12, height: H, fill: "transparent", tabindex: 0, style: "cursor:pointer;outline:none" }, svg);
+    let current = null;
+    function nearest(evt) {
+      const box = svg.getBoundingClientRect();
+      const px = (evt.clientX - box.left) / box.width * W;
+      let best = pts[0];
+      for (const p of pts) if (Math.abs(x(p.run.position) - px) < Math.abs(x(best.run.position) - px)) best = p;
+      return best;
+    }
+    function show(p, evt) {
+      current = p;
+      const cx = x(p.run.position), cy = y(rel(p.v));
+      cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+      ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("visibility", "visible");
+      const tip = $("tip");
+      tip.replaceChildren();
+      const line = (t, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.textContent = t; tip.appendChild(d); };
+      line(`${short(p.run.sha)} · ${day(p.run.date)}${p.run.describe ? " · " + p.run.describe : ""}`);
+      if (p.run.subject) line(p.run.subject, "m");
+      line(`${MEASURES[state.m]}: ${count(p.v, unitOf(state.m))} (${p.v.toLocaleString("en")})`);
+      line(`${pct(rel(p.v))} since ${short(pts[0].run.sha)}${pts[0].run.env !== p.run.env ? " (other environment)" : ""}`, "m");
+      if (p.prev) {
+        const f = p.flag;
+        line(`${f > 0 ? "▲ worse: " : f < 0 ? "▼ better: " : ""}${pct((p.v - p.prev.v) / p.prev.v * 100)} vs ${short(p.prev.run.sha)}`, f > 0 ? "worse" : f < 0 ? "better" : "m");
+      } else line("First run in this environment", "m");
+      line(`${p.run.cpu || "CPU unknown"} · env ${p.run.env}`, "m");
+      const box = svg.getBoundingClientRect();
+      const left = evt && evt.clientX != null ? evt.clientX : box.left + cx / W * box.width;
+      const top = evt && evt.clientY != null ? evt.clientY : box.top + cy / H * box.height;
+      tip.style.display = "block";
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      tip.style.left = `${Math.max(8, Math.min(left + 12, innerWidth - tw - 8))}px`;
+      tip.style.top = `${Math.max(8, top - th - 12 < 8 ? top + 16 : top - th - 12)}px`;
+    }
+    function hide() {
+      current = null;
+      cross.setAttribute("visibility", "hidden"); ring.setAttribute("visibility", "hidden");
+      $("tip").style.display = "none";
+    }
+    hit.addEventListener("pointermove", (e) => show(nearest(e), e));
+    hit.addEventListener("pointerleave", hide);
+    hit.addEventListener("blur", hide);
+    hit.addEventListener("click", (e) => { const p = nearest(e); window.open(commitUrl(p.run.sha), "_blank", "noopener"); });
+    hit.addEventListener("focus", () => show(pts[pts.length - 1]));
+    hit.addEventListener("keydown", (e) => {
+      const k = current ? pts.indexOf(current) : pts.length - 1;
+      if (e.key === "ArrowLeft") { show(pts[Math.max(0, k - 1)]); e.preventDefault(); }
+      else if (e.key === "ArrowRight") { show(pts[Math.min(pts.length - 1, k + 1)]); e.preventDefault(); }
+      else if (e.key === "Enter" && current) window.open(commitUrl(current.run.sha), "_blank", "noopener");
+    });
+  }
+
+  function render() {
+    const runs = visibleRuns();
+    const charts = $("charts");
+    charts.replaceChildren();
+    $("tip").style.display = "none";
+    if (!runs.length) { $("status").textContent = "No runs in this range."; return; }
+    $("status").textContent = "";
+    const xs = { min: runs[0].position, max: runs[runs.length - 1].position };
+    const byArea = new Map();
+    H_DATA.benchmarks.forEach((b, i) => {
+      if (state.area && b.area !== state.area) return;
+      if (state.find && !b.name.toLowerCase().includes(state.find) && !(b.what || "").toLowerCase().includes(state.find)) return;
+      if (!byArea.has(b.area)) byArea.set(b.area, []);
+      byArea.get(b.area).push([b, i]);
+    });
+    for (const [area, list] of byArea) {
+      const h = document.createElement("h2");
+      h.textContent = `${area} · ${list.length}`;
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      for (const [b, i] of list) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const t = document.createElement("h3"); t.textContent = b.name;
+        const w = document.createElement("div"); w.className = "what"; w.textContent = b.what || "";
+        card.append(t, w);
+        chart(card, b, i, runs, xs);
+        grid.appendChild(card);
+      }
+      charts.append(h, grid);
+    }
+    if (!byArea.size) $("status").textContent = "No benchmark matches.";
+    tiles(runs);
+    tableView(runs);
+  }
+
+  function tiles(runs) {
+    const last = runs[runs.length - 1];
+    const first = runs[0];
+    let worse = 0, better = 0, same = 0;
+    H_DATA.benchmarks.forEach((b, i) => {
+      const pts = series(runs, i).filter((p) => p.run.env === last.env);
+      if (pts.length < 2 || pts[pts.length - 1].run !== last) return;
+      const f = flagged(state.m, pts[0].v, last.values[i][state.m]);
+      if (f > 0) worse++; else if (f < 0) better++; else same++;
+    });
+    const envs = new Set(runs.map((r) => r.env)).size;
+    const box = $("tiles");
+    box.replaceChildren();
+    const tile = (v, l, cls) => {
+      const d = document.createElement("div"); d.className = "tile";
+      const a = document.createElement("div"); a.className = "v" + (cls ? " " + cls : ""); a.textContent = v;
+      const c = document.createElement("div"); c.className = "l"; c.textContent = l;
+      d.append(a, c); box.appendChild(d);
+    };
+    tile(String(runs.length), `runs, ${short(first.sha)} → ${short(last.sha)}`);
+    tile(worse ? `▲ ${worse}` : "0", `worse ${MEASURES[state.m].split(" ")[0]} over the range, same environment`, worse ? "worse" : "");
+    tile(better ? `▼ ${better}` : "0", "better", better ? "better" : "");
+    tile(String(same), "within the threshold");
+    tile(String(envs), envs === 1 ? "environment" : "environments in view");
+  }
+
+  function tableView(runs) {
+    const last = runs[runs.length - 1];
+    const t = $("table");
+    t.replaceChildren();
+    const head = t.createTHead().insertRow();
+    for (const s of ["benchmark", "area", `latest (${short(last.sha)})`, "vs previous run", `since ${short(runs[0].sha)}`]) {
+      const th = document.createElement("th"); th.textContent = s; head.appendChild(th);
+    }
+    const body = t.createTBody();
+    H_DATA.benchmarks.forEach((b, i) => {
+      const pts = steps(series(runs, i));
+      if (!pts.length) return;
+      const p = pts[pts.length - 1];
+      const same = pts.filter((q) => q.run.env === p.run.env);
+      const row = body.insertRow();
+      const cell = (s, cls) => { const c = row.insertCell(); c.textContent = s; if (cls) c.className = cls; };
+      cell(b.name); cell(b.area); cell(count(p.v, unitOf(state.m)));
+      if (p.prev) cell(pct((p.v - p.prev.v) / p.prev.v * 100), p.flag > 0 ? "worse" : p.flag < 0 ? "better" : "");
+      else cell("—");
+      const f = flagged(state.m, same[0].v, p.v);
+      cell(same.length > 1 ? pct((p.v - same[0].v) / same[0].v * 100) : "—", f > 0 ? "worse" : f < 0 ? "better" : "");
+    });
+  }
+
+  function bind() {
+    for (const b of $("measure").querySelectorAll("button")) {
+      b.addEventListener("click", () => {
+        state.m = Number(b.dataset.m);
+        for (const o of $("measure").querySelectorAll("button")) o.setAttribute("aria-pressed", String(o === b));
+        render();
+      });
+    }
+    $("since").addEventListener("change", (e) => { state.since = e.target.value; render(); });
+    $("area").addEventListener("change", (e) => { state.area = e.target.value; render(); });
+    $("find").addEventListener("input", (e) => { state.find = e.target.value.trim().toLowerCase(); render(); });
+  }
+
+  const src = $("source");
+  src.append(text("Data: "));
+  const link = document.createElement("a");
+  link.href = dataUrl; link.textContent = dataUrl;
+  src.appendChild(link);
+  fetch(dataUrl, { cache: "no-cache" })
+    .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    .then((data) => {
+      H_DATA = data;
+      const areas = [...new Set(data.benchmarks.map((b) => b.area))];
+      for (const a of areas) $("area").appendChild(Object.assign(document.createElement("option"), { value: a, textContent: a }));
+      bind();
+      render();
+    })
+    .catch((err) => { $("status").textContent = `Could not load ${dataUrl}: ${err.message}.`; });
+})();
+</script>
+</body>
+</html>

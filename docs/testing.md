@@ -1721,7 +1721,7 @@ change:
 | `cargo publish --dry-run` (`API docs and packaging` in `ci.yml`) | Label `ci:packaging` or `ci:all`, or changes to manifests, `LICENSE*`, `NOTICE` or `README.md` | 03:00 UTC (`ci.yml`) |
 | macOS and Windows (`ci-platforms.yml`) | Label `ci:macos`, `ci:windows` or `ci:all` | 04:00 UTC |
 | `npm package`, `HEC-RAS corpus`, `point clouds and conformance vs GDAL` (`ci-extended.yml`) | Label `ci:npm`, `ci:hecras`, `ci:conformance` (or `ci:conformance-subset` for changed-file suites only) or `ci:all` | 05:00 UTC |
-| Instruction-count benchmarks (`bench.yml`) | Label `ci:bench` or `ci:all` (when Rust sources/manifests change) | 06:00 UTC |
+| Instruction-count benchmarks (`bench.yml`) | Label `ci:bench` or `ci:all` (when Rust sources/manifests change) | 06:00 UTC, recorded in the [benchmark history](#benchmark-history-on-main) (`history` job) |
 | Docs & `terrio.dev/web` (`docs.yml`) | Changes to `docs/`, `lite/`, `web/`, `ROADMAP.md`, `zensical.toml` (also on `push` to `main` for those paths) | 06:30 UTC |
 
 For `ci-extended.yml`, `ci-platforms.yml`, and `bench.yml`, adding a `ci:*` label starts its jobs
@@ -1786,7 +1786,7 @@ EPSG table, starts the thread pool and fills caches), with one worker thread. To
 locally, install `valgrind` and the runner of the `gungraun` dev-dependency's version:
 
 ```sh
-cargo install gungraun-runner --version 0.20.0 --locked
+cargo install gungraun-runner --version 0.20.1 --locked
 cargo bench -p terrio --bench instructions -- --save-baseline=main   # on main
 cargo bench -p terrio --bench instructions -- --baseline=main        # on the branch
 cargo bench -p terrio-cli --bench commands                           # the commands, likewise
@@ -1794,6 +1794,55 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
+
+## Benchmark history on main
+
+The daily `bench` run on main also keeps its results, so main can be compared with an earlier
+main, not only a pull request with its base. Its `history` job, which alone holds `contents: write`
+and `issues: write` and runs only on the schedule or by hand on main, runs
+`scripts/bench_history.py`:
+
+- **Record.** It turns the run's JSON into one record per commit, `runs/<sha>-<environment>.json`
+  on the orphan `bench-data` branch: the commit, its committer date, its position on main's
+  first-parent history, `git describe --tags` and its latest release tag, the run's date and link,
+  the environment, and each benchmark's instructions, estimated cycles and peak heap. It then
+  rebuilds `history.json`, every record in the order of main's first-parent history, with the
+  release tags. A commit already recorded in that environment keeps its first record.
+- **Environment.** The Rust toolchain (`rustc -V`), the gungraun and Valgrind versions, the
+  architecture, and the CPU vendor and the flags run-time dispatch reads (AVX2, BMI2, FMA, ERMS...;
+  AVX-512 is left out, as Valgrind hides it). Any of these changes the counts without the code
+  changing. The CPU model is recorded and shown, but runners of one vendor and feature set count
+  alike, since Callgrind simulates fixed caches.
+- **Check.** It compares the run with the latest earlier run of main **in the same
+  environment**, at 2% for instructions and estimated cycles and 2% and 64 KiB for peak heap
+  (`--threshold`, `--memory-threshold`, `--memory-floor`): counts repeat within 0.01%, 0.1% and
+  exactly. A step across an environment change is reported as one, with what moved, and is not a
+  regression. The job summary also lists what moved since the latest release: from the first run
+  of the environment after the tag.
+- **Issue.** A regression opens one issue labelled `perf-regression`, titled with the commit range,
+  with a compare link and the table, marked `<!-- terrio-bench-main: <old> <new> -->` so that it
+  is opened once.
+- **Bisection.** Run the workflow on main (`Run workflow`) with `ref` set to a commit of main's
+  first-parent history in an open issue's range (7 to 40 hex digits): it benchmarks and records
+  that commit and comments on each open issue whose range holds it, with the range narrowed to the
+  side where the regressed measures changed, and the next commit to try. About log2(n) runs find
+  the commit among n. The commit must be in the environment of the range's ends; when the runner's
+  differs, run the ends again with `ref` first.
+
+The [benchmark history dashboard](bench/index.html) charts `history.json`, one small chart per
+benchmark grouped by area (the sections of `cases.txt`), for CPU, speed or memory, with release
+tags and environment changes marked, and each point linking to its commit; it reads
+`raw.githubusercontent.com/<repo>/bench-data/history.json`, another repository's with
+`?repo=<owner>/<name>` or any file with `?data=<url>`. To try it on a fork, enable the scheduled
+workflows in the fork's Actions tab (GitHub disables them on forks), or run `bench` by hand on main.
+
+```sh
+# Record a run and compare it, as the history job does (bench-data checked out at ../bench-data):
+cargo bench -p terrio --bench instructions -- --output-format=json > main.json
+python3 scripts/bench_history.py record main.json --sha "$(git rev-parse HEAD)" --data ../bench-data
+python3 scripts/bench_history.py check --sha "$(git rev-parse HEAD)" --data ../bench-data
+python -m pytest scripts/tests/test_bench_history.py
+```
 
 ## Native thread budget
 
