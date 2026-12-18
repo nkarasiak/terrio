@@ -328,3 +328,81 @@ def test_command_line(tmp_path):
     cmd += ["--env", str(tools), "--cpuinfo", str(cpuinfo)]
     res = subprocess.run(cmd, check=True, capture_output=True, text=True, env={**os.environ, "GITHUB_OUTPUT": str(out)})
     assert "Already recorded" in res.stdout and "recorded=false" in out.read_text()
+
+
+def regression(tmp_path, old, new, repo="o/r"):
+    """The tracker section of old → new, as `check --section` writes it."""
+    o, n = run_of(tmp_path, old), run_of(tmp_path, new)
+    return bh.tracker_section(repo, o, n, [r for r in bh.compare(o, n) if r[5] > 0])
+
+
+def test_tracker_sections_ticks_and_notes(tmp_path):
+    """A new tracker, a second range, a range already listed, a body edited on the web (CRLF, a
+    tick, a note): the job adds only its sections and keeps everything else."""
+    a, b = names()[:2]
+    r1, r2 = put(tmp_path, 10), put(tmp_path, 20, scaled({a: 1.10}))
+    r3 = put(tmp_path, 30, scaled({a: 1.10, b: 1.10}))
+    first = regression(tmp_path, r1, r2)
+    assert first.startswith(f"### `{r1[:7]}…{r2[:7]}` (10 commits, [compare](https://github.com/o/r/compare/{r1}...{r2}))")
+    assert f"- [ ] `{a}`: CPU +10.0%, speed +10.0%" in first and f"`{b}`" not in first
+    body, added = bh.tracker_add("", first)
+    assert added and body.startswith(bh.TRACKER) and body.endswith(first)
+    # The same range again, in the body as GitHub returns it after a web edit: nothing added.
+    edited = body.replace(f"- [ ] `{a}`", f"- [x] `{a}`").replace("\n", "\r\n") + "\r\nNot real: a layout change.\r\n"
+    again, added = bh.tracker_add(edited, first)
+    assert not added and again == edited.replace("\r\n", "\n")
+    # A second range: appended after the user's note, the tick kept.
+    second = regression(tmp_path, r2, r3)
+    body, added = bh.tracker_add(edited, second)
+    assert added and f"- [x] `{a}`" in body and "Not real: a layout change." in body and body.endswith(second)
+    assert body.count(bh.TRACKER) == 1
+
+
+def test_tracker_narrows_only_open_ranges_that_hold_the_commit(tmp_path):
+    a, b = names()[:2]
+    old, mid, new = put(tmp_path, 10), put(tmp_path, 20, scaled({a: 1.10})), put(tmp_path, 30, scaled({a: 1.10}))
+    other_old, other_new = put(tmp_path, 40, scaled({a: 1.10})), put(tmp_path, 50, scaled({a: 1.10, b: 1.10}))
+    open_range = regression(tmp_path, old, new)
+    other = regression(tmp_path, other_old, other_new)  # does not hold `mid`
+    body = bh.tracker_add(bh.tracker_add("", open_range)[0], other)[0] + "\nA note.\n"
+    runs = bh.load_runs(tmp_path)
+    narrowed, comment = bh.tracker_narrow(runs, mid, body, "o/r")
+    assert f"### `{old[:7]}…{mid[:7]}` (10 commits" in narrowed and f"first found in `{old[:7]}…{new[:7]}`" in narrowed
+    assert bh.item_marker((old, new), (old, mid)) in narrowed and "terrio-bench-range" not in comment
+    assert narrowed.split("\n")[1:] != body.split("\n")[1:] and "A note." in narrowed
+    assert other in narrowed  # untouched
+    assert comment.startswith(f"**Range first found in `{old[:7]}…{new[:7]}`.**") and comment.count("**Range") == 1
+    # Once every line of a range is checked, bisection leaves it alone.
+    done = body.replace(f"- [ ] `{a}`: CPU +10.0%", f"- [x] `{a}`: CPU +10.0%", 1)
+    assert bh.tracker_narrow(runs, mid, done, "o/r") == (done, "")
+    # A commit run on another machine cannot place the step: a comment, the range unchanged.
+    elsewhere = put(tmp_path, 25, scaled({a: 1.10}), env=ENV_B)
+    same, comment = bh.tracker_narrow(bh.load_runs(tmp_path), elsewhere, body, "o/r")
+    assert same == body and "environment differs" in comment
+
+
+def test_tracker_command_line(tmp_path):
+    name = names()[0]
+    data = tmp_path / "data"
+    old, new = put(data, 10), put(data, 20, scaled({name: 1.10}))
+    out = tmp_path / "out"
+    out.write_text("")
+    env = {**os.environ, "GITHUB_OUTPUT": str(out)}
+    section, issue = tmp_path / "section.md", tmp_path / "issue.md"
+    subprocess.run([sys.executable, str(SCRIPT), "check", "--sha", new, "--data", str(data), "--issue", str(issue),
+                    "--section", str(section), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
+    assert section.read_text() == regression(data, old, new)
+    empty = tmp_path / "empty.md"
+    empty.write_text("")
+    res = subprocess.run([sys.executable, str(SCRIPT), "tracker-add", "--body", str(empty), "--section", str(section)],
+                         check=True, capture_output=True, text=True, env=env)
+    assert res.stdout.startswith(bh.TRACKER) and "added=true" in out.read_text()
+    body = tmp_path / "body.md"
+    body.write_text(res.stdout.replace("\n", "\r\n"))
+    mid = put(data, 15, scaled({name: 1.10}))
+    new_body = tmp_path / "new.md"
+    out.write_text("")
+    res = subprocess.run([sys.executable, str(SCRIPT), "tracker-narrow", "--sha", mid, "--body", str(body), "--out", str(new_body),
+                          "--data", str(data), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
+    assert "changed=true" in out.read_text() and "The range is now" in res.stdout and "terrio-bench-range" not in res.stdout
+    assert bh.item_marker((old, new), (old, mid)) in new_body.read_text() and "\r" not in new_body.read_text()

@@ -1819,12 +1819,19 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   exactly. A step across an environment change is reported as one, with what moved, and is not a
   regression. The job summary also lists what moved since the latest release: from the first run
   of the environment after the tag.
-- **Issue.** A regression opens one issue labelled `perf-regression`, titled with the commit range,
-  with a compare link and the table, marked `<!-- terrio-bench-main: <old> <new> -->` so that it
-  is opened once.
+- **Issue.** Regressions go to one open issue labelled `perf-regression`, "Performance
+  regressions on main": a section per commit range, with a compare link and a line to check per
+  benchmark that got worse (`- [ ] cli clip: CPU +4.8%, speed +6.4%, memory +29%`). Check a line
+  once it is inspected: fixed, accepted, or not a real regression. Each new range also comes as a
+  comment with the full table, which notifies the issue's watchers. A hidden marker,
+  `<!-- terrio-bench-item: <first old> <first new> <old> <new> -->`, keeps a range from being added
+  twice, in an open or closed tracker or in an issue of before (one per range); the job edits only
+  its own lines, so ticks and notes stay. Once the tracker is closed, the next regression opens a
+  new one.
 - **Bisection.** Run the workflow on main (`Run workflow`) with `ref` set to a commit of main's
-  first-parent history in an open issue's range (7 to 40 hex digits): it benchmarks and records
-  that commit and comments on each open issue whose range holds it, with the range narrowed to the
+  first-parent history in a range of the tracker (7 to 40 hex digits): it benchmarks and records
+  that commit and narrows each range that holds it and still has a line to check, with a comment
+  on the tracker: the range narrowed to the
   side where the regressed measures changed, and the next commit to try. About log2(n) runs find
   the commit among n. When measures moved at different commits (two steps), the range keeps the
   first and the comment names the range of the later one, to bisect separately. The commit must be in the environment of the range's ends; when the runner's

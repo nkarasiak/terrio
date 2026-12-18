@@ -434,10 +434,91 @@ def issue_body(repo, old, new, worse, better):
         "",
         (
             "To find the commit, run the `bench` workflow on main with `ref` set to a commit in the range: it "
-            "benchmarks that commit, records it in the history and narrows this issue's range in a comment."
+            "benchmarks that commit, records it in the history and narrows this range in the tracker issue."
         ),
     ]
     return "\n".join(lines) + "\n"
+
+
+# The tracker: one open issue for every regression of main, a section per commit range with a line
+# to check per benchmark. Only the lines the job wrote are edited; ticks and notes stay.
+TRACKER = "<!-- terrio-bench-tracker -->"
+TRACKER_TITLE = "Performance regressions on main"
+ITEM = re.compile(r"<!-- terrio-bench-item: ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{40}) -->")
+SHORT = {"cpu": "CPU", "cycles": "speed", "memory": "memory"}
+
+
+def item_marker(first, now):
+    """The hidden marker of a range: the range first reported, then the range now."""
+    return f"<!-- terrio-bench-item: {first[0]} {first[1]} {now[0]} {now[1]} -->"
+
+
+def span(repo, old_sha, new_sha, commits):
+    link = compare_link(repo, old_sha, new_sha)
+    text = f"`{short(old_sha)}…{short(new_sha)}`"
+    return f"{text} ({commits} commit{'s' if commits != 1 else ''}" + (f", [compare]({link}))" if link else ")")
+
+
+def heading(repo, first, now, commits):
+    found = "" if tuple(first) == tuple(now) else f", first found in `{short(first[0])}…{short(first[1])}`"
+    return f"### {span(repo, now[0], now[1], commits)}{found} {item_marker(first, now)}"
+
+
+def tracker_section(repo, old, new, worse):
+    """The section of a regression of old → new: its range, and a line per benchmark worse in it."""
+    by_name = {}
+    for name, measure, _, _, pct, _ in worse:
+        by_name.setdefault(name, []).append(f"{SHORT[measure]} {bench_comment.percent(round(pct, 2))}")
+    lines = [heading(repo, (old["sha"], new["sha"]), (old["sha"], new["sha"]), new["position"] - old["position"])]
+    lines += [f"- [ ] `{name}`: {', '.join(parts)}" for name, parts in by_name.items()]
+    return "\n".join(lines) + "\n"
+
+
+def tracker_header():
+    return (
+        f"{TRACKER}\n"
+        "Benchmarks of main that got worse, under the commit range where they did, one line each. Check a line "
+        "once it is inspected: fixed, accepted, or not a real regression (say which under it). Each new range "
+        "also comes as a comment, with the full table.\n\n"
+        "To find the commit, run the `bench` workflow on main with `ref` set to a commit in a range: it benchmarks "
+        "that commit and narrows every range that holds it and still has a line to check.\n"
+    )
+
+
+def tracker_add(body, section):
+    """(body, added): the tracker's body with `section` at the end, unless its range is already in it."""
+    body = (body or "").replace("\r\n", "\n")
+    first = ITEM.search(section).groups()[:2]
+    if any(m.groups()[:2] == first for m in ITEM.finditer(body)):
+        return body, False
+    if TRACKER not in body:
+        body = tracker_header() + body
+    return body.rstrip("\n") + "\n\n" + section, True
+
+
+def tracker_narrow(runs, sha, body, repo=None, **thresholds):
+    """(body, comment): every range of the tracker that holds `sha` and has an unchecked line,
+    narrowed with its run. A range whose lines are all checked is left alone."""
+    lines = (body or "").replace("\r\n", "\n").split("\n")
+    notes = []
+    for i, line in enumerate(lines):
+        m = ITEM.search(line)
+        if not m:
+            continue
+        rest = lines[i + 1 :]
+        end = next((k for k, l in enumerate(rest) if ITEM.search(l)), len(rest))
+        if not any(l.lstrip().startswith("- [ ]") for l in rest[:end]):
+            continue
+        first, now = m.groups()[:2], m.groups()[2:]
+        text, rng = narrow(runs, sha, *now, repo=repo, **thresholds)
+        if not text:
+            continue
+        text = "\n".join(l for l in text.split("\n") if not l.startswith("<!-- terrio-bench-range: "))
+        notes.append(f"**Range first found in `{short(first[0])}…{short(first[1])}`.** {text}".rstrip("\n"))
+        if rng:
+            commits = next(r for r in runs if r["sha"] == rng[1])["position"] - next(r for r in runs if r["sha"] == rng[0])["position"]
+            lines[i] = heading(repo, first, rng, commits)
+    return "\n".join(lines), "\n\n".join(notes) + ("\n" if notes else "")
 
 
 def narrow(runs, sha, old_sha, new_sha, repo=None, **thresholds):
@@ -537,6 +618,19 @@ def main(argv=None):
     p.add_argument("--sha", required=True)
     p.add_argument("--data", required=True)
     p.add_argument("--issue", help="write the issue body here on a regression")
+    p.add_argument("--section", help="write the regression's section of the tracker issue here")
+    p.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"))
+    add_thresholds(p)
+
+    p = sub.add_parser("tracker-add", help="print the tracker issue's body with a regression's section added")
+    p.add_argument("--body", required=True, help="the tracker's body now (an empty file for a new tracker)")
+    p.add_argument("--section", required=True, help="the section `check --section` wrote")
+
+    p = sub.add_parser("tracker-narrow", help="narrow the tracker's ranges with the run of a commit; print the comment")
+    p.add_argument("--sha", required=True)
+    p.add_argument("--body", required=True, help="the tracker's body now")
+    p.add_argument("--out", required=True, help="write the tracker's new body here")
+    p.add_argument("--data", required=True)
     p.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY"))
     add_thresholds(p)
 
@@ -550,6 +644,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "environment":
         print(json.dumps(environment(), indent=1, sort_keys=True))
+        return 0
+    if args.command == "tracker-add":
+        body, added = tracker_add(Path(args.body).read_text(encoding="utf-8"), Path(args.section).read_text(encoding="utf-8"))
+        sys.stdout.write(body)
+        github_output(added=str(added).lower())
         return 0
     if args.command in ("record", "rebuild"):
         if args.command == "record":
@@ -570,7 +669,17 @@ def main(argv=None):
         sys.stdout.write(summary)
         if issue and args.issue:
             Path(args.issue).write_text(issue, encoding="utf-8")
+        if issue and args.section:
+            old = next(r for r in find_run(runs, pair[0]) if r["env"] == mine[-1]["env"])
+            worse = [r for r in compare(old, mine[-1], **thresholds(args)) if r[5] > 0]
+            Path(args.section).write_text(tracker_section(args.repo, old, mine[-1], worse), encoding="utf-8")
         github_output(regression=str(issue is not None).lower(), old=pair[0] if pair else "", new=pair[1] if pair else "")
+        return 0
+    if args.command == "tracker-narrow":
+        body, comment = tracker_narrow(runs, args.sha, Path(args.body).read_text(encoding="utf-8"), args.repo, **thresholds(args))
+        Path(args.out).write_text(body, encoding="utf-8")
+        sys.stdout.write(comment)
+        github_output(changed=str(body != Path(args.body).read_text(encoding="utf-8").replace("\r\n", "\n")).lower())
         return 0
     text, rng = narrow(runs, args.sha, *args.range, repo=args.repo, **thresholds(args))
     if text:

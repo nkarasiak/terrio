@@ -12,9 +12,10 @@ name: bench
 #
 # On main, the `history` job keeps every run on the orphan `bench-data` branch
 # (scripts/bench_history.py), which the dashboard (docs/bench/index.html) charts, compares it with
-# the latest earlier run of main in the same environment, and opens a `perf-regression` issue on a
-# regression. Running the workflow by hand with `ref` benchmarks and records that older commit of
-# main instead: the bisection of a regression, whose issue it narrows. Scheduled workflows of a fork
+# the latest earlier run of main in the same environment, and adds each regression to one open
+# `perf-regression` tracker issue, a line to check per benchmark. Running the workflow by hand with
+# `ref` benchmarks and records that older commit of main instead: the bisection of a regression,
+# whose range in the tracker it narrows. Scheduled workflows of a fork
 # run once enabled in its Actions tab; everything uses the repository the workflow runs in.
 
 on:
@@ -333,32 +334,53 @@ jobs:
           SHA: ${{ steps.commit.outputs.sha }}
         run: |
           python3 scripts/bench_history.py check --sha "$SHA" --data "$RUNNER_TEMP/data" --issue "$RUNNER_TEMP/issue.md" \
-            | tee -a "$GITHUB_STEP_SUMMARY"
+            --section "$RUNNER_TEMP/section.md" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Dashboard: https://terrio.dev/bench/?repo=$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
-      # An issue per regression of main's head, once (marked with its commit range); not for an
-      # older commit run by hand, which narrows the open issues instead.
-      - name: Open an issue
+      # One open tracker issue for every regression of main's head: a section per commit range, once
+      # (its hidden marker is searched in every perf-regression issue, open or closed, including the
+      # one-issue-per-range ones of before), and a comment with the table, which notifies the
+      # watchers. A closed tracker is not reopened: the next regression opens a new one. Not for an
+      # older commit run by hand, which narrows the tracker instead.
+      - name: Add the regression to the tracker issue
         if: steps.check.outputs.regression == 'true' && env.REF == ''
         env:
           OLD: ${{ steps.check.outputs.old }}
           NEW: ${{ steps.check.outputs.new }}
         run: |
-          marker="<!-- terrio-bench-main: $OLD $NEW -->"
+          tracker=""
           for page in $(seq 1 10); do
-            issues=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=perf-regression&state=all&per_page=100&page=$page")
-            url=$(echo "$issues" | jq -r --arg m "$marker" 'map(select((.body // "") | contains($m))) | .[0].html_url // empty')
+            raw=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=perf-regression&state=all&per_page=100&page=$page")
+            issues=$(echo "$raw" | jq '[.[] | select(.pull_request == null)]')
+            url=$(echo "$issues" | jq -r --arg a "<!-- terrio-bench-main: $OLD $NEW -->" --arg b "<!-- terrio-bench-item: $OLD $NEW " \
+              'map(select((.body // "") | contains($a) or contains($b))) | .[0].html_url // empty')
             if [ -n "$url" ]; then
               echo "Already reported: $url"
               exit 0
             fi
-            [ "$(echo "$issues" | jq length)" -lt 100 ] && break
+            [ -n "$tracker" ] || tracker=$(echo "$issues" |
+              jq -r 'map(select(.state == "open" and ((.body // "") | contains("<!-- terrio-bench-tracker -->")))) | .[0].number // empty')
+            [ "$(echo "$raw" | jq length)" -lt 100 ] && break
           done
-          gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=perf-regression -f color=D93F0B \
-            -f description="A benchmark regressed: on a pull request (bench-comment.yml) or on main (bench.yml's history)" > /dev/null 2>&1 || true
-          url=$(gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="Performance regression on main: ${OLD:0:7}..${NEW:0:7}" \
-            -F body=@"$RUNNER_TEMP/issue.md" -f "labels[]=perf-regression" -q .html_url)
-          echo "Opened $url" | tee -a "$GITHUB_STEP_SUMMARY"
-      # Bisection: an older commit run by hand narrows each open regression whose range holds it.
+          if [ -n "$tracker" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$tracker" -q .body > "$RUNNER_TEMP/tracker.md"
+          else
+            : > "$RUNNER_TEMP/tracker.md"
+          fi
+          python3 scripts/bench_history.py tracker-add --body "$RUNNER_TEMP/tracker.md" --section "$RUNNER_TEMP/section.md" \
+            > "$RUNNER_TEMP/body.md"
+          if [ -n "$tracker" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$tracker" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=perf-regression -f color=D93F0B \
+              -f description="A benchmark regressed: on a pull request (bench-comment.yml) or on main (bench.yml's history)" > /dev/null 2>&1 || true
+            tracker=$(gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="Performance regressions on main" \
+              -F body=@"$RUNNER_TEMP/body.md" -f "labels[]=perf-regression" -q .number)
+          fi
+          grep -v '^<!-- terrio-bench-' "$RUNNER_TEMP/issue.md" > "$RUNNER_TEMP/comment.md"
+          url=$(gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$tracker/comments" -F body=@"$RUNNER_TEMP/comment.md" -q .html_url)
+          echo "Added to the tracker: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+      # Bisection: an older commit run by hand narrows each range of the open tracker that holds it and
+      # still has a line to check, and each open issue of before (one per range) that holds it.
       - name: Narrow open regressions
         if: env.REF != ''
         env:
@@ -385,3 +407,19 @@ jobs:
                 -f title="Performance regression on main: ${n_old:0:7}..${n_new:0:7}" > /dev/null
             fi
           done
+          tracker=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=perf-regression&state=open&per_page=100" \
+            -q '[.[] | select(.pull_request == null and ((.body // "") | contains("<!-- terrio-bench-tracker -->")))] | .[0].number // empty')
+          if [ -n "$tracker" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$tracker" -q .body > "$RUNNER_TEMP/tracker.md"
+            : > "$GITHUB_OUTPUT.tracker"
+            GITHUB_OUTPUT=$GITHUB_OUTPUT.tracker python3 scripts/bench_history.py tracker-narrow --sha "$SHA" \
+              --body "$RUNNER_TEMP/tracker.md" --out "$RUNNER_TEMP/body.md" --data "$RUNNER_TEMP/data" > "$RUNNER_TEMP/narrow.md"
+            if [ -s "$RUNNER_TEMP/narrow.md" ]; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$tracker/comments" -F body=@"$RUNNER_TEMP/narrow.md" > /dev/null
+              printf '#%s: ' "$tracker" >> "$GITHUB_STEP_SUMMARY"
+              cat "$RUNNER_TEMP/narrow.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            if grep -qx 'changed=true' "$GITHUB_OUTPUT.tracker"; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$tracker" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+            fi
+          fi
