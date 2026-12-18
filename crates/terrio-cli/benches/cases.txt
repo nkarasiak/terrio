@@ -32,9 +32,9 @@ neighbors_mean neighbors --kernel equal --method mean --size 3 {dem} {out}.tif
 enhance enhance --equalize {rgb} {out}.tif
 blend blend --operator multiply {rgb} {classes} {out}.tif
 nodata_to_alpha nodata-to-alpha {dem} {out}.tif
-clean_collar clean-collar {rgb} {out}.tif
+clean_collar clean-collar --color 7 --color-threshold 0 {classes} {out}.tif
 footprint footprint {dem} {out}.fgb
-as_features as-features {classes} {out}.fgb
+as_features as-features --geometry-type point {classes} {out}.fgb
 xyz xyz {dem} {out}.xyz
 compare compare --skip-binary {dem} {dem}
 rgb_to_palette rgb-to-palette {rgb} {out}.tif
