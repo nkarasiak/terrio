@@ -39,10 +39,11 @@ def real_text():
     return DATA.read_text(encoding="utf-8")
 
 
-def scaled(factors=None, memory=None):
+def scaled(factors=None, memory=None, cycles=None):
     """The real run with the instructions and estimated cycles of benchmarks scaled
-    ({name: factor}) and peak heaps shifted ({name: bytes})."""
-    factors, memory = factors or {}, memory or {}
+    ({name: factor}), the estimated cycles alone scaled (cycles={name: factor}) and peak heaps
+    shifted ({name: bytes})."""
+    factors, memory, cycles = factors or {}, memory or {}, cycles or {}
     out = []
     for s in bh.bench_comment.summaries(real_text()):
         s = copy.deepcopy(s)
@@ -54,6 +55,8 @@ def scaled(factors=None, memory=None):
                     continue
                 if key in ("Ir", "EstimatedCycles") and name in factors:
                     v["new"] = round(v["new"] * factors[name])
+                if key == "EstimatedCycles" and name in cycles:
+                    v["new"] = round(v["new"] * cycles[name])
                 if key == "TotalUnits" and name in memory:
                     v["new"] = v["new"] + memory[name]
         out.append(s)
@@ -187,12 +190,12 @@ def test_memory_needs_percent_and_floor(tmp_path):
     heaps = {n: v[2] for n, v in bh.values(real_text()).items() if v[2]}
     big = max(heaps, key=heaps.get)  # about 14 MB
     put(tmp_path, 10)
-    # 3% more: flagged, as it is also over 64 KiB.
-    loud = put(tmp_path, 20, scaled(memory={big: round(heaps[big] * 0.03)}))
+    # 6% more: flagged, as it is also over 64 KiB.
+    loud = put(tmp_path, 20, scaled(memory={big: round(heaps[big] * 0.06)}))
     runs = bh.load_runs(tmp_path)
     _, issue, _ = bh.report(runs, run_of(tmp_path, loud))
     assert issue is not None and "memory (peak heap)" in issue
-    # The same 3% under a 1 MB floor: not flagged.
+    # The same 6% under a 1 MB floor: not flagged.
     assert bh.report(runs, run_of(tmp_path, loud), memory_floor=1_000_000)[1] is None
     # 80 KiB more, over the floor but 0.6%: not flagged.
     quiet = put(tmp_path, 30, scaled(memory={big: 80 * 1024}))
@@ -200,6 +203,32 @@ def test_memory_needs_percent_and_floor(tmp_path):
     assert [r for r in rows if r[0] == big and r[1] == "memory"][0][5] == 0
     # Heap is exact: one byte more is a change of the values, not of the flag.
     assert [r for r in rows if r[0] == big and r[1] == "memory"][0][3] - heaps[big] == 80 * 1024
+
+
+@pytest.mark.parametrize(
+    ("cycles", "heap", "flagged"),
+    [(1.03, 0, False), (1.049, 0, False), (1.051, 0, True), (1.0, 0.03, False), (1.0, 0.049, False), (1.0, 0.051, True)],
+)
+def test_speed_and_memory_use_five_percent(tmp_path, cycles, heap, flagged):
+    """Speed (estimated cycles) and memory move with the code's layout and small heap changes,
+    so they need 5%; CPU keeps 2% (test_cpu_threshold)."""
+    heaps = {n: v[2] for n, v in bh.values(real_text()).items() if v[2]}
+    big = max(heaps, key=heaps.get)  # about 14 MB, far over the 64 KiB floor at 3%
+    put(tmp_path, 10)
+    new = put(tmp_path, 20, scaled(cycles={big: cycles}, memory={big: round(heaps[big] * heap)}))
+    rows = bh.compare(run_of(tmp_path, put(tmp_path, 15)), run_of(tmp_path, new))
+    assert [r for r in rows if r[0] == big and r[1] == "cpu"][0][5] == 0  # instructions unchanged
+    _, issue, _ = bh.report(bh.load_runs(tmp_path), run_of(tmp_path, new))
+    assert (issue is not None) is flagged
+
+
+def test_cycles_threshold_is_configurable(tmp_path):
+    name = names()[0]
+    put(tmp_path, 10)
+    new = put(tmp_path, 20, scaled(cycles={name: 1.03}))
+    runs = bh.load_runs(tmp_path)
+    assert bh.report(runs, run_of(tmp_path, new))[1] is None
+    assert bh.report(runs, run_of(tmp_path, new), cycles_threshold=2.0)[1] is not None
 
 
 def test_thresholds_are_configurable(tmp_path):
@@ -220,10 +249,11 @@ def test_drift_since_the_last_release(tmp_path):
     runs = bh.load_runs(tmp_path)
     assert bh.since_release(runs, run_of(tmp_path, new))["sha"] == first
     summary, issue, _ = bh.report(runs, run_of(tmp_path, new))
-    # +1.5% since the previous run: no issue; +3% since the release: in the summary.
+    # +1.5% since the previous run: no issue; +3% since the release: in the summary, for the
+    # instructions (2%), not the estimated cycles (5%).
     assert issue is None
     drift = summary.split("Since v0.14.2")[1]
-    assert drift.startswith(f" (first run after it: `{first[:7]}`): 2 measures moved")  # instructions and cycles
+    assert drift.startswith(f" (first run after it: `{first[:7]}`): 1 measure moved")
     assert f"`{name}`" in drift and "+3.0%" in drift
 
 
@@ -328,3 +358,104 @@ def test_command_line(tmp_path):
     cmd += ["--env", str(tools), "--cpuinfo", str(cpuinfo)]
     res = subprocess.run(cmd, check=True, capture_output=True, text=True, env={**os.environ, "GITHUB_OUTPUT": str(out)})
     assert "Already recorded" in res.stdout and "recorded=false" in out.read_text()
+
+
+def regression(tmp_path, old, new, repo="o/r"):
+    """The tracker section of old → new, as `check --section` writes it."""
+    o, n = run_of(tmp_path, old), run_of(tmp_path, new)
+    return bh.tracker_section(repo, o, n, [r for r in bh.compare(o, n) if r[5] > 0])
+
+
+def test_tracker_sections_ticks_and_notes(tmp_path):
+    """A new tracker, a second range, a range already listed, a body edited on the web (CRLF, a
+    tick, a note): the job adds only its sections and keeps everything else."""
+    a, b = names()[:2]
+    r1, r2 = put(tmp_path, 10), put(tmp_path, 20, scaled({a: 1.10}))
+    r3 = put(tmp_path, 30, scaled({a: 1.10, b: 1.10}))
+    first = regression(tmp_path, r1, r2)
+    assert first.startswith(f"### `{r1[:7]}…{r2[:7]}` (10 commits, [compare](https://github.com/o/r/compare/{r1}...{r2}))")
+    assert f"- [ ] `{a}`: CPU +10.0%, speed +10.0%" in first and f"`{b}`" not in first
+    body, added, fresh = bh.tracker_add("", first)
+    assert added and fresh and body.startswith(bh.TRACKER) and body.endswith(first)
+    # The same range again, in the body as GitHub returns it after a web edit: nothing added.
+    edited = body.replace(f"- [ ] `{a}`", f"- [x] `{a}`").replace("\n", "\r\n") + "\r\nNot real: a layout change.\r\n"
+    again, added, _ = bh.tracker_add(edited, first)
+    assert not added and again == edited.replace("\r\n", "\n")
+    # A second range: appended after the user's note, the tick kept.
+    second = regression(tmp_path, r2, r3)
+    body, added, fresh = bh.tracker_add(edited, second)
+    assert added and not fresh and f"- [x] `{a}`" in body and "Not real: a layout change." in body and body.endswith(second)
+    assert body.count(bh.TRACKER) == 1
+    # A tracker near GitHub's body limit: the section starts a new one.
+    full = body + "x" * (bh.TRACKER_LIMIT - len(body))
+    new_body, added, fresh = bh.tracker_add(full, regression(tmp_path, r1, r3))
+    assert added and fresh and new_body.startswith(bh.TRACKER) and len(new_body) < 2000
+
+
+def test_tracker_narrows_only_open_ranges_that_hold_the_commit(tmp_path):
+    a, b = names()[:2]
+    old, mid, new = put(tmp_path, 10), put(tmp_path, 20, scaled({a: 1.10})), put(tmp_path, 30, scaled({a: 1.10}))
+    other_old, other_new = put(tmp_path, 40, scaled({a: 1.10})), put(tmp_path, 50, scaled({a: 1.10, b: 1.10}))
+    open_range = regression(tmp_path, old, new)
+    other = regression(tmp_path, other_old, other_new)  # does not hold `mid`
+    body = bh.tracker_add(bh.tracker_add("", open_range)[0], other)[0] + "\nA note.\n"
+    runs = bh.load_runs(tmp_path)
+    narrowed, comment = bh.tracker_narrow(runs, mid, body, "o/r")
+    assert f"### `{old[:7]}…{mid[:7]}` (10 commits" in narrowed and f"first found in `{old[:7]}…{new[:7]}`" in narrowed
+    assert bh.item_marker((old, new), (old, mid)) in narrowed and "terrio-bench-range" not in comment
+    assert narrowed.split("\n")[1:] != body.split("\n")[1:] and "A note." in narrowed
+    assert other in narrowed  # untouched
+    assert comment.startswith(f"**Range first found in `{old[:7]}…{new[:7]}`.**") and comment.count("**Range") == 1
+    # Once every line of a range is checked, bisection leaves it alone.
+    done = body.replace(f"- [ ] `{a}`: CPU +10.0%", f"- [x] `{a}`: CPU +10.0%", 1)
+    assert bh.tracker_narrow(runs, mid, done, "o/r") == (done, "")
+    # A sub-task of the user's, indented under a ticked line, does not keep the range open.
+    noted = done.replace(f"- [x] `{a}`: CPU +10.0%, speed +10.0%", f"- [x] `{a}`: CPU +10.0%, speed +10.0%\n  - [ ] `{a}`: look at the profile", 1)
+    assert bh.tracker_narrow(runs, mid, noted, "o/r") == (noted, "")
+    # The body as `gh -q .body` gives it (one more newline): narrowing twice does not grow it.
+    once = bh.tracker_narrow(runs, mid, body + "\n", "o/r")[0]
+    assert once == bh.tracker_narrow(runs, mid, once + "\n", "o/r")[0] == narrowed.rstrip("\n") + "\n"
+    # Ticked benchmarks no longer steer the bisection: with `a` ticked, only `b` is bisected.
+    two = regression(tmp_path, old, other_new)  # a at 20, b at 50
+    body2 = bh.tracker_add("", two)[0]
+    assert f"- [ ] `{a}`" in body2 and f"- [ ] `{b}`" in body2
+    both = bh.tracker_narrow(runs, mid, body2, "o/r")[1]
+    assert "more than one step" in both  # a moved at mid, b only later
+    only_b = bh.tracker_narrow(runs, mid, body2.replace(f"- [ ] `{a}`", f"- [x] `{a}`"), "o/r")[1]
+    assert "None of the regressed measures are worse there yet" in only_b  # b's step: after mid
+    # A commit run on another machine cannot place the step: a comment, the range unchanged.
+    elsewhere = put(tmp_path, 25, scaled({a: 1.10}), env=ENV_B)
+    same, comment = bh.tracker_narrow(bh.load_runs(tmp_path), elsewhere, body, "o/r")
+    assert same == body and "environment differs" in comment
+
+
+def test_tracker_command_line(tmp_path):
+    name = names()[0]
+    data = tmp_path / "data"
+    old, new = put(data, 10), put(data, 20, scaled({name: 1.10}))
+    out = tmp_path / "out"
+    out.write_text("")
+    env = {**os.environ, "GITHUB_OUTPUT": str(out)}
+    section, issue = tmp_path / "section.md", tmp_path / "issue.md"
+    subprocess.run([sys.executable, str(SCRIPT), "check", "--sha", new, "--data", str(data), "--issue", str(issue),
+                    "--section", str(section), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
+    assert section.read_text() == regression(data, old, new)
+    empty = tmp_path / "empty.md"
+    empty.write_text("")
+    res = subprocess.run([sys.executable, str(SCRIPT), "tracker-add", "--body", str(empty), "--section", str(section)],
+                         check=True, capture_output=True, text=True, env=env)
+    assert res.stdout.startswith(bh.TRACKER) and out.read_text().splitlines()[-2:] == ["added=true", "fresh=true"]
+    body = tmp_path / "body.md"
+    body.write_text(res.stdout.replace("\n", "\r\n"))
+    mid = put(data, 15, scaled({name: 1.10}))
+    new_body = tmp_path / "new.md"
+    out.write_text("")
+    res = subprocess.run([sys.executable, str(SCRIPT), "tracker-narrow", "--sha", mid, "--body", str(body), "--out", str(new_body),
+                          "--data", str(data), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
+    assert "changed=true" in out.read_text() and "The range is now" in res.stdout and "terrio-bench-range" not in res.stdout
+    assert bh.item_marker((old, new), (old, mid)) in new_body.read_text() and "\r" not in new_body.read_text()
+    # In place, --body and --out the same file: still reported as changed.
+    out.write_text("")
+    subprocess.run([sys.executable, str(SCRIPT), "tracker-narrow", "--sha", mid, "--body", str(body), "--out", str(body),
+                    "--data", str(data), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
+    assert "changed=true" in out.read_text() and body.read_text() == new_body.read_text()
