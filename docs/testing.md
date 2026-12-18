@@ -1805,7 +1805,7 @@ pull request that changes how much a remote read fetches writes the table again,
 diff shows what it saves or costs:
 
 ```sh
-TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --test remote_budget
+TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget
 ```
 
 ## Benchmark history on main

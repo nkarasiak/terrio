@@ -11,7 +11,15 @@
 //! exact.
 
 // Without `gdal`: GDAL builds may send reads through GDAL, and the table is of terrio's own readers.
-#![cfg(all(not(target_family = "wasm"), feature = "remote", not(feature = "gdal")))]
+#![cfg(all(
+    not(target_family = "wasm"),
+    feature = "remote",
+    feature = "geotiff",
+    feature = "zarr",
+    feature = "parquet",
+    feature = "flatgeobuf",
+    not(feature = "gdal")
+))]
 
 #[path = "common/serve.rs"]
 mod serve;
@@ -26,7 +34,7 @@ use terrio::{
 const SIDE: usize = 2048;
 const BUDGET: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/remote_budget.txt");
 
-/// A 4-band `SIDE` × `SIDE` UInt16 raster of noise, which compresses about as real imagery does.
+/// A `SIDE` × `SIDE` UInt16 raster of noise.
 fn noise(bands: usize) -> RasterDataset {
     let values: Vec<f64> = (0..(SIDE * SIDE * bands) as u64).map(|i| ((i.wrapping_mul(2_654_435_761) >> 9) % 4000) as f64).collect();
     let cfg = RasterConfig { cols: SIDE, rows: SIDE, bands, data_type: DataType::U16, ..Default::default() };
@@ -150,10 +158,13 @@ fn remote_reads_take_the_requests_and_bytes_of_the_table() {
         // Nothing may still be on its way: a request after the read would make the count vary.
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert_eq!(counts, (requests.load(Ordering::SeqCst), sent.load(Ordering::SeqCst)), "{name}: requests after the read");
+        let whole = size(&dir.path().join(file));
+        // At most one download of the file, whatever the case.
+        assert!(counts.1 <= whole, "{name}: {} bytes of a {whole}-byte file", counts.1);
         if !name.ends_with("_all") && !name.ends_with("_layers") {
             // A window or a bounding box: the case measures what it skips, not a download.
             // Listing layers is kept as it is, whole downloads included, so that a fix shows.
-            assert!(counts.1 * 2 < size(&dir.path().join(file)), "{name}: {} of {} bytes", counts.1, size(&dir.path().join(file)));
+            assert!(counts.1 * 2 < whole, "{name}: {} of {whole} bytes", counts.1);
         }
         table.push_str(&format!("{name} {} {}\n", counts.0, counts.1));
     }
