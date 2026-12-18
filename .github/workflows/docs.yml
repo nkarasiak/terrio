@@ -45,7 +45,10 @@ jobs:
       - name: Download the latest Pyodide wheel
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download --repo "$GITHUB_REPOSITORY" --pattern '*pyemscripten*' --dir lite/wheels
+        # A fork has no releases of its own: it takes the wheel of the upstream repository's latest.
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*pyemscripten*' --dir lite/wheels ||
+            gh release download --repo opengeos/terrio --pattern '*pyemscripten*' --dir lite/wheels
       - name: Build the JupyterLite site
         working-directory: lite
         run: |
