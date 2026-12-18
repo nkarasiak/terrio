@@ -26,6 +26,18 @@ calc calc --input A={dem} --input B={int16} --calc A-B {out}.tif
 calc_classes calc --input A={dem} --calc (A>1000)*1+(A>1500)*1+(A>2000)*1 --type Byte {out}.tif
 calc_ndvi calc --input R={rgb} --input-band R=1 --input N={rgb} --input-band N=2 --calc (N.astype(float32)-R)/(N.astype(float32)+R) --type Float32 {out}.tif
 resample translate --outsize 50% 50% -r bilinear {dem} {out}.tif
+contour_polygons contour --polygons -i 250 {dem} {out}.fgb
+reclassify reclassify --mapping [1,3]=1;(3,7]=2 {classes} {out}.tif
+neighbors_mean neighbors --kernel equal --method mean --size 3 {dem} {out}.tif
+enhance enhance --equalize {rgb} {out}.tif
+blend blend --operator multiply {rgb} {classes} {out}.tif
+nodata_to_alpha nodata-to-alpha {dem} {out}.tif
+clean_collar clean-collar {rgb} {out}.tif
+footprint footprint {dem} {out}.fgb
+as_features as-features {classes} {out}.fgb
+xyz xyz {dem} {out}.xyz
+compare compare --skip-binary {dem} {dem}
+rgb_to_palette rgb-to-palette {rgb} {out}.tif
 
 # GeoTIFF decoding: each compression to an uncompressed GeoTIFF.
 read_none_u8 translate {classes} {out}.tif
