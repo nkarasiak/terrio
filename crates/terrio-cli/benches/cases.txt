@@ -71,3 +71,18 @@ buffer buffer -d 20 --quad-segs 8 {zones_fgb} {out}.fgb
 simplify simplify --tolerance 20 {zones_fgb} {out}.fgb
 clip vector-clip --bbox 404000,5090000,410000,5096000 {zones_fgb} {out}.fgb
 zonal_stats zonal-stats --raster {dem} {zones_fgb} {out}.fgb
+
+# Vector geometry, on the 1024 zones.
+centroid centroid {zones_fgb} {out}.fgb
+convex_hull convex-hull {zones_fgb} {out}.fgb
+concave_hull concave-hull --ratio 0.3 {zones_fgb} {out}.fgb
+vertices vertices {zones_fgb} {out}.fgb
+segmentize segmentize --max-length 5 {zones_fgb} {out}.fgb
+swap_xy swap-xy {zones_fgb} {out}.fgb
+set_geom_type set-geom-type --multi {zones_fgb} {out}.fgb
+is_valid is-valid {zones_fgb} {out}.fgb
+make_valid make-valid {zones_fgb} {out}.fgb
+clean clean --snap-grid 1 {zones_fgb} {out}.fgb
+dissolve dissolve {zones_fgb} {out}.fgb
+sort sort --method hilbert {zones_fgb} {out}.fgb
+combine combine {zones_fgb} {out}.fgb

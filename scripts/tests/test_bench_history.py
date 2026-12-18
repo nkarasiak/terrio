@@ -171,6 +171,21 @@ def test_first_run_of_an_environment_is_not_a_regression(tmp_path):
     assert f"`{name}`" in summary  # what moved across the change, for information
 
 
+def test_added_benchmarks_start_their_history(tmp_path):
+    # A PR adds benchmarks: the next run has names the previous one lacks, and none it compares.
+    full = real_text().splitlines()
+    added = bh.bench_name(json.loads(full[-1]))
+    old = put(tmp_path, 10, "\n".join(full[:-1]))
+    new = put(tmp_path, 20, scaled({added: 3.0}))
+    summary, issue, pair = bh.report(bh.load_runs(tmp_path), run_of(tmp_path, new))
+    assert issue is None and pair is None and f"`{added}`" not in summary
+    bh.write_history(tmp_path)
+    h = json.loads((tmp_path / "history.json").read_text(encoding="utf-8"))
+    i = [b["name"] for b in h["benchmarks"]].index(added)
+    assert h["runs"][0]["values"][i] is None and h["runs"][1]["values"][i] is not None
+    assert h["runs"][0]["sha"] == old
+
+
 @pytest.mark.parametrize(
     ("factor", "flagged"),
     [(1.019, False), (1.0201, True), (0.97, False), (1.0001, False)],
