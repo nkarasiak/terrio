@@ -147,6 +147,20 @@ def test_check_compares_with_the_same_environment(tmp_path):
     assert "+3.0%" in issue
 
 
+def test_environment_change_is_measured_on_the_same_commit(tmp_path):
+    # 612c09c-like: the head recorded in two environments; the second compares with its twin.
+    name = names()[0]
+    put(tmp_path, 10)
+    put(tmp_path, 20, scaled({name: 1.30}))  # the code changed between 10 and 20
+    new_sha = info(20)["sha"]
+    assert bh.record(scaled({name: 1.30 * 0.9}), info(20), ENV_B, tmp_path)
+    new = next(r for r in bh.find_run(bh.load_runs(tmp_path), new_sha) if r["env"] == bh.env_key(ENV_B))
+    summary, issue, _ = bh.report(bh.load_runs(tmp_path), new)
+    assert issue is None
+    assert "the same commit, so only the environment changed" in summary
+    assert "−10.0%" in summary and "+30" not in summary
+
+
 def test_first_run_of_an_environment_is_not_a_regression(tmp_path):
     name = names()[0]
     put(tmp_path, 10)

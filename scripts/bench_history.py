@@ -134,7 +134,10 @@ def env_key(env):
 
 def env_changes(a, b):
     """What differs between two environments, as text."""
-    return ", ".join(f"{k} {a.get(k) or '?'} → {b.get(k) or '?'}" for k in ENV_FIELDS if a.get(k) != b.get(k))
+    def shown(k, v):
+        return (v or "?").removeprefix(f"{k} ")
+
+    return ", ".join(f"{k} {shown(k, a.get(k))} → {shown(k, b.get(k))}" for k in ENV_FIELDS if a.get(k) != b.get(k))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -346,7 +349,9 @@ def report(runs, new, repo=None, **thresholds):
     issue = None
     pair = None
     old = previous(runs, new)
-    last = previous(runs, new, same_env=False)
+    # The same commit in another environment, when recorded, isolates the environment's effect.
+    twin = [r for r in runs if r["sha"] == new["sha"] and r["env"] != new["env"]]
+    last = twin[-1] if twin else previous(runs, new, same_env=False)
     envs = {r["env"]: r["environment"] for r in runs}
     if last is not None and last["env"] != new["env"]:
         change = env_changes(envs[last["env"]], new["environment"])
@@ -354,13 +359,16 @@ def report(runs, new, repo=None, **thresholds):
             out += [
                 "",
                 (
-                    f"🔀 **Environment change** since `{short(last['sha'])}` ({change}): this is the first run in this "
+                    f"🔀 **Environment change** from `{short(last['sha'])}`{' in the previous environment' if twin else ''} ({change}): this is the first run in this "
                     "environment, so it is not compared. Steps across an environment change are not regressions."
                 ),
             ]
-            moved = [r for r in compare(last, new, **thresholds) if r[5]]
+            moved = sorted((r for r in compare(last, new, **thresholds) if r[5]), key=lambda r: (-r[5], -abs(r[4])))
+            what = "the same commit, so only the environment changed" if twin else f"{new['position'] - last['position']} commits apart, code and environment"
             if moved:
-                out += ["", f"<details><summary>{len(moved)} measures moved across the change</summary>", "", *table(moved), "</details>"]
+                out += ["", f"<details><summary>{len(moved)} measures moved across the change ({what})</summary>", "", *table(moved), "</details>"]
+            else:
+                out += ["", f"All measures match across the change ({what})."]
         else:
             out += ["", f"🔀 The environment changed since `{short(last['sha'])}` ({change}): compared with `{short(old['sha'])}`, the latest run in this one."]
     if old is None and last is None:
