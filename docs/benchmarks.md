@@ -259,8 +259,9 @@ The timings above are snapshots on one machine. To follow main over time, the da
 counts the CPU instructions, estimated cycles and peak heap of the instruction-count benchmarks
 (`crates/terrio/benches/instructions.rs` and the commands of `crates/terrio-cli/benches/cases.txt`)
 under Valgrind, and keeps every run on the `bench-data` branch. The
-[benchmark history dashboard](bench/index.html) charts them, one chart per benchmark, with release
-tags and toolchain or CPU changes marked. Counts repeat between runs, where timings on shared
+[benchmark history dashboard](bench/index.html) shows them as a list of the benchmarks that moved,
+worst first, a heatmap of each run's steps, or one chart of all of them, filtered by regressions,
+improvements, release, area or name. Counts repeat between runs, where timings on shared
 runners vary by 10–30%, so a 2% step is a real change; a step between two environments (another
 Rust release, Valgrind, or CPU feature set) is shown as such and not compared. Each regression of
 main opens a `perf-regression` issue, and running `bench` by hand with `ref` set to an older commit

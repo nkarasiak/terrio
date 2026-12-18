@@ -1830,9 +1830,14 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   first and the comment names the range of the later one, to bisect separately. The commit must be in the environment of the range's ends; when the runner's
   differs, run the ends again with `ref` first.
 
-The [benchmark history dashboard](bench/index.html) charts `history.json`, one small chart per
-benchmark grouped by area (the sections of `cases.txt`), for CPU, speed or memory, with release
-tags and environment changes marked, and each point linking to its commit; it reads
+The [benchmark history dashboard](bench/index.html) reads `history.json` in three views: a list of
+the benchmarks with their CPU, speed and memory change since a release and the commits of their
+steps (worst first, with a benchmark's charts on a click), a heatmap of benchmarks by runs with the
+number of benchmarks each run made worse, and one chart of every benchmark with the movers in
+colour. Filters choose regressions, improvements, benchmarks that regressed then recovered, a
+release, an area or a name. A step compares a run with the previous run of its environment, as
+`check`; the change over a range is carried across an environment change only through a commit
+recorded in both, and otherwise starts again at 0. The dashboard reads
 `raw.githubusercontent.com/<repo>/bench-data/history.json`, another repository's with
 `?repo=<owner>/<name>` or any file with `?data=<url>`. To try it on a fork, enable the scheduled
 workflows in the fork's Actions tab (GitHub disables them on forks), or run `bench` by hand on main.
