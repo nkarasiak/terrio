@@ -1,0 +1,2792 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/xarray/">
+      
+      
+      
+      
+        <link rel="prev" href="../python/">
+      
+      
+        <link rel="next" href="../javascript/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>xarray - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              xarray
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#code-written-for-rioxarray" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Code written for rioxarray
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How it works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stac-items-as-a-cube" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        STAC items as a cube
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terrio-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        terrio operations
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="terrio operations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#zonal-statistics-of-cubes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Zonal statistics of cubes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement-with-rioxarray" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Agreement with rioxarray
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#subdatasets-gcps-and-rpcs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Subdatasets, GCPs and RPCs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#differences" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Differences
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#code-written-for-rioxarray" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Code written for rioxarray
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How it works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stac-items-as-a-cube" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        STAC items as a cube
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terrio-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        terrio operations
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="terrio operations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#zonal-statistics-of-cubes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Zonal statistics of cubes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement-with-rioxarray" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Agreement with rioxarray
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#subdatasets-gcps-and-rpcs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Subdatasets, GCPs and RPCs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#differences" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Differences
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="xarray">xarray</h1>
+<p><code>terrio.xarray</code> brings <a href="https://corteva.github.io/rioxarray/">rioxarray</a>'s API to terrio, without
+GDAL: rasters open lazily as xarray DataArrays, with rioxarray's dimensions, coordinates,
+attributes and encoding, and the <code>.terrio</code> accessor has rioxarray's <code>.rio</code> methods.</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"terrio[xarray]"</span><span class="w">   </span><span class="c1"># terrio, xarray and dask</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">terrio.xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">txr</span>
+
+<span class="n">url</span> <span class="o">=</span> <span class="s2">"https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n40w106/USGS_1_n40w106.tif"</span>
+<span class="n">dem</span> <span class="o">=</span> <span class="n">txr</span><span class="o">.</span><span class="n">open_rasterio</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">chunks</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># reads the headers only</span>
+<span class="n">ds</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_dataset</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">engine</span><span class="o">=</span><span class="s2">"terrio"</span><span class="p">)</span>              <span class="c1"># or through xarray's backend</span>
+
+<span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">crs</span><span class="p">,</span> <span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">transform</span><span class="p">(),</span> <span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">bounds</span><span class="p">(),</span> <span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">resolution</span><span class="p">()</span>
+<span class="n">boulder</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">clip_box</span><span class="p">(</span><span class="o">-</span><span class="mf">105.35</span><span class="p">,</span> <span class="mf">39.85</span><span class="p">,</span> <span class="o">-</span><span class="mf">105.15</span><span class="p">,</span> <span class="mf">40.0</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="s2">"EPSG:4326"</span><span class="p">)</span>  <span class="c1"># fetches its tiles only</span>
+<span class="n">utm</span> <span class="o">=</span> <span class="n">boulder</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">reproject</span><span class="p">(</span><span class="n">boulder</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">estimate_utm_crs</span><span class="p">(),</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">resampling</span><span class="o">=</span><span class="s2">"bilinear"</span><span class="p">)</span>
+<span class="n">utm</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">to_raster</span><span class="p">(</span><span class="s2">"boulder.tif"</span><span class="p">,</span> <span class="n">driver</span><span class="o">=</span><span class="s2">"COG"</span><span class="p">,</span> <span class="n">compress</span><span class="o">=</span><span class="s2">"DEFLATE"</span><span class="p">)</span>
+<span class="n">utm</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">to_raster</span><span class="p">(</span><span class="s2">"boulder.zarr"</span><span class="p">)</span>                    <span class="c1"># GeoZarr</span>
+<span class="n">utm</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"elevation"</span><span class="p">)</span><span class="o">.</span><span class="n">to_zarr</span><span class="p">(</span><span class="s2">"boulder_xarray.zarr"</span><span class="p">)</span>  <span class="c1"># georeferencing kept (CF)</span>
+
+<span class="n">merged</span> <span class="o">=</span> <span class="n">txr</span><span class="o">.</span><span class="n">merge_arrays</span><span class="p">([</span><span class="n">txr</span><span class="o">.</span><span class="n">open_rasterio</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"a.tif"</span><span class="p">,</span> <span class="s2">"b.tif"</span><span class="p">)])</span>
+</code></pre></div>
+<p>The <a href="../notebooks/">xarray notebook</a> runs these on real data, in Google Colab or locally.</p>
+<h2 id="code-written-for-rioxarray">Code written for rioxarray</h2>
+<p><code>terrio.xarray.register_rio_accessor()</code> registers the accessor as <code>.rio</code> too (unless rioxarray
+is imported, whose accessor stays), so that code written for rioxarray runs unchanged once
+<code>rioxarray.open_rasterio</code> becomes <code>terrio.xarray.open_rasterio</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">terrio.xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">txr</span>
+
+<span class="n">txr</span><span class="o">.</span><span class="n">register_rio_accessor</span><span class="p">()</span>
+<span class="n">da</span> <span class="o">=</span> <span class="n">txr</span><span class="o">.</span><span class="n">open_rasterio</span><span class="p">(</span><span class="s2">"dem.tif"</span><span class="p">,</span> <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">clipped</span> <span class="o">=</span> <span class="n">da</span><span class="o">.</span><span class="n">rio</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">geometries</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="s2">"EPSG:4326"</span><span class="p">)</span>  <span class="c1"># the same object as da.terrio</span>
+</code></pre></div>
+<p>CRSs are <code>terrio.rio.crs.CRS</code> objects, terrio's rasterio-compatible CRS class (they compare equal
+to <code>"EPSG:4326"</code>, EPSG codes and other CRSs). A grid mapping with only CF parameters (no
+<code>crs_wkt</code> or <code>spatial_ref</code>, as Daymet's Zarr) is read as rioxarray reads it through
+<code>pyproj.CRS.from_cf</code>, to the WKT GDAL writes for it (latitude_longitude, Lambert conformal conic,
+transverse Mercator, Albers, Lambert azimuthal equal area, polar stereographic, Mercator 2SP;
+others through pyproj when it is installed). Windows are <code>terrio.rio.windows.Window</code> (rasterio's
+work too); errors have rioxarray's names (<code>terrio.xarray.exceptions</code>: <code>MissingCRS</code>,
+<code>NoDataInBounds</code>, <code>OneDimensionalRaster</code>...).</p>
+<h2 id="how-it-works">How it works</h2>
+<ul>
+<li><strong>Lazy reads.</strong> <code>open_rasterio</code> reads a raster's headers and metadata. Its pixels are an xarray
+  <code>BackendArray</code> indexed through <code>explicit_indexing_adapter</code>: an index or slice of the array
+  reads that window of the bands it selects, and nothing else. GeoTIFFs and COGs (local, or
+  <code>https://</code>, <code>s3://</code>, <code>gs://</code>, <code>az://</code> and GDAL's <code>/vsicurl/</code> paths) are read tile by tile, and
+  remote ones fetch only the tiles a window needs, with HTTP range requests; JPEG 2000, Zarr and raw-layout
+  rasters (ENVI, EHdr, SRTM HGT; remote, only SRTM HGT) are also read by window; other formats (netCDF, ERDAS Imagine...)
+  are read into memory when first read.</li>
+<li><strong>Dask.</strong> <code>chunks</code> (an int, a dict, <code>True</code> or <code>"auto"</code> for chunks aligned on the file's blocks,
+  as rioxarray chooses them) makes dask arrays, with rioxarray's chunks. Reads are thread-safe
+  and parallel: each concurrent reader borrows a terrio raster of its own (lazily read files are
+  opened again, headers only). Each raster caches the bytes it fetched, so <code>lock=True</code> reads
+  through a single raster, one chunk at a time, which fetches the tiles chunks share (the bands
+  of a pixel-interleaved COG) once. Arrays pickle (paths, not file handles), for dask's process
+  and distributed schedulers.</li>
+<li><strong>Select before stacking.</strong> dask hands a selection down to the read only when the selection
+  follows the opened array directly: after <code>xr.concat</code> (dask's <code>concatenate</code> or <code>stack</code>), each
+  chunk the selection touches is read whole, then cut. Select the area of interest on each opened
+  array first, then concatenate. For a 10 km area over 10 Sentinel-2 dates of 12 bands, opened
+  with <code>chunks=True</code>, concatenating then selecting fetched 2.57 GB, and selecting then
+  concatenating 64 MB, as much as reading each file's window directly. rioxarray's arrays fetched
+  the same bytes in that setup.</li>
+<li><strong>Metadata.</strong> As rioxarray: <code>band</code>, <code>y</code> and <code>x</code> dimensions, coordinates at pixel centres (2-D
+  <code>xc</code> and <code>yc</code> for rotated grids), a <code>spatial_ref</code> coordinate with <code>crs_wkt</code>, <code>spatial_ref</code>,
+  <code>GeoTransform</code> and the CF grid mapping attributes of the CRS (as <code>pyproj.CRS.to_cf()</code> gives
+  them, derived here from the CRS's WKT), a <code>grid_mapping</code> encoding, tags (dataset and first
+  band) as attributes with numbers parsed, <code>_FillValue</code>, <code>scale_factor</code> and <code>add_offset</code>,
+  <code>long_name</code> from band descriptions, <code>units</code>, <code>AREA_OR_POINT</code>. <code>masked=True</code> masks nodata (or
+  alpha) pixels with NaN and moves <code>_FillValue</code> to the encoding; <code>mask_and_scale=True</code> also
+  applies scales and offsets. <code>overview_level</code> opens an overview (with GDAL's overview
+  geotransform and band metadata), <code>band_as_variable=True</code> opens bands as variables.</li>
+<li><strong>Operations.</strong> <code>clip_box</code> and <code>isel_window</code> select windows (lazily); <code>clip</code> rasterizes the
+  geometries with terrio's rasterizer (as <code>gdal_rasterize</code>); <code>reproject</code> and <code>reproject_match</code>
+  warp with terrio's implementation of GDAL's warper; <code>merge_arrays</code> runs <code>terrio.rio.merge</code>.
+  A dask array is reprojected lazily, with the pixels of the same array in memory: each chunk of
+  the result (<code>chunks=</code>, by default the size of the source's) reads the source pixels it needs.
+  The bands of a 3-D array are then warped together, in one chunk, unless the array has no nodata
+  value and the target's is NaN (the default for floating-point values). A NumPy array is warped
+  from the source pixels the result needs, copied once. An array georeferenced by GCPs or RPCs is
+  warped as <code>terrio.rio.warp.reproject</code> warps it (a dask array is computed first).
+  South-up arrays are flipped for the warper and the writers, and back.</li>
+<li><strong>Writing.</strong> <code>to_raster</code> writes with terrio's writers: GeoTIFF (<code>driver="COG"</code> for Cloud
+  Optimized GeoTIFFs, GDAL creation options such as <code>compress</code>, <code>tiled</code>, <code>blockxsize</code>,
+  <code>predictor</code>), Zarr (GeoZarr, with <code>.zarr</code>), netCDF, PNG and the other formats terrio writes,
+  with the CRS, transform, nodata, scales, offsets, band descriptions, tags and the source's
+  layout. Dask arrays are computed chunk by chunk into the writer's buffer (<code>compute=False</code>
+  returns a <code>dask.delayed</code>); terrio writers hold the whole output in memory and write the file
+  when closed.</li>
+<li><strong>Zarr.</strong> DataArrays opened or reprojected with terrio keep their georeferencing through
+  xarray's own <code>to_zarr</code> (the <code>spatial_ref</code> coordinate and <code>grid_mapping</code>, as rioxarray writes
+  them): terrio, rioxarray and GDAL read it back (open with <code>decode_coords="all"</code>).
+  <code>to_raster("x.zarr")</code> writes GeoZarr with terrio's Zarr writer, read by GDAL and rioxarray.
+  An array in memory, or read from a file as it is written, goes to a new store a strip of rows
+  at a time (about 64 MB, or one row of chunks or shards when that is larger), so that writing it
+  takes little more memory than it already holds.
+  A dask array written to a new store is written one block at a time as dask computes it, each
+  block to the whole chunks it covers (the dask chunks are rounded to the store's chunk shape,
+  the <code>blocksize</code> option or 256, or to its shards with <code>shard_size</code>), so that peak memory is a
+  few blocks; a failed computation removes the store, but a killed process leaves it with the
+  chunks written so far (the others read as the fill value; a chunk or shard being written when
+  it was killed may be truncated and fail to read), and it must be deleted before the path is
+  written again. Overviews (<code>overview_levels</code>) are written once the blocks are, each
+  from the level above it a strip at a time. Ground control points, RPCs, complex data and
+  rotated transforms are written from the whole array. <code>to_raster</code> writes a new store only: to write a region of an existing store or append
+  to one, use xarray's <code>to_zarr</code> with <code>region=</code> or <code>append_dim=</code>.</li>
+<li><strong>Icechunk.</strong> The arrays of an <a href="https://icechunk.io/">Icechunk</a> repository (Zarr with commits, branches
+  and tags) are opened by xarray through the <code>icechunk</code> package, and <code>.terrio</code> then works on them; they
+  are written the same way. <code>terrio.open_raster</code> and the CLI read a repository too, at the last
+  commit of <code>main</code> (see <a href="../formats/#icechunk">Icechunk</a>); xarray also opens other branches, tags and
+  commits. The example needs the <code>icechunk</code> package, which <code>terrio[xarray]</code> does not install:
+  <code>pip install icechunk</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">icechunk</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">xr</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">terrio.xarray</span>
+
+<span class="n">repo</span> <span class="o">=</span> <span class="n">icechunk</span><span class="o">.</span><span class="n">Repository</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">icechunk</span><span class="o">.</span><span class="n">local_filesystem_storage</span><span class="p">(</span><span class="s2">"dem.icechunk"</span><span class="p">))</span>
+<span class="n">session</span> <span class="o">=</span> <span class="n">repo</span><span class="o">.</span><span class="n">writable_session</span><span class="p">(</span><span class="s2">"main"</span><span class="p">)</span>
+<span class="n">dem</span> <span class="o">=</span> <span class="n">terrio</span><span class="o">.</span><span class="n">xarray</span><span class="o">.</span><span class="n">open_rasterio</span><span class="p">(</span><span class="s2">"dem.tif"</span><span class="p">)</span><span class="o">.</span><span class="n">to_dataset</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"dem"</span><span class="p">)</span>
+<span class="n">dem</span><span class="o">.</span><span class="n">to_zarr</span><span class="p">(</span><span class="n">session</span><span class="o">.</span><span class="n">store</span><span class="p">,</span> <span class="n">consolidated</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">(</span><span class="s2">"First version"</span><span class="p">)</span>
+
+<span class="n">store</span> <span class="o">=</span> <span class="n">repo</span><span class="o">.</span><span class="n">readonly_session</span><span class="p">(</span><span class="s2">"main"</span><span class="p">)</span><span class="o">.</span><span class="n">store</span>  <span class="c1"># or tag="v1", or snapshot_id="..."</span>
+<span class="n">dem</span> <span class="o">=</span> <span class="n">xr</span><span class="o">.</span><span class="n">open_zarr</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">consolidated</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">decode_coords</span><span class="o">=</span><span class="s2">"all"</span><span class="p">)[</span><span class="s2">"dem"</span><span class="p">]</span>
+<span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">reproject</span><span class="p">(</span><span class="s2">"EPSG:4326"</span><span class="p">)</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">to_raster</span><span class="p">(</span><span class="s2">"dem_4326.tif"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="stac-items-as-a-cube">STAC items as a cube</h2>
+<p><code>open_stac</code> opens STAC items as a lazy Dataset with one variable per asset along <code>time</code>, <code>y</code> and
+<code>x</code>, for items whose assets share one CRS and one pixel lattice (the same pixel size, origins a
+whole number of pixels apart), such as the Sentinel-2 tiles of one UTM zone. With <code>dst_crs</code>, items
+in other CRSs are reprojected onto that lattice:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">terrio.xarray</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">txr</span>
+
+<span class="n">cube</span> <span class="o">=</span> <span class="n">txr</span><span class="o">.</span><span class="n">open_stac</span><span class="p">(</span>
+    <span class="n">items</span><span class="p">,</span>                       <span class="c1"># pystac Items or an ItemCollection, or STAC item dicts</span>
+    <span class="p">[</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"green"</span><span class="p">,</span> <span class="s2">"nir"</span><span class="p">],</span>     <span class="c1"># one variable each (default: the data GeoTIFF assets)</span>
+    <span class="n">geometry</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mf">105.2</span><span class="p">,</span> <span class="mf">40.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">105.1</span><span class="p">,</span> <span class="mf">40.1</span><span class="p">),</span>  <span class="c1"># bounds, GeoJSON, a GeoDataFrame, a file...</span>
+    <span class="n">chunks</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                 <span class="c1"># whole multiples of the COGs' tiles</span>
+    <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                 <span class="c1"># nodata and uncovered pixels as NaN, left out of the mean</span>
+<span class="p">)</span>
+<span class="n">cube</span><span class="o">.</span><span class="n">red</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="s2">"time"</span><span class="p">)</span><span class="o">.</span><span class="n">compute</span><span class="p">()</span>
+</code></pre></div>
+<ul>
+<li><code>geometry</code> is used before any file is opened: items whose <code>bbox</code> misses it are dropped, and the
+  cube covers its bounds, aligned to the pixel lattice (without it, the union of the items).
+  <code>crs</code> is the CRS of a geometry that has none (default EPSG:4326). Pixels outside the geometry
+  itself are not masked: use <code>clip</code>.</li>
+<li>The grid comes from the items' <code>proj:code</code>, <code>proj:epsg</code> or <code>proj:wkt2</code>, <code>proj:transform</code> and
+  <code>proj:shape</code>; items without them are opened (in parallel, after the footprint filter). One file per asset is
+  opened for its data type, nodata value and tile size, and checked against its <code>proj:*</code> (the
+  other items' metadata is trusted, their data type is checked when read).</li>
+<li>One dask task per variable and chunk reads the windows of the items covering the chunk, fetching
+  only the tiles they need. Each item is one time step (one per day with <code>merge_days</code>), sorted by
+  datetime, with an <code>id</code> coordinate. The native data type is kept, nodata is <code>_FillValue</code> (pixels no item covers get it,
+  or 0), and the CRS is the <code>spatial_ref</code> grid mapping.</li>
+<li><code>chunks=True</code> puts one time step in a chunk. For a reduction over time, such as a median, put them
+  all in one, <code>chunks={"time": -1, "y": 1024, "x": 1024}</code>: a chunk reads up to 8 files at once (or
+  <code>terrio.set_max_threads</code>, if lower), and the chunks computed at the same time share 16 such reads.</li>
+<li><code>masked=True</code> masks nodata values (each item's <code>raster:bands</code> nodata, else that of the first
+  item's file; not alpha bands or internal masks) and pixels no item covers with NaN: integers
+  of up to 16 bits become float32, as with <code>open_rasterio(masked=True)</code>. <code>mask_and_scale=True</code>
+  also applies each item's <code>raster:bands</code> scale and offset (else those of the first item's
+  file), item by item: Sentinel-2's offset changed in 2022.</li>
+<li><code>dst_crs</code> is for an area whose items are in several CRSs, such as Sentinel-2 tiles on both sides
+  of a UTM zone boundary: <code>open_stac(items, ["red"], geometry=area, dst_crs="EPSG:32631")</code>. It must
+  be the CRS of one item at least. The items in it are read as they are (without another
+  <code>resolution</code>); the others are reprojected
+  when computed, each chunk from the window it needs, with <code>resampling</code> (default <code>"nearest"</code>) and
+  the pixels <code>terrio.rio.warp.reproject</code> gives for the whole file. Without <code>geometry</code>, the cube
+  covers all the items; it is lazy, so only the parts selected and computed are read.</li>
+<li><code>merge_days=True</code> makes one time step of the items of each day, such as the tiles of one satellite
+  pass, instead of one for each item. The day is the solar day at the cube's centre. Each pixel is
+  the first valid one, from the items in the cube's CRS, then from the reprojected ones, in time
+  order: each item is read only around the pixels that the ones before left out. A pixel valid in
+  none of them is as one no item covers. Without <code>mask_and_scale</code>, valid pixels keep their stored
+  values, so items of one day should share a scale and offset.</li>
+<li>Bands of several pixel sizes share a cube of the finest ones:
+  <code>open_stac(items, ["red", "swir16", "scl"])</code> has 10 m pixels, with the 20 m bands enlarged by
+  <code>resampling</code>: one method (default <code>"nearest"</code>), or one per band, <code>"*"</code> being the others:
+  <code>resampling={"scl": "nearest", "*": "bilinear"}</code> keeps the classes of <code>scl</code>.</li>
+<li><code>like=cube</code> takes the grid of a DataArray or Dataset: its CRS, pixels, extent and coordinates,
+  instead of <code>geometry</code>, <code>crs</code>, <code>dst_crs</code> and <code>resolution</code>. Two sensors then share a grid, each
+  with its own dates and bands: <code>landsat = open_stac(landsat_items, ["red"], like=sentinel2)</code>. The
+  grid can be in a CRS that no item is in.</li>
+<li><code>resolution</code> coarser than the items' pixels, such as <code>resolution=60</code> for Sentinel-2, reads much
+  less: each file is resampled with <code>resampling</code> from its coarsest overview whose pixels are not
+  larger than that (its full resolution when it has none, or for <code>"sum"</code>). A finer one
+  upsamples each file. The cube's pixel edges are at whole multiples of the resolution, so cubes of
+  different searches line up.</li>
+<li>Without <code>dst_crs</code>, an item in another CRS raises an error naming it, and so does, without
+  another <code>resolution</code>, an item of the cube's CRS that is off the lattice. Items of one band with
+  several pixel sizes need a <code>resolution</code>. Search URLs are not supported. An item whose
+  footprint touches the geometry is checked against the grid even when none of its pixels is in the
+  cube. Remote files are read in dask's threads, so their credentials come from the environment
+  variables of the process.</li>
+<li>Hrefs are opened as given, with the process's credentials: any local path, URL or bucket those
+  credentials reach. Open items from catalogs you trust.</li>
+</ul>
+<h2 id="api">API</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Covered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>open_rasterio</code></td>
+<td><code>filename</code> (paths, URLs, <code>terrio.rio</code> datasets), <code>parse_coordinates</code>, <code>chunks</code>, <code>cache</code>, <code>lock</code>, <code>masked</code>, <code>mask_and_scale</code> (with <code>_Unsigned</code>), <code>default_name</code>, <code>decode_times</code>, <code>decode_timedelta</code>, <code>band_as_variable</code>, <code>overview_level</code>; netCDF extra dimensions and ENVI metadata as coordinates</td>
+</tr>
+<tr>
+<td><code>xr.open_dataset(..., engine="terrio")</code>, <code>xr.open_dataarray</code></td>
+<td>rioxarray's backend options (<code>mask_and_scale=True</code> by default), <code>overview_level</code>, <code>open_kwargs</code>, <code>drop_variables</code></td>
+</tr>
+<tr>
+<td>DataArray and Dataset <code>.terrio</code></td>
+<td><code>crs</code>, <code>write_crs</code>, <code>set_crs</code>, <code>estimate_utm_crs</code>, <code>grid_mapping</code>, <code>write_grid_mapping</code>, <code>transform(recalc=)</code>, <code>write_transform</code>, <code>write_coordinate_system</code>, <code>bounds</code>, <code>transform_bounds</code>, <code>resolution</code>, <code>shape</code>, <code>width</code>, <code>height</code>, <code>count</code>, <code>x_dim</code>, <code>y_dim</code>, <code>set_spatial_dims</code>, <code>set_attrs</code>, <code>update_attrs</code>, <code>set_encoding</code>, <code>update_encoding</code>, <code>isel_window</code> (<code>pad</code>), <code>slice_xy</code>, <code>clip_box</code> (<code>crs</code>, <code>auto_expand</code>), <code>clip</code> (<code>crs</code>, <code>all_touched</code>, <code>drop</code>, <code>invert</code>, <code>from_disk</code>), <code>pad_box</code>, <code>reproject</code> (<code>dst_crs</code>, <code>resolution</code>, <code>shape</code>, <code>transform</code>, <code>resampling</code>, <code>nodata</code>, <code>chunks</code>), <code>reproject_match</code>, <code>interpolate_na</code> (with SciPy), <code>to_raster</code> (<code>driver</code>, <code>dtype</code>, <code>tags</code>, <code>windowed</code>, <code>recalc_transform</code>, <code>compute</code>, creation options); Datasets: <code>vars</code></td>
+</tr>
+<tr>
+<td>DataArray <code>.terrio</code> only</td>
+<td><code>nodata</code>, <code>encoded_nodata</code>, <code>write_nodata</code> (<code>encoded</code>), <code>set_nodata</code>, <code>pad_xy</code>, <code>to_rasterio_dataset</code></td>
+</tr>
+<tr>
+<td><code>terrio.xarray</code></td>
+<td><code>open_stac</code> (<code>assets</code>, <code>geometry</code>, <code>crs</code>, <code>dst_crs</code>, <code>resolution</code>, <code>like</code>, <code>resampling</code>, <code>merge_days</code>, <code>chunks</code>, <code>masked</code>, <code>mask_and_scale</code>), <code>merge_arrays</code>, <code>merge_datasets</code> (<code>bounds</code>, <code>res</code>, <code>nodata</code>, <code>method</code>, <code>crs</code>), <code>register_rio_accessor</code>, <code>set_options</code> (<code>export_grid_mapping</code>, <code>skip_missing_spatial_dims</code>), <code>crs_to_cf</code>, <code>exceptions</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="terrio-operations">terrio operations</h2>
+<p>Beyond rioxarray's API, the accessor runs terrio's raster operations on the array in memory.
+Each takes the keyword arguments of the terrio function of the same name and gives what that
+function gives on the array written to a file: a DataArray on the same grid, or a
+<code>terrio.Layer</code> for vector results.</p>
+<div class="highlight"><pre><span></span><code><span class="n">slope</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">dem</span><span class="p">(</span><span class="s2">"slope"</span><span class="p">)</span>  <span class="c1"># hillshade, aspect, TRI, TPI, roughness...</span>
+<span class="n">stats</span> <span class="o">=</span> <span class="n">dem</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">zonal_stats</span><span class="p">(</span><span class="s2">"zones.gpkg"</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"max"</span><span class="p">])</span>  <span class="c1"># a terrio.Layer</span>
+<span class="n">stats</span><span class="o">.</span><span class="n">to_geopandas</span><span class="p">()</span>
+<span class="n">classes</span> <span class="o">=</span> <span class="n">txr</span><span class="o">.</span><span class="n">rasterize</span><span class="p">(</span><span class="s2">"zones.gpkg"</span><span class="p">,</span> <span class="n">like</span><span class="o">=</span><span class="n">dem</span><span class="p">,</span> <span class="n">attribute</span><span class="o">=</span><span class="s2">"class_id"</span><span class="p">)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Methods</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DataArray and Dataset <code>.terrio</code>, band by band</td>
+<td><code>dem</code>, <code>sieve</code>, <code>proximity</code>, <code>fill_nodata</code>, <code>reclassify</code>, <code>viewshed</code></td>
+</tr>
+<tr>
+<td>DataArray <code>.terrio</code>, a <code>terrio.Layer</code></td>
+<td><code>polygonize</code>, <code>contour</code>, <code>footprint</code>, <code>zonal_stats</code> (2-D)</td>
+</tr>
+<tr>
+<td>Dataset <code>.terrio</code>, a <code>terrio.Layer</code></td>
+<td><code>zonal_stats</code> (2-D variables; columns prefixed with the variables' names)</td>
+</tr>
+<tr>
+<td><code>terrio.xarray</code></td>
+<td><code>rasterize(src, like)</code>: vectors burnt on the grid of a DataArray or Dataset</td>
+</tr>
+</tbody>
+</table>
+<p>Zones and vectors to burn may be any vector input of terrio's Python API (a path, a <code>Layer</code>, a
+GeoDataFrame, Shapely geometries, GeoJSON, WKT, bounds...; see
+<a href="../python/#vector-inputs">Vector inputs</a>); geometries without a CRS of their own are in the
+array's CRS, as <code>clip</code> reads them.</p>
+<h3 id="zonal-statistics-of-cubes">Zonal statistics of cubes</h3>
+<p>On an array with other dimensions than its spatial ones (<code>time</code>, <code>band</code>...), <code>zonal_stats</code>
+reduces every 2-D slice and returns a cube indexed by the zones' geometries:</p>
+<div class="highlight"><pre><span></span><code><span class="n">ndvi</span> <span class="o">=</span> <span class="n">cube</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">zonal_stats</span><span class="p">(</span><span class="s2">"zones.gpkg"</span><span class="p">,</span> <span class="n">stats</span><span class="o">=</span><span class="p">[</span><span class="s2">"mean"</span><span class="p">,</span> <span class="s2">"median"</span><span class="p">])</span>  <span class="c1"># (geometry, time, statistic)</span>
+<span class="n">ndvi</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">statistic</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">)</span>  <span class="c1"># one time series per zone</span>
+<span class="n">ndvi</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">crs</span>  <span class="c1"># the zones' CRS</span>
+</code></pre></div>
+<p>An array with one extra dimension of length 1 (such as the <code>band</code> of <code>open_rasterio</code>) is a cube
+too, so it no longer gives a <code>Layer</code> with <code>bands=</code>. Squeeze the dimension first
+(<code>da.squeeze("band", drop=True)</code>) to keep the <code>Layer</code>.</p>
+<ul>
+<li><code>geometry</code>: the zones' Shapely geometries, in their own CRS (written as the grid mapping), with
+  the zones' attributes as coordinates along it. An attribute named like one of the result's
+  coordinates or Dataset variables gets <code>_2</code>, <code>_3</code>... Duplicate zone geometries remain
+  separate rows with a non-unique geometry index; select by position to distinguish them.</li>
+<li>Then the array's other dimensions, and <code>statistic</code>, one entry per statistic.
+  Input dimensions or coordinates named <code>geometry</code> or <code>statistic</code> must be renamed first.</li>
+<li>float32 for float32 data unless <code>count</code> or <code>variety</code> is requested, then float64
+  for every statistic to preserve integer counts above 2<strong>24 (exact through 2</strong>53);
+  float64 for other input types. NaN where a zone has no valid pixel.</li>
+<li>A Dataset gives one such variable per spatial variable, sharing <code>geometry</code>.</li>
+</ul>
+<p>Options: <code>stats</code>, <code>all_touched</code>, <code>fractional</code>, <code>layer</code> and <code>batch_bytes</code>. The cube is reduced a
+few slices at a time (whole dask chunks of its first other dimension), holding about
+<code>batch_bytes</code> (512 MiB by default): only the strips holding zone pixels are read, and of a dask
+array only the chunks near a zone are computed, each once. Variables of a Dataset on one grid
+are read in one dask computation.
+A chunk larger than <code>batch_bytes</code> warns. Sorted statistics budget the complete values of
+zones open at the same time,
+including overlapping zones, temporary bins, ranks and fractional sorting pairs.
+Input reads and retained values are estimates, excluding the result, zone index and
+allocator overhead; <code>batch_bytes</code> is not a hard process memory limit.
+The same budget applies to 2-D variables in mixed Datasets.</p>
+<p>Limits: the zones are rasterized once per grid and strip height, and their geometries held
+in memory; the result is held in memory (zones × slices × statistics); strips never cross a
+dask chunk edge, so chunks
+of very uneven heights (or a prime common height) give strips of a few rows, which reads the
+same data in more, smaller pieces. Weighted statistics are not available on cubes.</p>
+<p>The other raster operations support two or three dimensions and compute dask arrays first;
+<code>zonal_stats</code> also supports cubes with any number of dimensions. Pixels masked
+on read (<code>masked=True</code>) go back to terrio with the file's nodata value. Floating-point results
+come back masked, with the nodata value in the encoding.</p>
+<h2 id="agreement-with-rioxarray">Agreement with rioxarray</h2>
+<p><code>scripts/compare_xarray_with_rioxarray.py</code> runs every check twice, with rioxarray 0.23 (rasterio
+1.5, GDAL 3.12) and with <code>terrio.xarray</code>, and compares the results with
+<code>xarray.testing.assert_identical</code> (dimensions, coordinates, values with NaNs, attributes, the
+<code>spatial_ref</code> coordinate and its attributes), the encodings (<code>_FillValue</code>, <code>dtype</code>,
+<code>scale_factor</code>, <code>add_offset</code>, <code>grid_mapping</code>, <code>preferred_chunks</code>, <code>rasterio_dtype</code>) and dask
+chunks. Files written by <code>to_raster</code> are read back by rioxarray, terrio and rasterio; reads of
+files served over HTTP count the bytes fetched by each library. It covers synthetic GeoTIFFs
+written by GDAL (uint8 RGB with nodata and descriptions, int16 with scale, offset and overviews,
+float32 with NaN nodata, uint16, float64), the real files of <code>terrio-data</code> (DEMs with NaN,
+-999999, -inf and -32768 nodata, multiband Landsat, COGs with overviews, four USGS 3DEP tiles to
+merge, NAD83, UTM, Web Mercator and Albers CRSs) and the 3DEP COG on Amazon S3. The pytest suite
+(<code>python/tests/test_xarray_vs_rioxarray.py</code>) runs the same checks when rioxarray is installed.</p>
+<p>With the real files and the remote COG, 257 checks:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Checks</th>
+<th>Identical</th>
+<th>Identical but the CRS's WKT text</th>
+<th>Within tolerance</th>
+<th>Differ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>open (default, masked, mask_and_scale, chunks, overviews, band_as_variable, engine)</td>
+<td>130</td>
+<td>122</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>isel and sel (slices, steps, points, fancy indexing)</td>
+<td>12</td>
+<td>10</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>windows read over HTTP (bytes fetched)</td>
+<td>11</td>
+<td>8</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>properties and metadata writers</td>
+<td>15</td>
+<td>15</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>clip_box and clip</td>
+<td>25</td>
+<td>22</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>pad_box and pad_xy</td>
+<td>9</td>
+<td>8</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>reproject and reproject_match</td>
+<td>33</td>
+<td>13</td>
+<td>0</td>
+<td>20</td>
+<td>0</td>
+</tr>
+<tr>
+<td>merge_arrays and merge_datasets</td>
+<td>3</td>
+<td>1</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>to_raster (read back by rioxarray, terrio and rasterio)</td>
+<td>13</td>
+<td>13</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Zarr (xarray's to_zarr, GeoZarr)</td>
+<td>2</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>interpolate_na</td>
+<td>3</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>remote COG</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>all</strong></td>
+<td><strong>257</strong></td>
+<td><strong>216</strong></td>
+<td><strong>20</strong></td>
+<td><strong>21</strong></td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The CRS's WKT text.</strong> For two of the GeoTIFFs (the NAD83 3DEP tiles, an Albers CRS stored as
+  ESRI WKT), terrio writes the CRS's WKT differently from GDAL (<code>298.257222101</code> against GDAL's
+  <code>298.257222101004</code> for GRS 1980's inverse flattening, other names): the CRSs are the same, and
+  so are the CF attributes but the ones derived from the text (<code>inverse_flattening</code>, names).
+  Everything else is identical.</li>
+<li><strong>Within tolerance.</strong> Reprojections compute GDAL's suggested output grid with terrio's
+  arithmetic: transforms agree to 1e-15 (relative), which moves pixel-centre coordinates by as
+  much; with nearest-neighbour resampling, pixels are identical. Bilinear and cubic kernels sum
+  their weights in another order than GDAL (values within 1e-9, relative; integer outputs within
+  float rounding of x.5 can round either way, by 1) and, next to nodata pixels, GDAL's warper
+  renormalizes weights differently (under 1% of the pixels of rasters with nodata).</li>
+<li><strong>Bytes fetched.</strong> A window read over HTTP fetches only the tiles it needs: 0.4 to 1.6 MB of 6
+  to 52 MB files, within 15% of what GDAL fetches; opening fetches 0.13 MB of headers (GDAL:
+  0.02 MB). With dask, each concurrent reader opens the file again (headers only) and caches its
+  own tiles, so the four band chunks of a pixel-interleaved Landsat COG fetch a window's tiles
+  four times (2.8 MB, against 0.64 MB for GDAL, whose block cache is shared); with <code>lock=True</code>,
+  reads go through one raster and fetch them once (0.66 MB).</li>
+</ul>
+<h2 id="subdatasets-gcps-and-rpcs">Subdatasets, GCPs and RPCs</h2>
+<p>A file of subdatasets (netCDF, HDF5, Zarr groups) opens as rioxarray opens it: a Dataset of its
+variables, one per shape (a list of Datasets when their shapes differ), filtered with <code>group=</code> and
+<code>variable=</code> as rioxarray filters them, the file's global attributes on the Dataset and each
+variable's own on its array, with <code>time</code> and other netCDF dimensions as coordinates. The
+netCDF reader gives GDAL's metadata (<code>NC_GLOBAL#...</code>, <code>var#attr</code>, <code>NETCDF_DIM_*</code>, band items),
+values outside a variable's <code>valid_range</code> read as nodata, and packed variables' scales and
+offsets, as GDAL reads them.</p>
+<p>Images georeferenced by ground control points or RPCs open without <code>x</code> and <code>y</code> coordinates, their
+GCPs and RPCs stored in the grid mapping variable as rioxarray stores them (<code>get_gcps</code>,
+<code>write_gcps</code>, <code>get_rpcs</code>, <code>write_rpcs</code>); <code>to_raster</code> writes them back, rows as they are, and
+<code>reproject</code> warps through the GCPs or the RPCs (with GDAL's <code>RPC_*</code> options, such as
+<code>RPC_HEIGHT</code> or <code>RPC_DEM</code>), as rioxarray does. An image with both (ICEYE quicklooks) is warped
+through its GCPs, as GDAL picks them, where rioxarray passes both to rasterio, which refuses
+them.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">terrio.xarray</span><span class="w"> </span><span class="kn">import</span> <span class="n">open_rasterio</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">open_rasterio</span><span class="p">(</span><span class="s2">"ESACCI-SOILMOISTURE-L3S-SSMV-COMBINED-20200101000000-fv09.1.nc"</span><span class="p">)</span>  <span class="c1"># sm, flag, t0...</span>
+<span class="n">sm</span> <span class="o">=</span> <span class="n">open_rasterio</span><span class="p">(</span><span class="s2">"soil.nc"</span><span class="p">,</span> <span class="n">variable</span><span class="o">=</span><span class="p">[</span><span class="s2">"sm"</span><span class="p">,</span> <span class="s2">"flag"</span><span class="p">])</span>
+<span class="n">grd</span> <span class="o">=</span> <span class="n">open_rasterio</span><span class="p">(</span><span class="s2">"https://iceye-open-data-catalog.s3.amazonaws.com/.../ICEYE_..._GRD.tif"</span><span class="p">)</span>
+<span class="n">grd</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">get_gcps</span><span class="p">()</span>                     <span class="c1"># 100 ground control points</span>
+<span class="n">utm</span> <span class="o">=</span> <span class="n">grd</span><span class="o">.</span><span class="n">terrio</span><span class="o">.</span><span class="n">reproject</span><span class="p">(</span><span class="s2">"EPSG:32633"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</code></pre></div>
+<p>On an ESA CCI soil moisture netCDF (8 variables), ICEYE GRD (GCPs, a 1 GB COG read by window) and
+quicklook (RPCs) images, every variable, coordinate and attribute, the GCPs and RPCs, the files
+<code>to_raster</code> writes and a reprojection through the GCPs are identical to rioxarray's.</p>
+<h2 id="differences">Differences</h2>
+<ul>
+<li>Only the CF convention is written (<code>convention="CF"</code>); Zarr <code>proj:</code> and <code>spatial:</code> attributes
+  are read.</li>
+<li>Metadata of formats other than GeoTIFF comes from terrio's readers: tags, band descriptions,
+  block shapes (<code>preferred_chunks</code>) and <code>.aux.xml</code> statistics of netCDF, Zarr, JPEG 2000 or
+  GeoPackage rasters can differ from GDAL's; pixels, coordinates and CRSs are the same. Over
+  HTTP, terrio does not read <code>.aux.xml</code> sidecar files.</li>
+<li>terrio writes north-up or south-up grids, not rotated ones. Writers other than GeoTIFF do not
+  store band scales and offsets: <code>to_raster</code> warns when it would lose them.</li>
+<li><code>clip</code> also takes a GeoDataFrame or GeoSeries, a vector file path, Arrow data or a terrio
+  <code>Layer</code> (each with its own CRS), a GeoJSON Feature or FeatureCollection, a single geometry,
+  WKT, or <code>(xmin, ymin, xmax, ymax)</code> bounds; rioxarray takes an iterable of geometries.</li>
+<li><code>clip(from_disk=True)</code> of an overview clips in memory. <code>estimate_utm_crs</code> knows the WGS 84,
+  NAD83 and NAD27 UTM zones. Complex data types are not supported.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../python/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Python">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Python
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../javascript/" class="md-footer__link md-footer__link--next" aria-label="Next: JavaScript">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                JavaScript
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

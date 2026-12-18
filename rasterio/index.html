@@ -1,0 +1,2540 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/rasterio/">
+      
+      
+      
+      
+        <link rel="prev" href="../gdal/">
+      
+      
+        <link rel="next" href="../formats/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Coming from rasterio - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Coming from rasterio
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How it works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement-with-rasterio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Agreement with rasterio
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-rio-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The <code>rio</code> command line
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-covered" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Not covered
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        How it works
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#agreement-with-rasterio" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Agreement with rasterio
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-rio-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The <code>rio</code> command line
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-covered" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Not covered
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="coming-from-rasterio">Coming from rasterio</h1>
+<p><code>terrio.rio</code> is a rasterio-compatible API on top of terrio. Typical rasterio scripts switch with
+an import change:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">terrio.rio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rasterio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">terrio.rio.windows</span><span class="w"> </span><span class="kn">import</span> <span class="n">Window</span>
+
+<span class="k">with</span> <span class="n">rasterio</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"dem.tif"</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
+    <span class="n">profile</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">profile</span>
+    <span class="n">dem</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="n">Window</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">512</span><span class="p">,</span> <span class="mi">512</span><span class="p">),</span> <span class="n">masked</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="n">profile</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">compress</span><span class="o">=</span><span class="s2">"deflate"</span><span class="p">,</span> <span class="n">predictor</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">rasterio</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"dem_x2.tif"</span><span class="p">,</span> <span class="s2">"w"</span><span class="p">,</span> <span class="o">**</span><span class="n">profile</span><span class="p">)</span> <span class="k">as</span> <span class="n">dst</span><span class="p">:</span>
+    <span class="n">dst</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">dem</span><span class="o">.</span><span class="n">filled</span><span class="p">()</span> <span class="o">*</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="n">Window</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">512</span><span class="p">,</span> <span class="mi">512</span><span class="p">))</span>
+</code></pre></div>
+<p><code>from rasterio.x import y</code> becomes <code>from terrio.rio.x import y</code>. Nothing else changes: band
+indexes start at 1, transforms are <code>affine.Affine</code> objects, windows are rasterio's (fractional
+offsets and sizes included), reads of datasets with nodata (or an alpha band) give masked arrays,
+and errors are rasterio's (<code>RasterioIOError</code>, <code>CRSError</code>, <code>WindowError</code>...), raised for the same
+misuse.</p>
+<p>It needs only NumPy and <a href="https://github.com/rasterio/affine">affine</a> (installed with terrio);
+<code>terrio.rio.plot</code> uses matplotlib when it is installed.</p>
+<h2 id="how-it-works">How it works</h2>
+<ul>
+<li><strong>Reading.</strong> GeoTIFFs and COGs, local or remote (<code>https://</code>, <code>s3://</code>, <code>gs://</code>, <code>az://</code>, GDAL's
+  <code>/vsicurl/</code> and <code>/vsis3/</code>), are read lazily by window: opening reads the headers, a read
+  decodes (and for remote files fetches) only the tiles it needs. JPEG 2000 files (Sentinel-2
+  bands) are read the same way, as GDAL's JP2OpenJPEG driver reads them: their resolution levels
+  are the overviews, and a window decodes only the tiles, precincts and code blocks it covers.
+  Reads at a lower resolution go through the overviews as GDAL's would, with GDAL's choice of
+  overview and its nearest-neighbour arithmetic. Average and RMS on paletted bands use the
+  selected level's colors and return the closest palette index on the core read path.
+  Reads using PAM nodata overrides, explicitly opened overview levels, subclass hooks or
+  other fallback conditions still resample palette indices numerically. Out-of-range integer
+  conversions of palette nodata are unsupported for Average/RMS. Other windowed formats terrio
+  supports (such as Zarr, GeoPackage tile pyramids named by <code>.gpkg</code> paths or <code>GPKG:</code> selectors
+  (remote ones of at most 256 KiB, and larger remote ones whose tile table lacks an exact tile-key
+  index, are read whole),
+  GRIB, local ENVI, local ERDAS Imagine, local non-interlaced PNG and local 8-bit baseline and
+  progressive JPEGs with one or three components and integer sampling ratios)
+  also open as window sources, while formats
+  without a lazy window reader (such as ASCII grids, GeoPackage gridded coverages, remote PNG/JPEG,
+  interlaced PNG and CMYK/YCCK JPEG) are read whole when opened. A numeric netCDF variable or HDF5
+  dataset named by a local file with a recognized netCDF or HDF5 extension (extensionless files
+  open by content and decode whole) or by an explicit <code>NETCDF:</code>/<code>HDF5:</code> subdataset name (a remote
+  file is downloaded once per open; with GDAL built, eligible failures fall back to GDAL, which
+  downloads it again, while resource refusals are terminal) is read by window, from the chunks or
+  rows a window covers, except that VRT and STAC sources opened under an eager budget skip the
+  window opener and decode eligible variables whole, a full-extent all-bands natural-order window
+  uses the whole decoder, user-block files opened through the HDF5 driver on targets other than
+  Unix and Windows (such as WASI) are read whole at open so the byte-backed copy is not retained,
+  the netCDF window opener delegates to the ordinary open path on targets without Unix or Windows
+  positional file storage (such as WASI, without guaranteeing that netCDF-4 files open natively
+  there), and complex,
+  pixel-interleaved, geolocated, half-float, and other layouts
+  <code>docs/formats.md</code> lists are read whole (while unsupported inputs it lists, such as numeric scalar
+  datasets, are refused by the native reader at open, with an eligible GDAL fallback when built).</li>
+<li><strong>Georeferencing.</strong> Rotated and south-up transforms are read and written (a GeoTIFF
+  <code>ModelTransformationTag</code>, as GDAL writes them) and warped as GDAL warps them; GCPs (GeoTIFF tie
+  points) are read and written, and warped with GDAL's GCP transformers: a homography from 4 or 5
+  GCPs, a polynomial of order 1 to 3 (<code>MAX_GCP_ORDER</code>) or thin plate splines
+  (<code>SRC_METHOD=GCP_TPS</code>), as <code>gdalwarp</code> does; <code>transform.xy</code>, <code>rowcol</code> and <code>GCPTransformer</code> work
+  with GCPs. RPCs are read (the GeoTIFF <code>RPCCoefficientTag</code>, <code>_RPC.TXT</code> and <code>.RPB</code> sidecars) and
+  written, and used as GDAL's RPC transformer uses them: <code>RPCTransformer</code> (with rasterio's
+  <code>rpc_options</code>: <code>RPC_HEIGHT</code>, <code>RPC_HEIGHT_SCALE</code>, <code>RPC_DEM</code>, <code>RPC_DEMINTERPOLATION</code>,
+  <code>RPC_DEM_MISSING_VALUE</code>, <code>RPC_DEM_SRS</code>, <code>RPC_PIXEL_ERROR_THRESHOLD</code>, <code>RPC_MAX_ITERATIONS</code>),
+  <code>transform.xy</code>/<code>rowcol</code> with RPCs, <code>xy</code>/<code>index</code> with <code>TransformMethod.rpcs</code>, and
+  <code>warp.reproject(..., rpcs=...)</code>, <code>calculate_default_transform(..., rpcs=...)</code> and <code>WarpedVRT</code>
+  (a dataset without a transform is warped by its GCPs, else its RPCs, or by its RPCs with
+  <code>SRC_METHOD="RPC"</code>), with the same coordinates and pixels as rasterio.</li>
+<li><strong>Metadata.</strong> Profiles, tags, band descriptions, scales, offsets, units, color interpretation,
+  color tables, block shapes, overviews and mask flags are read from the TIFF tags as GDAL reads
+  them (<code>GDAL_METADATA</code>, <code>GDAL_NODATA</code>, <code>TIFFTAG_*</code> items, the <code>IMAGE_STRUCTURE</code> domain), and from
+  <code>.aux.xml</code> sidecars. Under <code>TERRIO_DISABLE_READDIR_ON_OPEN=EMPTY_DIR</code> (or
+  <code>GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR</code>), in the environment or an <code>Env</code>, the <code>.aux.xml</code>,
+  <code>.ovr</code>, <code>.msk</code>, world and RPC files of a local dataset are not read, and <code>files</code> lists none of
+  them, nor a <code>.hdr</code> other than the header of an ENVI or EHdr raster. For options with aliases,
+  the innermost <code>Env</code> mentioning either name wins over outer environments and process
+  variables. Within one scope, the <code>TERRIO_</code> name has priority. <code>None</code> or a blank scoped value
+  unsets the logical option, including values supplied through its other alias.</li>
+<li><strong>Writing.</strong> Writers (<code>w</code>, <code>w+</code>, <code>r+</code>) hold their pixels in memory and write the file when
+  closed: incremental and windowed writes work in any order. Rasters larger than
+  <code>TERRIO_RIO_IN_MEMORY_LIMIT</code> bytes (512 MB by default) keep their pixels in a temporary file
+  next to the output instead, mapped in memory, and GeoTIFFs are then written in rows of blocks
+  (<code>terrio.GeoTiffWriter</code>), without the raster in RAM. The temporary file has no name (on
+  Windows, it is opened to be deleted once closed), so that it goes with the process however
+  that ends, and it holds only the blocks written: blocks never written are nodata (or 0)
+  without that value being written to the file when it is created, or read back from it when
+  the GeoTIFF is written in rows.
+  <code>shutil.copy</code> writes such a GeoTIFF, and a
+  COG, from its source as it writes them, a row of a COG's tiles at a time, the COG's overviews
+  computed as the rows come, without an unbounded source array or temporary pixel staging file.
+  Taller source blocks are read in slabs of up to 16 MiB (at least one output tile row), aligned
+  to source and output rows when that fits, then fed to the COG writer one tile row at a time.
+  Whole-image strips taller than an output tile row are split into at least two reads; smaller
+  images can fit in one bounded slab. A JPEG 2000 source, whose reads keep none of the tiles
+  they decode, is read in whole rows of its tiles by every copy, held or written in rows, so
+  that each tile is decoded once. When the slab budget holds less than a row of tiles, a copy
+  reads one row at a time if that row holds no more than the block cache (<code>TERRIO_CACHEMAX</code>,
+  64 MiB by default) in the source's type or the copy's, whichever is wider: a larger block
+  cache lets a copy hold a larger row of tiles, never more than one. Other blocks or row
+  alignments exceeding the slab budget, rows of JPEG 2000 tiles larger than the block cache,
+  and a JPEG 2000 of one tile larger than 1024 pixels, which reports blocks of at most
+  1024 x 1024 pixels, may
+  still be decoded repeatedly. Streamed output is published only after writing succeeds, and
+  copying onto a symlink or hardlink of the source is refused. An unrelated destination symlink
+  is replaced with the completed output file; its former target is left unchanged.
+  A source's dataset mask is read with its pixels, in the same rows, and written with them. A
+  mask that fails to read raises <code>RasterioIOError</code>, as pixels that fail to read do, in every copy,
+  held or written in rows, and from <code>dataset_mask</code> and <code>read_masks</code>. <code>RasterioIOError</code> and
+  terrio's <code>TerrioIOError</code> are both <code>OSError</code>s: code that catches the core's <code>TerrioIOError</code> around
+  a copy or a mask read should catch <code>OSError</code>.
+  A copy whose source has overviews a COG copies, or that is compressed with JPEG, WebP, LERC or
+  JPEG XL, or whose mask goes to a <code>.msk</code> sidecar (<code>GDAL_TIFF_INTERNAL_MASK=NO</code>), holds the
+  source's pixels and mask until it is written, as a smaller GeoTIFF does. A copy whose source
+  fails to read leaves its destination as it was, held or written in rows: an existing file
+  keeps its content, and no file is left where there was none.
+  GeoTIFFs are written with GDAL's
+  layout for the profile: strips or tiles (<code>tiled</code>, <code>blockxsize</code>, <code>blockysize</code>), pixel or band
+  interleaving, compression (<code>lzw</code>, <code>deflate</code>, <code>zstd</code>, <code>packbits</code>) with predictors 2 and 3,
+  photometric RGB and alpha bands as GDAL defaults to them, tags, band metadata, color tables,
+  overviews (<code>build_overviews</code> with <code>nearest</code>, <code>average</code>, <code>rms</code>, <code>bilinear</code>, <code>cubic</code>,
+  <code>cubic_spline</code>, <code>lanczos</code> or <code>mode</code>, and terrio's <code>min</code> and <code>max</code>) and GDAL's internal mask
+  (<code>write_mask</code>, a 1-bit mask image read back by GDAL as a per-dataset mask). With
+  <code>rasterio.Env(GDAL_TIFF_INTERNAL_MASK=False)</code>, or in formats without internal masks (ENVI...),
+  the mask goes to GDAL's <code>.msk</code> sidecar instead (a tiled Deflate GeoTIFF flagged
+  <code>INTERNAL_MASK_FLAGS_1=2</code>, with the dataset's overviews), and an <code>r+</code> update keeps it there;
+  <code>.msk</code> sidecars of local files are read as per-dataset masks, their overviews included (not
+  under <code>GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR</code>, as GDAL). <code>driver="COG"</code> writes a Cloud
+  Optimized GeoTIFF whose overviews are GDAL's COG driver's, pixel for pixel: the same levels
+  (<code>overview_count</code>), and the same resampling (<code>overview_resampling</code> or <code>resampling</code>, by default
+  <code>cubic</code>, <code>nearest</code> for paletted rasters). A COG takes no <code>photometric</code> option: three Byte bands,
+  or four compressed with WebP, are red, green and blue by default, and any other color
+  interpretation set on the dataset, or copied by <code>shutil.copy</code>, is kept, as it is by an <code>r+</code>
+  update. With <code>sparse_ok=True</code>, a GeoTIFF leaves out each block whose pixels are all nodata (or 0
+  without nodata) in every band the block holds: every band, or, with <code>interleave="band"</code>, its own.
+  Its offset and byte count are 0, and it reads as nodata (or 0). Above the in-memory limit, an
+  <code>.aux.xml</code> left beside the path by an earlier file is kept: when it gives a band another nodata,
+  every block is written, with a warning, as it is with a lossy compression (JPEG, WebP unless
+  lossless, LERC with a <code>MAX_Z_ERROR</code> above 0). A COG writes every tile, and warns that it does.
+  A new dataset reports the color interpretation its file reads back when none is set, unless the
+  file has another number of bands: a four-band WebP whose alpha band is opaque everywhere is
+  written, and reads back, as three-band RGB; an MBTiles archive reads back as four bands, and a
+  PMTiles archive as the bands of its tiles, which carry an alpha band. For a
+  GeoTIFF or a COG it is the GeoTIFF writer's, which <code>photometric</code> and <code>alpha</code> change; the other
+  writers take neither option and go by the number of bands. A JPEG 2000 file of three or four
+  bands is red, green and blue (the fourth undefined), of one or two gray, and of more undefined;
+  a PNG is gray, gray and alpha, RGB or RGBA, and a WebP RGB or RGBA; Zarr bands are undefined
+  but a single one, gray, and GRIB bands undefined; other formats are gray, then undefined.
+  Setting the reported interpretation back keeps the file's color space: a JPEG 2000 file of
+  three or four bands stays sRGB, and with the last of four bands made alpha it is sRGB with an
+  opacity channel.</li>
+<li><strong>Raster type.</strong> A GeoTIFF's raster type is read as the <code>AREA_OR_POINT</code> tag and written back:
+  a PixelIsPoint raster (<code>AREA_OR_POINT=Point</code>, read from a file or set with <code>update_tags</code>) stays
+  PixelIsPoint in every GeoTIFF and COG write, <code>shutil.copy</code> and <code>r+</code> update, its tie point the
+  centre of pixel (0, 0) and its transform unchanged. The raster type needs a CRS, the dataset's
+  or its GCPs': without one, the raster is written PixelIsArea, with a <code>UserWarning</code>. Other
+  formats store no raster type.</li>
+<li><strong>Nodata.</strong> Each band's nodata value is read, from the file or an <code>.aux.xml</code> sidecar (where GDAL
+  keeps per-band values); GeoTIFFs hold one value for all bands, so a writer given different
+  values writes the last band's, with GDAL's warning.</li>
+<li><strong>Operations.</strong> <code>features.rasterize</code>, <code>features.shapes</code>, <code>warp.reproject</code>, <code>vrt.WarpedVRT</code> and
+  <code>merge.merge</code> run terrio's implementations of GDAL's algorithms (<code>gdal_rasterize</code>,
+  <code>gdal_polygonize</code>, the warper); <code>merge</code> and <code>mask</code> follow rasterio's own Python algorithms.</li>
+</ul>
+<h2 id="api">API</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Covered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rio.open</code></td>
+<td>modes <code>r</code>, <code>r+</code>, <code>w</code>, <code>w+</code>; paths, <code>pathlib.Path</code>, URLs, file objects, <code>MemoryFile</code>; creation options as keywords; for writing, the driver of the extension when none is given (<code>driver_from_extension</code>: <code>JP2OpenJPEG</code> for <code>.jp2</code>), and the names of JPEG 2000 drivers for terrio's <code>JP2</code></td>
+</tr>
+<tr>
+<td>datasets</td>
+<td><code>name</code>, <code>mode</code>, <code>closed</code>, <code>driver</code>, <code>width</code>, <code>height</code>, <code>count</code>, <code>shape</code>, <code>dtypes</code>, <code>nodata</code>, <code>nodatavals</code>, <code>crs</code>, <code>transform</code>, <code>bounds</code>, <code>res</code>, <code>profile</code>, <code>meta</code>, <code>indexes</code>, <code>block_shapes</code>, <code>block_windows</code>, <code>block_window</code>, <code>overviews()</code>, <code>tags()</code>, <code>update_tags</code>, <code>descriptions</code>, <code>set_band_description</code>, <code>colorinterp</code>, <code>colormap</code>, <code>write_colormap</code>, <code>scales</code>, <code>offsets</code>, <code>units</code>, <code>set_band_unit</code>, <code>mask_flag_enums</code>, <code>compression</code>, <code>interleaving</code>, <code>photometric</code>, <code>read</code> (<code>indexes</code>, <code>window</code>, <code>out</code>, <code>out_shape</code>, <code>resampling</code>, <code>masked</code>, <code>boundless</code>, <code>fill_value</code>, <code>out_dtype</code>), <code>read_masks</code>, <code>dataset_mask</code>, <code>write</code> (<code>indexes</code>, <code>window</code>, masked arrays), <code>write_mask</code>, <code>sample</code>, <code>index</code>, <code>xy</code>, <code>window</code>, <code>window_transform</code>, <code>window_bounds</code>, <code>build_overviews</code>, <code>statistics</code>, <code>stats</code>, <code>checksum</code>, <code>lnglat</code>, <code>close</code></td>
+</tr>
+<tr>
+<td><code>rio.crs</code></td>
+<td><code>CRS.from_epsg</code>, <code>from_string</code>, <code>from_wkt</code>, <code>from_proj4</code>, <code>from_dict</code>, <code>from_user_input</code>, <code>from_authority</code>; <code>to_epsg</code>, <code>to_authority</code>, <code>to_wkt</code>, <code>to_string</code>, <code>to_proj4</code>, <code>to_dict</code>; <code>is_geographic</code>, <code>is_projected</code>, <code>is_valid</code>, <code>linear_units</code>, <code>linear_units_factor</code>, <code>units_factor</code>; equality with CRSs, strings and codes</td>
+</tr>
+<tr>
+<td><code>rio.transform</code></td>
+<td><code>Affine</code>, <code>from_origin</code>, <code>from_bounds</code>, <code>from_gcps</code>, <code>array_bounds</code>, <code>rowcol</code>, <code>xy</code> (affine transforms, GCPs or RPCs, with <code>rpc_options</code>), <code>AffineTransformer</code>, <code>GCPTransformer</code>, <code>RPCTransformer</code> (context manager, <code>close</code>, <code>closed</code>), <code>get_transformer</code>, <code>guard_transform</code>, <code>IDENTITY</code></td>
+</tr>
+<tr>
+<td><code>rio.windows</code></td>
+<td><code>Window</code> (<code>from_slices</code>, <code>round_offsets</code>, <code>round_lengths</code>, <code>round</code>, <code>crop</code>, <code>toslices</code>, <code>toranges</code>, <code>intersection</code>), <code>from_bounds</code>, <code>bounds</code>, <code>transform</code>, <code>intersection</code>, <code>union</code>, <code>intersect</code>, <code>crop</code>, <code>evaluate</code>, <code>subdivide</code>, <code>get_data_window</code>, <code>round_window_to_full_blocks</code></td>
+</tr>
+<tr>
+<td><code>rio.features</code></td>
+<td><code>rasterize</code> (<code>replace</code> and <code>add</code>, <code>all_touched</code>, <code>out</code>, <code>dst_path</code>), <code>shapes</code> (mask, 4/8 connectivity), <code>geometry_mask</code>, <code>geometry_window</code>, <code>bounds</code>, <code>is_valid_geom</code>, <code>sieve</code>, <code>dataset_features</code></td>
+</tr>
+<tr>
+<td><code>rio.warp</code></td>
+<td><code>reproject</code> (arrays, bands, datasets; rotated, south-up, GCP and RPC sources, with GDAL's transformer options; every resampling but <code>gauss</code>; binary <code>src_alpha</code>/<code>dst_alpha</code> bands, and masked arrays warped with their mask as an alpha band, as rasterio does), <code>calculate_default_transform</code> (bounds, GCPs or RPCs), <code>aligned_target</code>, <code>transform</code>, <code>transform_bounds</code>, <code>transform_geom</code></td>
+</tr>
+<tr>
+<td><code>rio.merge</code></td>
+<td><code>merge</code> (<code>bounds</code>, <code>res</code>, <code>nodata</code>, <code>dtype</code>, <code>indexes</code>, <code>method</code> first/last/min/max/sum/count or a function, <code>target_aligned_pixels</code>, <code>masked</code>, <code>dst_path</code>)</td>
+</tr>
+<tr>
+<td><code>rio.mask</code></td>
+<td><code>mask</code> (<code>crop</code>, <code>pad</code>, <code>all_touched</code>, <code>invert</code>, <code>filled</code>, <code>nodata</code>, <code>indexes</code>), <code>raster_geometry_mask</code></td>
+</tr>
+<tr>
+<td><code>rio.vrt</code></td>
+<td><code>WarpedVRT</code> (<code>crs</code>, <code>transform</code>, <code>width</code>, <code>height</code>, <code>resampling</code>, <code>tolerance</code>, <code>src_nodata</code>, <code>nodata</code>, <code>dtype</code>, <code>add_alpha</code>, <code>src_alpha</code>, <code>dst_alpha</code>, <code>init_dest_nodata</code>, <code>warp_mem_limit</code>; sources georeferenced by a transform, GCPs or RPCs): GDAL's implicit overviews and read paths; the source is read by the windows each warped region needs; with <code>Resampling.sum</code>, a reduced read of the whole VRT (any of its bands) is warped into the buffer's grid from the source overview its implicit overview is warped from, each overview pixel counted for the source pixels it stands for, so that the sum estimates the source's total (as <code>terrio.warp</code>'s, see <a href="../cli/#warp-source-overviews">Warp source overviews</a>; a source opened with <code>overview_level</code> counts its pixels the same way; give a floating-point <code>dtype</code>, as a <code>uint16</code> VRT stores 65535 for any larger sum), while a reduced read of a window can take an implicit overview or resample the VRT's pixels, so its sum is not the source's: for its total, read the window at full size; a <code>sum</code> read whose source window would exceed <code>TERRIO_WARP_SUM_MAX_BYTES</code> (4 GiB by default) raises <code>ResourceLimitError</code></td>
+</tr>
+<tr>
+<td><code>rio.io</code></td>
+<td><code>MemoryFile</code>, <code>ZipMemoryFile</code>, <code>DatasetReader</code>, <code>DatasetWriter</code></td>
+</tr>
+<tr>
+<td><code>rio.control</code>, <code>rio.rpc</code></td>
+<td><code>GroundControlPoint</code>; <code>RPC</code> (<code>to_dict</code>, <code>to_gdal</code>, <code>from_gdal</code>); datasets' <code>gcps</code> and <code>rpcs</code>, read and written</td>
+</tr>
+<tr>
+<td><code>rio.shutil</code></td>
+<td><code>exists</code>, <code>copy</code> (paths or datasets, creation options), <code>copyfiles</code>, <code>delete</code></td>
+</tr>
+<tr>
+<td><code>rio.stack</code></td>
+<td><code>stack</code> (<code>bounds</code>, <code>res</code>, <code>nodata</code>, <code>dtype</code>, <code>indexes</code>, <code>resampling</code>, <code>target_aligned_pixels</code>, <code>use_highest_res</code>, <code>masked</code>, <code>dst_path</code>, <code>dst_kwds</code>), as <code>rio stack</code></td>
+</tr>
+<tr>
+<td><code>rio.env</code>, <code>rio.session</code></td>
+<td><code>Env</code> (GDAL options and credentials become the environment variables terrio reads; others are accepted and ignored), <code>AWSSession</code>, <code>GSSession</code>, <code>AzureSession</code></td>
+</tr>
+<tr>
+<td>others</td>
+<td><code>rio.plot</code> (<code>show</code>, <code>show_hist</code>, <code>reshape_as_image</code>...), <code>rio.errors</code>, <code>rio.enums</code>, <code>rio.dtypes</code>, <code>rio.coords.BoundingBox</code>, <code>rio.profiles.DefaultGTiffProfile</code>, <code>rio.sample</code>, <code>rio.band</code>, <code>rio.pad</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="agreement-with-rasterio">Agreement with rasterio</h2>
+<p><code>scripts/compare_rio_with_rasterio.py</code> runs every check twice, with rasterio 1.5 (GDAL 3.12) and
+with <code>terrio.rio</code>, and compares the results: arrays bit for bit, masks, profiles, tags,
+transforms, windows, CRSs, polygons. It covers synthetic rasters, real files of <code>terrio-data</code>
+(GeoTIFFs and COGs of several data types, multiband Landsat, DEMs with nodata, a palette raster,
+other formats), a remote COG, and five rasterio documentation examples run unchanged but for the
+import (<code>scripts/rio_examples</code>: reading, windowed reading and writing, reprojection, masking by a
+polygon, merging tiles), whose output and files are compared. The pytest suite
+(<code>python/tests/test_rio_vs_rasterio.py</code>) runs the same checks when rasterio is installed.</p>
+<p>With the real files and the remote COG, 160 checks give 128 identical results, 17 within
+tolerance and 15 known differences:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>identical</td>
+<td>metadata of every GeoTIFF (profile, tags, band metadata, masks' sources, blocks, overviews, color tables); full, windowed, fractional-window, masked, boundless and out-of-range reads; masks; reads at lower resolution through overviews and upsampled (nearest); <code>out_dtype</code>; <code>sample</code>, <code>index</code>, <code>xy</code> and window helpers; files written by <code>terrio.rio</code> read back by rasterio (12 profiles, with windowed writes, tags, band metadata, color tables, overviews, <code>r+</code> updates) and files written by rasterio read by <code>terrio.rio</code>; <code>MemoryFile</code>; <code>features.rasterize</code> (polygons, lines, points, holes, <code>all_touched</code>, <code>add</code>), <code>geometry_mask</code>, <code>geometry_window</code>; <code>features.shapes</code> (identical polygons and values, compared as sets); <code>warp.reproject</code> with nearest neighbour; rotated and south-up files, GCPs (written, read, <code>xy</code> and <code>rowcol</code> with GCPs), RPCs, internal masks (tiled, striped, <code>r+</code>) and per-band nodata from sidecars; <code>shutil</code> and <code>stack</code>; <code>WarpedVRT</code> reads; <code>merge</code> (every method and option); <code>mask</code>; the remote COG; CRS helpers, transforms and windows</td>
+</tr>
+<tr>
+<td>within tolerance</td>
+<td>coordinates transformed by terrio's projection code and PROJ, and the output grids of <code>calculate_default_transform</code> and <code>WarpedVRT</code> (reprojections of rotated, south-up and GCP sources included), differ in the last digits (relative 1e-15), and so do statistics (sums in another order); <code>reproject</code> with bilinear, cubic and Lanczos kernels differs next to nodata pixels (under 1% of pixels); overviews built with <code>average</code> and <code>mode</code> differ by 1 on a few pixels (GDAL's rounding and tie-breaking)</td>
+</tr>
+<tr>
+<td>known differences</td>
+<td>Reads resampled with bilinear, cubic or average kernels (<code>out_shape</code> with <code>resampling</code>) can differ next to nodata pixels because of GDAL 3.12's masked convolution and floating-point rounding. Palette Average/RMS on fallback paths (PAM nodata, explicitly opened overviews and subclass hooks) still resamples indices numerically. With a <code>-inf</code> nodata, rasterio's boundless masked read masks nothing (terrio.rio masks the pixels outside). GDAL warps a VRT window in its own chunks, so its windowed reads differ from its full reads on 0.01% of pixels (terrio.rio cuts windows from the full warp). GDAL identifies an EPSG code in an ESRI <code>.prj</code> where terrio keeps the WKT (the same CRS).</td>
+</tr>
+</tbody>
+</table>
+<p>Run it with:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>rasterio<span class="w"> </span>shapely
+python<span class="w"> </span>scripts/compare_rio_with_rasterio.py<span class="w"> </span>../terrio-data<span class="w"> </span>--remote<span class="w"> </span>--output<span class="w"> </span>report.md
+</code></pre></div>
+<h2 id="the-rio-command-line">The <code>rio</code> command line</h2>
+<p><code>terrio-rio</code> (also <code>python -m terrio.rio</code>, installed with terrio) is rasterio's <code>rio</code> command line
+run with <code>terrio.rio</code>: the same commands, options, defaults and outputs, without rasterio's GDAL
+dependency. It is not named <code>rio</code>, so that it does not shadow rasterio's when both are installed.</p>
+<div class="highlight"><pre><span></span><code>terrio-rio<span class="w"> </span>info<span class="w"> </span>dem.tif<span class="w"> </span>--indent<span class="w"> </span><span class="m">2</span><span class="w">                 </span><span class="c1"># metadata as JSON, as rio info prints it</span>
+terrio-rio<span class="w"> </span>info<span class="w"> </span>dem.tif<span class="w"> </span>--crs<span class="w">                      </span><span class="c1"># one item: --count, --shape, --bounds, --res...</span>
+terrio-rio<span class="w"> </span>bounds<span class="w"> </span>*.tif<span class="w"> </span>--collection<span class="w">               </span><span class="c1"># GeoJSON bounding boxes, in WGS 84 by default</span>
+terrio-rio<span class="w"> </span>clip<span class="w"> </span>dem.tif<span class="w"> </span>part.tif<span class="w"> </span>--bounds<span class="w"> </span><span class="s2">"-105.6 40.2 -105.4 40.4"</span><span class="w"> </span>--geographic
+terrio-rio<span class="w"> </span>convert<span class="w"> </span>b04.tif<span class="w"> </span>b04_8bit.tif<span class="w"> </span>--dtype<span class="w"> </span>uint8<span class="w"> </span>--scale-ratio<span class="w"> </span><span class="m">0</span>.0625<span class="w"> </span>--co<span class="w"> </span><span class="nv">compress</span><span class="o">=</span>deflate
+terrio-rio<span class="w"> </span>merge<span class="w"> </span>n40w106.tif<span class="w"> </span>n39w106.tif<span class="w"> </span>n40w107.tif<span class="w"> </span>merged.tif<span class="w"> </span>--res<span class="w"> </span><span class="m">0</span>.001<span class="w"> </span>--method<span class="w"> </span>max
+terrio-rio<span class="w"> </span>warp<span class="w"> </span>dem.tif<span class="w"> </span>utm.tif<span class="w"> </span>--dst-crs<span class="w"> </span>EPSG:32613<span class="w"> </span>--res<span class="w"> </span><span class="m">30</span><span class="w"> </span>--resampling<span class="w"> </span>bilinear
+terrio-rio<span class="w"> </span>calc<span class="w"> </span><span class="s2">"(/ (- (read 2 1 'float32') (read 1 1 'float32')) (+ (read 2 1 'float32') (read 1 1 'float32')))"</span><span class="w"> </span>b04.tif<span class="w"> </span>b08.tif<span class="w"> </span>ndvi.tif<span class="w"> </span>-t<span class="w"> </span>float32
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"[-105.5, 40.5]"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>terrio-rio<span class="w"> </span>sample<span class="w"> </span>dem.tif
+terrio-rio<span class="w"> </span>overview<span class="w"> </span>dem.tif<span class="w"> </span>--build<span class="w"> </span><span class="m">2</span>,4,8<span class="w"> </span>--resampling<span class="w"> </span>average
+terrio-rio<span class="w"> </span>edit-info<span class="w"> </span>dem.tif<span class="w"> </span>--nodata<span class="w"> </span>-9999<span class="w"> </span>--tag<span class="w"> </span><span class="nv">source</span><span class="o">=</span>Copernicus<span class="w"> </span>--description<span class="w"> </span>elevation
+</code></pre></div>
+<p>The commands are <code>blocks</code>, <code>bounds</code>, <code>calc</code>, <code>clip</code>, <code>convert</code>, <code>create</code>, <code>edit-info</code>, <code>env</code>,
+<code>gcps</code>, <code>info</code>, <code>insp</code>, <code>mask</code>, <code>merge</code>, <code>overview</code>, <code>rasterize</code>, <code>rm</code>, <code>sample</code>, <code>shapes</code>,
+<code>stack</code>, <code>transform</code> and <code>warp</code>, with rasterio's options (<code>terrio-rio COMMAND --help</code> lists them),
+and the global options <code>-v</code>, <code>-q</code>, <code>--aws-profile</code>, <code>--aws-no-sign-requests</code> and
+<code>--aws-requester-pays</code>. Inputs may be local files or URLs (remote COGs are read by window). The
+arguments are parsed with the standard library's <code>argparse</code> rather than click, so the error
+messages are worded differently; the exit statuses are click's (2 for a usage error, 1 when a
+command fails).</p>
+<p><code>calc</code> evaluates rasterio's snuggs expressions with its own parser: <code>read</code>, <code>take</code>, <code>asarray</code>,
+the operators (<code>+ - * / &amp; | &lt; &lt;= == != &gt;= &gt;</code>, <code>not</code>, <code>truth</code>), <code>map</code>, <code>partial</code>, <code>reduce</code>,
+keyword arguments (<code>:axis 0</code>), Python builtins and the methods of NumPy arrays (<code>(mean (read
+1))</code>, <code>(astype (read 1) 'float32')</code>), and <code>sieve</code>. Where terrio has no equivalent the command
+says so and fails: <code>calc</code>'s <code>fillnodata</code>, <code>env --gdal-data</code> and <code>--proj-data</code> (terrio uses
+neither GDAL nor PROJ), <code>--gdal-version</code>; <code>env --formats</code> lists terrio's drivers. These
+differences remain:</p>
+<ul>
+<li><code>overview</code> cannot save the resampling method in the <code>rio_overview</code> metadata domain (terrio
+  writes the default domain only), so <code>--ls</code> reports it as <code>unknown</code> and <code>--rebuild</code> uses
+  <code>--resampling</code>.</li>
+<li><code>overview --build</code> (and any command opening a file for update) on a COG: GDAL refuses to update
+  the COG layout unless <code>IGNORE_COG_LAYOUT_BREAK</code> is set; terrio.rio rewrites the file.</li>
+<li><code>merge</code> and <code>stack</code> with <code>--resampling cubic</code> (and other kernels) differ next to nodata pixels,
+  as the API's resampled reads do (see above).</li>
+<li>Coordinates projected by terrio (bounds, blocks, shapes in WGS 84, <code>transform</code>) differ from
+  PROJ's in the last digits.</li>
+</ul>
+<p><code>scripts/compare_rio_with_rasterio.py</code> runs every command twice, with rasterio's <code>rio</code> and with
+<code>terrio-rio</code>, with the same arguments, and compares the exit statuses, the outputs (JSON field by
+field, GeoJSON geometries as sets) and the files written, read back by rasterio pixel by pixel
+(metadata, bands, masks, overviews): on synthetic rasters (sections <code>rio cli</code>), and with
+<code>--remote</code> on public COGs, Copernicus GLO-30 DEM tiles and the bands of a Sentinel-2 L2A scene,
+read over HTTP or downloaded (sections <code>rio cli, public COGs</code>; set <code>TERRIO_RIO_CLI_DATA</code> to a
+directory to keep the downloads).</p>
+<h2 id="not-covered">Not covered</h2>
+<ul>
+<li>Per-band masks in <code>.msk</code> sidecars (per-dataset ones are read and written), and the overviews
+  of internal masks: an overview's internal mask is the full-resolution mask sampled by nearest
+  neighbour (a <code>.msk</code> sidecar's own overviews are read).</li>
+<li><code>reproject</code> with partially transparent alpha (values between 0 and the alpha maximum), which
+  GDAL blends by density, and a masked 16-bit array into an unmasked destination (GDAL reads its
+  mask as a 255/65535 density): both raise rather than differ.</li>
+<li>The <code>gauss</code> resampling in <code>reproject</code> (reads, overviews and <code>build_overviews</code>
+  support it), WKT2 output, and the RPC transformer's <code>RPC_FOOTPRINT</code>: terrio does not implement
+  them. An <code>RPC_DEM</code> is read whole into memory, with its horizontal CRS only: GDAL moves the
+  heights of a DEM in a compound CRS (a geoid) to the ellipsoid (<code>RPC_DEM_APPLY_VDATUM_SHIFT</code>),
+  terrio takes them as they are (and refuses a compound <code>RPC_DEM_SRS</code> unless
+  <code>RPC_DEM_APPLY_VDATUM_SHIFT=NO</code>). For valid CRSs, <code>CRS.to_dict(projjson=True)</code> uses pyproj
+  when installed (returning <code>{}</code> if pyproj cannot export the CRS); otherwise terrio writes
+  PROJJSON for CRSs supported by its native exporter, and raises <code>CRSError</code> for unsupported
+  cases rather than returning PROJ parameters.
+  rasterio's <code>GCPTransformer</code> with <code>tps=True</code> gives coordinates a few centimetres from GDAL's
+  own thin plate splines (which terrio's match, as <code>gdalwarp -tps</code> does).</li>
+<li>Lossy GeoTIFF codecs: JPEG in YCbCr decodes as GDAL decodes it; LERC, LZMA and JPEG XL chunks
+  are decoded, with parity against GDAL not measured.</li>
+<li><code>r+</code> rewrites the file (overviews are rebuilt from the updated pixels, where GDAL keeps the old
+  ones), every block of it: the blocks a sparse GeoTIFF left out are written, as nodata (or 0).
+  COG writes stream row by row, except COGs with an internal mask, copied source overviews,
+  explicit overview factors, and compressions other than NONE, LZW, DEFLATE, ZSTD and PACKBITS,
+  which are written from the whole raster, as are GeoTIFFs with overviews.</li>
+<li>Band-level color tables only on band 1, as terrio's raster model holds them.</li>
+<li>Custom openers (<code>opener=</code>).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../gdal/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Coming from GDAL">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Coming from GDAL
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../formats/" class="md-footer__link md-footer__link--next" aria-label="Next: Formats">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Formats
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3613 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/roadmap/">
+      
+      
+      
+      
+        <link rel="prev" href="../contributing/">
+      
+      
+        <link rel="next" href="../acknowledgements/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Roadmap - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Roadmap
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Principles
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Non-goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#r-bindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        R bindings
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hyperspectral-data-io-1414" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hyperspectral data I/O (#1414)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#city-models-462" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        City models (#462)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-browser-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local browser interface
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#machine-readable-cli-metadata-386" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Machine-readable CLI metadata (#386)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#completed-practical-gdal-feature-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Completed: Practical GDAL feature parity
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gdal-parity-round-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GDAL parity round 2
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#additional-gdal-command-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Additional GDAL command coverage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#01-foundations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.1: Foundations
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#02-core-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.2: Core formats
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#03-processing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.3: Processing
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#04-more-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.4: More formats
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#05-bindings-and-the-gdal-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.5: Bindings and the GDAL backend
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-stable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1.0: Stable
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#point-clouds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Point clouds
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bindings-python-and-webassembly" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Bindings: Python and WebAssembly
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#later" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Later
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cad-vector-interchange-262" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CAD vector interchange (#262)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#standalone-crs-crate-268" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Standalone CRS crate (#268)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ndarray-interoperability-298" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ndarray interoperability (#298)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#analysis-ready-floating-point-reads-422" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Analysis-ready floating-point reads (#422)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decisions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Principles
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Non-goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#r-bindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        R bindings
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hyperspectral-data-io-1414" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Hyperspectral data I/O (#1414)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#city-models-462" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        City models (#462)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-browser-interface" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local browser interface
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#machine-readable-cli-metadata-386" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Machine-readable CLI metadata (#386)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#completed-practical-gdal-feature-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Completed: Practical GDAL feature parity
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gdal-parity-round-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GDAL parity round 2
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#additional-gdal-command-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Additional GDAL command coverage
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#01-foundations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.1: Foundations
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#02-core-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.2: Core formats
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#03-processing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.3: Processing
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#04-more-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.4: More formats
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#05-bindings-and-the-gdal-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        0.5: Bindings and the GDAL backend
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-stable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1.0: Stable
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#point-clouds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Point clouds
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bindings-python-and-webassembly" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Bindings: Python and WebAssembly
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#later" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Later
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cad-vector-interchange-262" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CAD vector interchange (#262)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#standalone-crs-crate-268" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Standalone CRS crate (#268)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ndarray-interoperability-298" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ndarray interoperability (#298)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#analysis-ready-floating-point-reads-422" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Analysis-ready floating-point reads (#422)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decisions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<!-- The roadmap lives in ROADMAP.md at the repository root, so that GitHub shows it too. -->
+
+<h1 id="roadmap">Roadmap</h1>
+<p>terrio reads, writes, converts and reprojects the geospatial formats most workflows use (rasters,
+vector data and point clouds), in pure Rust, so that it builds anywhere Rust does, WebAssembly included. It does not try to replace all
+of GDAL: the long tail of formats stays reachable through an optional GDAL backend.</p>
+<h2 id="principles">Principles</h2>
+<ul>
+<li>Pure Rust by default. Every default feature builds for <code>wasm32-unknown-unknown</code>; anything that
+  needs C sits behind an opt-in feature.</li>
+<li>Reuse the ecosystem. Vector fallback codecs come from whitebox_next_gen's <code>wbvector</code>, with
+  <code>wbprojection</code> as a projection fallback (and the raster data model adapted from <code>wbraster</code>), plus
+  <code>tiff</code> for GeoTIFF decoding. Where a
+  codec is wrong or missing, terrio supplies its own driver and reports the problem upstream.</li>
+<li>One data model across formats, so a driver is a small amount of code and conversions are free.</li>
+<li>Read cloud data in place: range requests, lazy tiles and chunks, no full download.</li>
+<li>Correctness is measured against GDAL. Every driver is tested on real-world files and its output
+  compared with GDAL's.</li>
+</ul>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>Matching GDAL's C API or its option names one to one.</li>
+<li>Proprietary formats that need vendor SDKs (MrSID, ECW, FileGDB raster).</li>
+<li>Database drivers (PostGIS, Oracle, SQL Server) in the core crate.</li>
+</ul>
+<h2 id="r-bindings">R bindings</h2>
+<p>Thin, pure-Rust R bindings under <code>r/</code> built with <code>savvy</code> (base R only <code>Imports:</code> and
+no external <code>libgdal</code>/<code>libproj</code>/<code>libgeos</code>/<code>libhdf5</code>/<code>libsqlite3</code> dependencies), delegating
+all geospatial algorithms to <code>crates/terrio</code> and targeting both native R and WebR/WASM.
+The package focuses on what calling the CLI cannot do: reading lazy windows and overviews
+in-process into R objects, converting between R (<code>matrix</code>, <code>array</code>, <code>sf</code>, <code>terra</code>) and
+<code>terrio</code>, running in WebR, and a small set of in-memory operations (crop, warp, zonal
+statistics, terrain); batch and file-to-file workflows belong to the CLI.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Workspace &amp; build hygiene: depend on local <code>crates/terrio</code> without mutating tracked
+      <code>Cargo.lock</code> files during <code>R CMD INSTALL</code>, support <code>R CMD check</code>, and accurately
+      document bundled crate licenses in <code>DESCRIPTION</code> and <code>inst/COPYRIGHTS</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Minimal initial R API (<code>terrio_*</code> S3 classes with copy-on-modify semantics and consistent
+      extent/bbox coordinate ordering): raster/vector I/O (<code>tr_rast</code>, <code>tr_vect</code>, <code>tr_write</code>,
+      <code>tr_info</code>, <code>tr_list_layers</code>, <code>tr_drivers</code>, <code>tr_version</code>, <code>tr_set_max_threads</code>,
+      <code>tr_max_threads</code>), metadata &amp; lazy window/overview reads (<code>tr_ext</code>, <code>tr_res</code>, <code>tr_crs</code>,
+      <code>tr_overviews</code>, <code>tr_window</code>, <code>tr_values</code>, <code>dim</code>, <code>names</code>, <code>as.array</code>, <code>as.matrix</code>,
+      <code>as.data.frame</code>), and safe dead-pointer handling across <code>readRDS()</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Core spatial operations as thin wrappers over <code>crates/terrio</code>: <code>tr_transform_points</code>,
+      <code>tr_warp</code>, <code>tr_crop</code>, <code>tr_dem</code>, and <code>tr_zonal_stats</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Optional ecosystem bridges (<code>Suggests:</code>): S3 generics <code>as_terrio()</code>, <code>as_terra()</code>
+      (preserving in-memory CRS/name overrides), and <code>as_sf()</code>, with numerical conformance
+      tests against <code>terra</code>/<code>sf</code>/GDAL.</li>
+</ul>
+<p>The R interface should reflect capabilities available in <code>terrio</code> core; additional core
+features (such as GeoArrow/GeoParquet, multidimensional Zarr cubes, and remote range reads)
+can be exposed in follow-up PRs rather than re-implemented on the R side.</p>
+<h2 id="hyperspectral-data-io-1414">Hyperspectral data I/O (#1414)</h2>
+<p>Pure-Rust hyperspectral data I/O behind the <code>hyperspectral</code> feature (enabled in default
+builds, CLI, Python wheels and full <code>terrio-js</code>; omitted from minimal Rust builds and
+<code>terrio-js/core</code>), providing a drop-in backend for <a href="https://github.com/opengeos/HyperCoast">HyperCoast</a>.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> General <code>terrio</code> prerequisites: string/character dataset reads in <code>multidim</code>,
+      remote HTTP/S3/GCS/Azure range-backed NetCDF-4/HDF5 reads in <code>multidim</code>, ENVI <code>.hdr</code>
+      spectral header parsing (<code>wavelength</code>, <code>fwhm</code>, <code>bbl</code>, <code>band names</code>,
+      <code>reflectance scale factor</code>), and lazy multi-group <code>terrio.xarray.open_multidim</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Lazy <code>SpectralCube</code> data model, pure-Rust EMIT GLT orthorectification and band/quality
+      mask helpers, wavelength selection, spatial cropping, point/pixel spectral extraction,
+      and GeoTIFF/COG/NetCDF-4/Zarr export.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Sensor readers and auto-detection for EMIT, PACE OCI, NEON AOP, PRISMA L2D,
+      Planet Tanager, AVIRIS (ENVI and NetCDF-4), EnMAP, DESIS and Wyvern across Rust,
+      CLI/MCP (<code>hsinfo</code>, <code>hsextract</code>, <code>hsexport</code>), Python (<code>terrio.hyperspectral</code>) and
+      JavaScript/WebAssembly (<code>openHyperspectral</code>).</li>
+</ul>
+<h2 id="city-models-462">City models (#462)</h2>
+<p>Use the existing flat vector model and the published schemas as the conformance
+reference. Preserve XYZ faces and object fields; lossless solid topology and
+appearance require a separate future design.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CityJSON 1.1/2.0 reader, merged in <a href="https://github.com/opengeos/terrio/pull/464">#464</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CityGML 2.0/3.0 reader (<a href="https://github.com/opengeos/terrio/pull/470">#470</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CityJSON 1.1/2.0 writer (<a href="https://github.com/opengeos/terrio/pull/473">#473</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CityGML 2.0/3.0 writer (<a href="https://github.com/opengeos/terrio/pull/480">#480</a>).</li>
+</ul>
+<h2 id="local-browser-interface">Local browser interface</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>terrio ui</code>: forms generated from the command catalog, served on the loopback
+      interface with a session token, with a file browser, the equivalent command line
+      and cancellation; output arrives when a command ends.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Data visualization (<a href="https://github.com/opengeos/terrio/issues/513">#513</a>): a shared
+      render operation (overview-aware, nodata transparent, stretches, colormaps, palettes,
+      vector layers), <code>terrio preview</code> (PNG, PNG bytes, Kitty/iTerm2/sixel/half-block terminal
+      output), PNG image content in MCP results, <code>terrio.render</code>/<code>render</code>/<code>renderPng</code> bindings,
+      notebook <code>_repr_png_</code>, and <code>terrio view</code> plus an Open map button in <code>terrio ui</code>: a
+      pan-and-zoom map in the data's own grid, without a basemap.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <a href="https://terrio.dev/web/">terrio.dev/web</a>: the <code>terrio ui</code> forms in the browser, running
+      the command line compiled to <code>wasm32-wasip1</code> over an in-memory workspace, with uploads,
+      downloads and remote files (<code>https://</code>, public <code>s3://</code> and <code>gs://</code>) read with range requests.</li>
+</ul>
+<h2 id="machine-readable-cli-metadata-386">Machine-readable CLI metadata (#386)</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Unstable v0.1 <code>--json-usage</code> catalog from the shared clap/MCP command tree:
+      nested command paths, aliases, typed argument metadata, defaults, choices and
+      arity, a checked-in JSON Schema, and the Python CLI entrypoint.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Parser repeatability, symmetric argument/group conflicts, and catalog version/digest
+      checks against the protected PR base (#633).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Mutation/idempotency metadata and conditional command effects, shared with
+      MCP hints, as a separate follow-up.</li>
+</ul>
+<h2 id="completed-practical-gdal-feature-parity">Completed: Practical GDAL feature parity</h2>
+<p>The items in <a href="https://github.com/opengeos/terrio/issues/238">#238</a> are complete
+as of 2026-10-24. The <a href="https://terrio.dev/gdal-parity-recommendations/">gap analysis</a> records the
+supported scope and validation criteria. These additions build on the operations
+and drivers below.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Fill nodata: inverse-distance and nearest interpolation, validity masks, maximum
+      pixel distance and smoothing, preserving valid source pixels. Done in
+      <a href="https://github.com/opengeos/terrio/pull/239">#239</a>, through Rust, CLI/MCP, Python and JavaScript.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Overview creation progress and cancellation in Rust/Python, and external overview
+      add/refresh/delete beside read-only GeoTIFFs (#612, #618). Cancellation preserves
+      the source and any existing sidecar.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Rust warp progress callbacks and cancellation between chunks or input sources
+      (<a href="https://github.com/opengeos/terrio/pull/1397">#1397</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Python and JavaScript warp progress/cancellation callbacks with callback exception
+      propagation. Python cancels before writing its destination, and the native streamed
+      writer removes partial outputs on cancellation
+      (<a href="https://github.com/opengeos/terrio/issues/1404">#1404</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> CLI progress displays and MCP progress notifications require command/protocol integration.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Overview-aware warping: explicit source overview selection, automatic selection for
+      downsampling and a full-resolution override, reducing remote COG reads. Implemented in
+      <a href="https://github.com/opengeos/terrio/pull/242">#242</a>, through Rust, CLI/MCP, Python and JavaScript.
+      Terrio’s area-scaled overview <code>sum</code> estimates (#637, #638) support AUTO/AUTO-n and
+      explicit levels; NONE keeps full-resolution sums. Estimates intentionally differ from
+      GDAL’s unscaled overview sums; partial cells and nodata can change values and validity.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Overview-aware resampled window reads with GDAL <code>RasterIO</code> semantics
+      (<a href="https://github.com/opengeos/terrio/issues/429">#429</a>): the Rust read
+      (<code>LazyRaster::read_resampled</code> and its masks) and <code>terrio translate --outsize/--tr/--overview</code>
+      (CLI/MCP) in <a href="https://github.com/opengeos/terrio/pull/523">#523</a>; Python
+      (<code>Raster.read_resampled</code> and its masks, as methods of their own rather than a <code>size</code> on
+      <code>Raster.read</code>) and JavaScript (<code>readResampled</code>, rather than options on <code>readBand</code>) in
+      <a href="https://github.com/opengeos/terrio/pull/615">#615</a>. <code>terrio.rio</code> reads through the core
+      read but for what it does not cover: Gaussian resampling (not a core kernel), complex
+      bands, datasets opened with <code>overview_level</code> and written datasets. Paletted Average/RMS
+      reads now use the core color-selection kernel (#1409), retaining the selected overview's
+      palette; other paletted <code>terrio.rio</code> resampling keeps its existing path. Boundless reads
+      are out of #429's scope.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Expose the integer-window nearest-neighbour sampling selector from
+      <a href="https://github.com/opengeos/terrio/pull/1224">#1224</a> in CLI/MCP, Python and JavaScript.
+      The initial opt-in is Rust-only; existing surfaces retain fractional sampling.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Geolocation-array warping: reproject swaths using the longitude/latitude arrays already
+      exposed by the scientific-format drivers, including subsampled arrays and pixel-center
+      conventions. Done in <a href="https://github.com/opengeos/terrio/pull/241">#241</a>;
+      subsampled/invalid-node swaths retain documented GDAL boundary-mask differences.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Richer VRT interoperability: serialized warped VRTs, then selected built-in derived bands
+      and kernel-filtered sources, with lazy window reads and GDAL-compatible output.
+      Rust, CLI/MCP, Python and WebAssembly; supported subsets are documented in the CLI guide.
+      Ordinary VRTs expose implicit source-overview levels for reduced reads (#796); warped,
+      pansharpened and kernel-filtered VRTs remain outside that overview path.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Richer vector SQL: computed SELECT columns, DISTINCT, summary aggregates and limited
+      attribute joins, with the supported OGR SQL subset documented explicitly. Done in
+      <a href="https://github.com/opengeos/terrio/pull/245">#245</a>, with real-data OGR SQL comparisons.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Viewshed: single-observer visibility and minimum visible height, observer/target heights,
+      maximum distance and curvature/refraction controls, with explicit input nodata behavior.
+      Done in <a href="https://github.com/opengeos/terrio/pull/240">#240</a>, through Rust, CLI/MCP, Python
+      and JavaScript; projected DEM comparisons are registered in conformance.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Create new raster/vector footprint indexes and replace single-file outputs across
+      Rust, CLI/MCP, Python and JavaScript, with GTI metadata in GeoPackage/FlatGeobuf,
+      discovery/filtering and source-CRS fields. Done in <a href="https://github.com/opengeos/terrio/pull/347">#347</a>.
+      Append/update, STAC profiles and XML companions remain separate future extensions.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Indexed raster catalogs: GTI-compatible GeoPackage/FlatGeobuf tile indexes, spatial source
+      selection, compositing order, mixed-CRS sources and a bounded source cache. Done in
+      <a href="https://github.com/opengeos/terrio/pull/249">#249</a>, with nested VRT export protection
+      and conformance reporting completed in <a href="https://github.com/opengeos/terrio/pull/255">#255</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Pansharpening: weighted Brovey processing, spectral weights, resampling, nodata, bit depth
+      and extent handling. Materialized output shipped in
+      <a href="https://github.com/opengeos/terrio/pull/247">#247</a>, with lazy GDAL-compatible VRT output
+      and window reads in <a href="https://github.com/opengeos/terrio/pull/250">#250</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Native multidimensional API: groups, named dimensions, coordinate arrays, lazy time/depth
+      slicing and transposition across netCDF/HDF5/Zarr, retaining the existing raster views.
+      Done in <a href="https://github.com/opengeos/terrio/pull/252">#252</a>; the supported numeric/raw-CF
+      subset is documented in the <a href="https://terrio.dev/multidim/">multidimensional guide</a>.</li>
+</ul>
+<p>The completed scope preserves pure-Rust/default WebAssembly builds, registers real-data
+comparisons in the GDAL conformance workflow, and exposes applicable functionality through
+Rust, CLI, Python, JavaScript and MCP. Supported subsets and numerical tolerances remain
+documented; additional feature scope belongs in separate tracking issues.</p>
+<h2 id="gdal-parity-round-2">GDAL parity round 2</h2>
+<p><a href="https://github.com/opengeos/terrio/issues/288">#288</a> tracked agreement and additional
+scope in existing commands separately from new command coverage. All three items are
+complete.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Resolve the eight original public-fixture output mismatches in #253. The
+      <a href="../docs/benchmark-253-current/">current measurements</a>, merged in
+      <a href="https://github.com/opengeos/terrio/pull/493">#493</a>, record complete raster,
+      vector and 1/2/4/12-CPU comparisons against GDAL 3.13.3. The separate
+      vendor-reported files remain unavailable and are not independently certified.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Grouped aggregates and the <a href="../docs/sql/">documented spatial SQL subset</a>
+      (area, length, intersects, buffer, transform and centroid), through Rust,
+      CLI/MCP, Python and JavaScript/WASM. Implemented in
+      <a href="https://github.com/opengeos/terrio/pull/507">#507</a>, with 56 GDAL 3.13.3
+      comparisons and explicit numerical/schema policies.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Cumulative viewshed, weighted/fractional zonal statistics and OGC API Features reading,
+      through Rust, CLI/MCP, Python and JavaScript/WASM. Cumulative viewshed merged in
+      <a href="https://github.com/opengeos/terrio/pull/514">#514</a> (15 real-USGS comparisons against
+      GDAL 3.13.3, Node/WASM when built: exact but for a 1e-8-pixel geotransform allowance);
+      fractional coverage and weighting rasters in
+      <a href="https://github.com/opengeos/terrio/pull/516">#516</a> (18 real-data comparisons within
+      documented tolerances against GDAL 3.13.3 and exactextract 0.3.0); OGC API Features
+      reading in <a href="https://github.com/opengeos/terrio/pull/522">#522</a> (15 live pygeoapi/PDOK
+      comparisons: nine exact, six with documented schema normalization). Supported scope
+      and validation are in the CLI and testing documentation.</li>
+</ul>
+<h2 id="additional-gdal-command-coverage">Additional GDAL command coverage</h2>
+<p><a href="https://github.com/opengeos/terrio/issues/289">#289</a> tracks unified GDAL command
+equivalents and their documented subsets. It remains open at the maintainer's request;
+the second round of option and output depth, <a href="https://github.com/opengeos/terrio/issues/288">#288</a>,
+is complete.
+Command-group progress:</p>
+<ul class="task-list">
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Palette conversion: RGB median cut, supplied palettes, RGB/RGBA expansion and
+      attachment across Rust, CLI/MCP, Python and JavaScript; real Landsat/OPERA
+      GDAL 3.13.3 comparisons registered as <code>palette</code>. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/372">#372</a>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> COG validation: GDAL 3.13 structural rules and full compressed-block checks,
+      uploaded TIFF bytes through Rust/Python/JavaScript, and CLI/MCP options.
+      Landed in <a href="https://github.com/opengeos/terrio/pull/374">#374</a>, with real-data
+      conformance and measured remote header/full-check I/O.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Seek-optimized ZIP archives: create, append, list, optimize and validate through
+      Rust, CLI/MCP, Python and JavaScript, with lazy native/HTTP GeoTIFF member reads.
+      Landed in <a href="https://github.com/opengeos/terrio/pull/404">#404</a>; 34 GDAL 3.13.3
+      VSI comparisons include nine SOZip archive/window checks and measured HTTP I/O.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Multidimensional mosaics: lazy coordinate-aligned numeric arrays across
+      Rust, CLI/MCP, Python and JavaScript, with netCDF/Zarr output and real
+      NOAA wind comparisons registered as <code>mdmosaic</code>. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/373">#373</a>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Separate-file raster tiles: XYZ/TMS PNG and typed GeoTIFF output through
+      Rust, CLI/MCP, Python and JavaScript, with bounded source windows and
+      non-overwriting resume. Real Landsat/USGS comparisons are registered as
+      <code>raster-tiles</code>. Since #574, lower zooms are built from the tiles below them
+      and match GDAL's generated pyramid with nearest resampling;
+      <code>--overview-source source</code> renders them from the source, and lossless WebP
+      directory tiles are supported. Retile layouts, recursive pyramids, CSV/vector indexes and
+      Leaflet/OpenLayers, MapML, STACTA and KML publication helpers are implemented
+      in <a href="https://github.com/opengeos/terrio/pull/440">#440</a>, with registered
+      <code>retile</code> and <code>tile-publication</code> comparisons against GDAL 3.13.3.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Vector clipping: points, lines, polygons and collections, with bbox,
+      geometry, filtered vector/raster templates and region CRS transforms through
+      Rust, CLI/MCP, Python and JavaScript. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/419">#419</a>, with 27 GDAL 3.13.3
+      comparisons and measured remote template I/O.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Polygon coverage validation: indexed overlap, shared-node and narrow-gap
+      checks through Rust, CLI/MCP, Python and JavaScript. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/420">#420</a>, with 24 exact
+      GDAL 3.13.3 comparisons, including real counties and dimensional inputs.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Raster/vector pipelines: linear processing chains with read, write and
+      materialize steps, saved GDALG definitions and deferred named outputs through
+      Rust, CLI/MCP, Python and JavaScript. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/428">#428</a>, with 45 registered
+      GDAL 3.13.3 comparisons covering pipelines and direct metadata regressions.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Coverage simplification: shared-edge topology preservation, boundary options
+      and active-layer copying across Rust, CLI/MCP, Python and JavaScript. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/424">#424</a>, with 48 exact GDAL 3.13.3
+      simplification comparisons and documented dimensional metadata behavior.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Layer algebra: intersection, union, symmetric difference, identity, update,
+      clip and erase for polygon, line, point and collection inputs across
+      Rust, CLI/MCP, Python and JavaScript. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/427">#427</a>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Coverage cleaning: snapping, progressive overlap assignment and enclosed-gap
+      filling across Rust, CLI/MCP, Python and JavaScript. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/426">#426</a>, with 236 GDAL 3.13.3
+      comparisons and documented, independently checked ordering-dependent results.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Vector geometry operations: simplify, segmentize, convex and concave hulls, swap XY,
+      geometry-type conversion, grouped combine and spatial sort. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/306">#306</a>, through Rust, CLI/MCP, Python and
+      JavaScript, with GDAL/GEOS comparisons and documented tolerances. Douglas-Peucker
+      simplification (JTS's <code>DouglasPeuckerSimplifier</code> without its repair step), also directly on
+      WKB arrays, compared with OGR's <code>Simplify</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Vector gridding and linear referencing: every <code>gdal_grid</code> algorithm (search ellipses,
+      quadtree order, per-quadrant limits) as <code>terrio vector-grid</code>, and <code>ogrlineref</code> as
+      <code>terrio lineref</code>. Landed in <a href="https://github.com/opengeos/terrio/pull/305">#305</a>, through Rust,
+      CLI/MCP, Python and JavaScript, with real-data comparisons registered in conformance.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GeoPackage repacking: encoded-record B-tree rebuilds, preserved rowids and SQL objects,
+      auto-vacuum maps and journaled native replacement through Rust, CLI/MCP, Python and
+      JavaScript. Landed in <a href="https://github.com/opengeos/terrio/pull/384">#384</a>; real-data
+      comparisons are registered as <code>gpkg-repack</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GeoPackage validation: SQLite integrity, core and extension metadata, geometries,
+      raster tiles and supported registered views through Rust, CLI/MCP, Python and JavaScript.
+      Landed in <a href="https://github.com/opengeos/terrio/pull/403">#403</a>, with explicit incomplete
+      reports for unsupported SQL; 50 GDAL 3.13.3 validation attempts (34 compared,
+      16 not compared because GDAL refuses the malformed inputs), registered as <code>gpkg-validate</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GeoPackage stored tables: every table of a GeoPackage or SQLite schema listed (catalog,
+      extension and unregistered tables), and the rows of rowid tables with their SQLite storage
+      classes, read a page at a time under explicit limits, through Rust, CLI/MCP, Python and
+      JavaScript. WITHOUT ROWID, virtual and generated-column tables are listed, not read. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/2000">#2000</a>; comparisons with SQLite and SQL run
+      through GDAL 3.13.3 are registered as <code>gpkg-tables</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Dataset identification: bounded 16 KiB headers, ordered input batches, recursive local
+      discovery and explicit companion-file reader fallback through Rust, CLI/MCP, Python and
+      JavaScript. Landed in <a href="https://github.com/opengeos/terrio/pull/375">#375</a>;
+      real-data GDAL comparisons are registered as <code>identify</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Dataset file management: encoded copies, renames and deletion of owned companions,
+      with staged replacement and source alias protection through Rust, CLI/MCP, Python and
+      WebAssembly. Landed in <a href="https://github.com/opengeos/terrio/pull/382">#382</a>;
+      real Landsat and Natural Earth comparisons are registered as <code>dataset-files</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Parquet metadata aggregation: explicit compatible partitions, relative column paths,
+      merged GeoParquet metadata and overwrite guards through Rust, CLI/MCP, Python and
+      JavaScript. Landed in <a href="https://github.com/opengeos/terrio/pull/382">#382</a>, including
+      <a href="https://github.com/opengeos/terrio/pull/383">#383</a>; real-data
+      and measured S3 range-read comparisons are registered as <code>parquet-metadata</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Dataset content checks: all exposed raster bands, vector layers, numeric scientific
+      arrays and point records, with optional raster overviews and masks. Rust, CLI/MCP,
+      Python and JavaScript share the checks. Landed in
+      <a href="https://github.com/opengeos/terrio/pull/378">#378</a>; conformance is registered as <code>dataset-check</code>.</p>
+</li>
+</ul>
+<h2 id="01-foundations">0.1: Foundations</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Data model: <code>Dataset</code>, raster <code>Band</code> with block access, vector <code>Layer</code> with <code>Feature</code>, field
+      schemas and geometry (on <code>geo-types</code>), and a driver registry with format detection.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Virtual file system: local files, HTTP(S) with range requests, S3 (with SigV4 signing), Google
+      Cloud Storage and Azure; zip archives.
+      Native HTTP reads can keep redirects on their original origin with
+      <code>TERRIO_HTTP_FOLLOW_CROSS_ORIGIN=NO</code> (#793); opaque GDAL reads are refused under that policy.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Coordinate reference systems: EPSG codes, WKT and PROJ strings in and out; transformations that
+      match GDAL's (units, axis orders, prime meridians and datum transformations) for every EPSG
+      geographic and projected CRS. Done, and since: ESRI codes under the ESRI authority, WKT 1 and
+      WKT 2 read by terrio's own reader and identified by their datum, rotated-pole and
+      geostationary grids, PROJ's world projections, datum transformations between CRSs chosen as
+      PROJ lists them, and every PROJ projection checked against PROJ as a PROJ string and as WKT.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GeoJSON and GeoTIFF read and write, so the model is proven on one vector and one raster format.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>terrio info</code> for any supported dataset.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Approximate per-band min/max on lazy rasters: <code>LazyRaster::approx_min_max</code>, in GDAL's
+      <code>ComputeRasterMinMax(bApproxOK=TRUE)</code> order (stored statistics, the sampled overview, then
+      sampled blocks), reading only those blocks
+      (<a href="https://github.com/opengeos/terrio/pull/1307">#1307</a>). Library-only by design:
+      <code>terrio info --stats</code> keeps exact statistics on the CLI/MCP surface.</li>
+</ul>
+<h2 id="02-core-formats">0.2: Core formats</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Raster: Cloud Optimized GeoTIFF (overviews, internal tiling, all common compressions), ASCII
+      grids.
+      Default TIFF readers capture a configurable decoded-chunk budget through
+      <code>TERRIO_TIFF_MAX_CHUNK_BYTES</code> for trusted large stacks (#799), including Python spare
+      readers; explicit Rust limits retain precedence.
+      GTiff and COG writers support packed unsigned samples, with compatible copies retaining
+      stored bit widths, including selected overviews (#711, #860).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Vector: Shapefile (with <code>.prj</code>, <code>.cpg</code> and zipped), FlatGeobuf (with its spatial index),
+      GeoParquet 1.1 (with bounding-box filtering), CSV with point or WKT columns, XLSX as GDAL's
+      driver reads and writes it.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> XLSX layer layout options across Rust, CLI/MCP, Python and JavaScript/WASM,
+      and a Rust workbook model beyond GDAL; <code>Workbook::add_layer</code> still needs
+      to apply layout options
+      (<a href="https://github.com/opengeos/terrio/issues/405">#405</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Attribute and spatial filters pushed down to the drivers that support them.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>terrio convert</code> between any two supported formats.</li>
+</ul>
+<h2 id="03-processing">0.3: Processing</h2>
+<ul class="task-list">
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Raster query commands: compare, pixel-info and XYZ export through Rust, CLI/MCP,
+      Python and JavaScript, with windowed reads, native streaming, GDAL 3.13.3
+      comparisons and documented differences. <a href="https://github.com/opengeos/terrio/pull/303">#303</a>,
+      part of the <a href="https://github.com/opengeos/terrio/issues/289">#289 command tracker</a>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Warp: reprojection and resampling (nearest, bilinear, cubic, average, mode), with output
+      extent and resolution control.</p>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Translate: subset by window or bounds, change data type, scale, add overviews, write COGs.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Rasterize vectors and polygonize rasters.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Mosaics: a virtual dataset (an equivalent of GDAL's VRT) over many rasters.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>terrio warp</code>, <code>terrio translate</code>, <code>terrio rasterize</code>, <code>terrio polygonize</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Terrain analysis and raster algebra, matching GDAL pixel for pixel: <code>terrio dem</code> (<code>gdaldem</code>:
+      hillshade, slope, aspect, color relief, TRI, TPI, roughness), <code>terrio calc</code> (<code>gdal_calc.py</code>,
+      with NumPy's typing rules), <code>terrio proximity</code> (<code>gdal_proximity.py</code>) and <code>terrio sieve</code>
+      (<code>gdal_sieve.py</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Raster blending (<code>blend</code>): ten GDAL composition operators, opacity and palette/alpha inputs</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Raster pixel operations (<code>unscale</code>, <code>nodata-to-alpha</code>, <code>reclassify</code>, <code>as-features</code>)
+      across Rust, CLI/MCP, Python and WebAssembly. Landed in <a href="https://github.com/opengeos/terrio/pull/299">#299</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Focal statistics and kernels (<code>neighbors</code>), collar cleaning (<code>clean-collar</code> / <code>nearblack</code>)
+      and LUT contrast enhancement (<code>enhance</code>) across Rust, CLI/MCP, Python and WebAssembly
+      (<a href="https://github.com/opengeos/terrio/pull/300">#300</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Geometry type conversion, simplify/segmentize, concave and convex hulls, grouped combine,
+      spatial sorting and coordinate swapping across the public APIs
+      (<a href="https://github.com/opengeos/terrio/pull/306">#306</a>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Centroids, multipart splitting, vertex extraction, exact valid-data raster footprints and
+      point sampling across multiple rasters, through the Rust API, CLI and MCP.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Polygonization preserves exterior rings and holes on south-up and rotated grids, and
+      classifies rings correctly for small pixels at large coordinate origins.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Metadata-only CADRG RPF table-of-contents creation through Rust, CLI/MCP,
+      Python and WebAssembly, with bounded frame reads, polar grids and atomic native output
+      (<a href="https://github.com/opengeos/terrio/pull/446">#446</a>).
+      Part of <a href="https://github.com/opengeos/terrio/issues/289">#289</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Python and WebAssembly contour, footprint, buffer, grouped dissolve, geometry validity
+      and repair functions, using the shared Rust engines.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Python and WebAssembly zonal statistics and recursive multipart splitting, using the
+      shared Rust engines (<a href="https://github.com/opengeos/terrio/pull/447">#447</a>); zonal rasters
+      are read lazily in strips since <a href="https://github.com/opengeos/terrio/pull/561">#561</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Contour lines with interval/fixed levels, nodata handling and optional elevations in Z;
+      multi-raster zonal statistics with GDAL's centre/all-touched pixel rules and per-raster CRS
+      transformations; a standalone read-only SQL command using the existing query engine.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Contour polygons and lazy contouring
+      (<a href="https://github.com/opengeos/terrio/issues/1464">#1464</a>): polygons between consecutive
+      levels and exponential levels (<code>gdal_contour -p</code>, <code>-amin</code>/<code>-amax</code>, <code>-e</code>, <code>-fl MIN/MAX</code>)
+      through Rust, CLI/MCP, Python and JavaScript, with GDAL 3.13.2's rings and attributes;
+      lines and polygons from a <code>LazyRaster</code> read in row strips, lines in GDAL's order, with
+      bounded raster memory measured on a 14448 x 14448 DEM in <code>docs/testing.md</code> (189 MiB
+      against 882 MiB for a whole read). The output layer and polygon rings are still held until
+      they are written, so memory also grows with the output.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Planar buffers, polygon overlay/dissolve, geometry validity/repair and explicit cleanup
+      tolerances through the Rust API, CLI and MCP, completing the commands from
+      <a href="https://github.com/opengeos/terrio/issues/211">#211</a>;
+      tracked in <a href="https://github.com/opengeos/terrio/issues/227">#227</a>.</li>
+</ul>
+<h2 id="04-more-formats">0.4: More formats</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GeoPackage, vector and raster tiles. Done: terrio reads and writes the SQLite files itself
+      (feature and attribute tables, R-tree spatial indexes, tile pyramids with PNG or JPEG tiles,
+      gridded coverages for Int16, UInt16 and Float32 rasters, files holding both), from files or
+      bytes; spatial filters through the R-tree; existing files updated (features appended, layers
+      replaced or added, other tables kept), checked against <code>ogr2ogr</code> and <code>validate_gpkg.py</code>;
+      files updated in place as SQLite updates them (b-tree page inserts and splits, R*-tree inserts
+      and node splits, freed pages on the freelist and reused, only the changed pages written, in a
+      transaction protected by a rollback journal SQLite plays back after a crash, under SQLite's
+      locks), checked with <code>PRAGMA integrity_check</code>, <code>rtreecheck()</code>, <code>validate_gpkg.py</code> and terrio
+      killed mid-commit; appending 100,000 points to a 2-million-point file takes 2.7 s
+      (<code>ogr2ogr -append</code>: 6.7 s).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Zarr 2 and 3, and GeoZarr conventions. Done: GeoZarr's <code>spatial:</code>, <code>proj:</code> and <code>multiscales</code>
+      conventions read (multiscales levels as overviews, read by window) and written
+      (<code>GEOREFERENCING_CONVENTION=SPATIAL_PROJ</code>, overviews laid out as GDAL lays them out, or every
+      level in a group of its own with <code>MULTISCALES_LAYOUT=LEVEL_GROUPS</code>, and v3 shards with
+      <code>SHARD_SIZE</code>), and CF grid mappings written as rioxarray writes them; remote stores (HTTP(S),
+      S3, Google Cloud Storage, Azure, and GDAL's <code>/vsicurl/</code>-style names) read in place, Zarr 2 and
+      3 with consolidated metadata, the v3 sharding codec (shard indexes, then only the inner chunks
+      needed), float16 and the <code>scale_offset</code>/<code>cast_value</code> codecs, windows fetching only the chunks
+      they touch in parallel, GeoZarr multiscales as overviews; identical to GDAL's Zarr driver and
+      xarray on EOPF Sentinel-2 (v2 and sharded GeoZarr v3), NOAA HRRR on S3, CMIP6 on GCS and
+      Daymet on Azure
+      (<code>scripts/compare_remote_zarr.py</code>); remote groups without consolidated metadata listed
+      through the object store's listing (S3 and S3-compatible, Google Cloud Storage, Azure); rasters
+      written to S3 and Azure; and a group's arrays listed as GDAL's
+      subdatasets, identical to <code>gdalinfo</code> on an OME-Zarr image of EBI's S3 and on CMIP6 on GCS;
+      arrays of more than three dimensions read with their
+      other dimensions as bands, as GDAL reads them, identical to GDAL on CMIP6's 4D air
+      temperature on GCS (37,620 bands, <code>DIM_*</code> metadata included). GeoZarr pyramids written in
+      bounded memory: a file converted with <code>OVERVIEW_LEVELS</code> and a dask array written by blocks
+      take the base level by strips and each overview from the level above, a strip at a time,
+      to the bytes of the store written whole (#1906).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> KML/KMZ, GPX, GML, TopoJSON.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GML repeated and <code>maxOccurs</code> properties retain typed list values and OGR list
+      metadata through file, memory, streaming and schema reads
+      (<a href="https://github.com/opengeos/terrio/pull/1388">#1388</a>); part of
+      <a href="https://github.com/opengeos/terrio/issues/614">#614</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Typed list attributes
+      (<a href="https://github.com/opengeos/terrio/issues/614">#614</a>): GeoJSON, GeoJSON text
+      sequences, TopoJSON, GML, GeoParquet/Parquet list columns, OGC API Features and the GDAL
+      fallback record the OGR list type of each list field (<code>IntegerList</code>, <code>Integer64List</code>,
+      <code>RealList</code>, <code>StringList</code>, <code>IntegerList(Boolean)</code>) as GDAL types it, with values as typed
+      JSON arrays; Python (<code>list_types</code>) and JavaScript (<code>listTypes</code>) datasets expose them.
+      Parquet lists of binaries stay JSON text (GDAL: a <code>StringList</code> of the raw bytes), and
+      lists of dates and dictionaries, which GDAL leaves out, too.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PMTiles and MBTiles archives. Done: raster tiles (PNG, JPEG, WebP) read as rasters with their
+      zoom levels as overviews, and vector tiles (MVT) as layers, as GDAL's MBTiles, PMTiles and MVT
+      drivers read them; PMTiles read in place over HTTP; rasters written as tile pyramids and vector
+      layers as MVT tiles (archives or directories), as GDAL writes them; invalid polygons repaired
+      by an independent tile-grid implementation, checked against GDAL/GEOS with documented
+      <a href="https://terrio.dev/make-valid-implementation/">compatibility limits</a>; AVIF tiles; existing archives updated (rasters
+      and vector layers appended). Checked against GDAL (<code>scripts/compare_tiles_with_gdal.py</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> STAC items and collections as datasets. Done: items, item collections, collections and STAC
+      API searches (local or remote, following <code>next</code> links) as footprint layers read as GDAL reads
+      STAC GeoJSON; assets opened as <code>STAC:"item":asset</code> (COGs in place); mosaics of an asset over
+      items as GDAL's STACIT driver builds them (<code>STACIT:"search":asset=red</code>), read by window;
+      <code>POST</code> searches and pages (<code>method=POST</code>, <code>next</code> links with <code>body</code>, <code>merge</code> and <code>headers</code>),
+      and Planetary Computer's assets signed with its SAS tokens, mosaics identical to GDAL's
+      STACIT on the items pystac-client and <code>planetary_computer</code> return.<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> STACTA (tiled assets). Done: STAC items of the tiled-assets extension read as one raster
+  as GDAL's STACTA driver reads them (<code>item.json</code>, <code>STACTA:"item.json":asset:tms</code>, local or
+  remote): the most detailed tile matrix over its limits, the others as overviews (cut to its
+  extent as GDAL cuts them), windows reading only the tiles they touch, bands from
+  <code>raster:bands</code> or a first tile, properties as metadata, GDAL's subdatasets, missing tiles
+  as nodata with <code>GDAL_STACTA_SKIP_MISSING_METATILE</code>; summaries, whole rasters, windows and
+  overviews identical to GDAL's on its STACTA test data and on <code>gdal raster tile</code> pyramids,
+  local and over HTTP (<code>scripts/compare_stac_geozarr.py stacta</code>).</li>
+</ul>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GRIB 1 and 2 read, GRIB2 written. Done: a pure-Rust driver read as GDAL's GRIB driver reads files (a
+      Float64 band per message or field, GDAL's <code>GRIB_*</code> band metadata and descriptions from its
+      tables and degrib's naming rules, its grids, earth shapes and 0-360 rewrapping, units
+      normalized, nodata where bitmaps mask points), GRIB2 packings decoded as g2clib decodes them
+      (simple, complex, spatial differencing, IEEE, JPEG 2000 with the OpenJPEG port, PNG, and CCSDS
+      with the pure-Rust <code>rust-aec</code> decoder), GRIB1 simple packing; local files, bytes, and remote
+      files read message by message (one 16 KiB block per message for its headers, no sidecar;
+      servers that ignore range requests refused), every allocation a header sizes fallible; in
+      WebAssembly too. Identical to GDAL, metadata and pixels, on files GDAL writes in each of its
+      encodings and on NOAA's GFS, GEFS, HRRR and MRMS products (<code>scripts/compare_grib_with_gdal.py</code>).</li>
+</ul>
+<h2 id="05-bindings-and-the-gdal-backend">0.5: Bindings and the GDAL backend</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Python bindings (PyO3), with NumPy arrays for rasters and Arrow for vector layers. Done:
+      <code>open</code>, lazy window and overview reads (remote COGs included), <code>Raster.from_array</code>, vector
+      layers as GeoJSON, WKB and GeoDataFrames, Arrow through the PyCapsule interface (pyarrow,
+      GeoPandas, Polars, GDAL), and every operation, with arrays checked against GDAL's Python
+      bindings; type stubs checked with <code>mypy --strict</code> and <code>stubtest</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A rasterio-compatible Python API, <code>terrio.rio</code> (<code>import terrio.rio as rasterio</code>). Done:
+      datasets read lazily by window (remote COGs included) and written by window, with rasterio's
+      profiles, tags, band metadata, masks, overviews and resampled reads; <code>crs</code>, <code>transform</code>,
+      <code>windows</code>, <code>features</code>, <code>warp</code>, <code>merge</code>, <code>mask</code>, <code>vrt.WarpedVRT</code>, <code>io.MemoryFile</code>, <code>env</code>,
+      <code>plot</code>; every function compared with rasterio on synthetic and real files, and rasterio's
+      documentation examples run unchanged but for the import.
+      Supported COG and large GeoTIFF copies use bounded source slabs with atomic publication of
+      the main TIFF file and source-alias protection (#797); sidecar updates are separate, and
+      non-streamable cases retain the documented held-copy path.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> An npm package built from the WebAssembly target. Done: datasets opened from bytes (GeoTIFF,
+      ASCII grid and the text and FlatGeobuf vector formats), bands as typed arrays, GeoJSON out,
+      conversion to bytes, CRS transforms, zipped Shapefile and MapInfo and GeoPackage from memory,
+      Arrow IPC streams.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Datasets opened from and written to bytes (<code>terrio::memory</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> An optional <code>gdal</code> feature that opens anything GDAL can when it is installed, through the same
+      data model. Done: fallback in <code>open</code>, <code>open_raster</code>, <code>open_vector</code> and <code>list_layers</code>, a <code>GDAL:</code>
+      prefix and <code>--driver gdal</code>, GDAL dataset names and subdatasets, rasters and vector layers
+      written with any GDAL driver (ERDAS Imagine, OpenFileGDB, DXF...), and bytes terrio can't read
+      opened through GDAL's <code>/vsimem/</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Arrow and GeoArrow import and export for vector layers.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> The command line without a Rust toolchain: <code>pip install terrio</code> installs the <code>terrio</code>
+      command, standalone binaries for Linux, macOS and Windows are attached to each release
+      (<code>cargo binstall terrio-cli</code>), and one-line installers download them
+      (<code>curl -LsSf https://terrio.dev/install.sh | sh</code>, <code>install.ps1</code> on Windows).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> An MCP server (<code>terrio mcp</code>): AI agents run the commands as tools, each described by its
+      <code>--help</code>.</li>
+</ul>
+<h2 id="10-stable">1.0: Stable</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A stable public API, documented with examples. Done: every public item documented
+      (<code>#![warn(missing_docs)]</code>, rustdoc warnings denied in CI), a tour in the crate documentation,
+      examples on the entry points, the API decisions written down (the <code>wbraster</code>/<code>wbvector</code> data
+      model, <code>#[non_exhaustive]</code> enums, options built with <code>Default</code>), docs.rs metadata, and the crate
+      packaging verified (<code>cargo publish --dry-run</code>); released: terrio 0.1.0 and 0.1.1 on
+      crates.io and npm (<code>terrio-js</code>), 0.1.1 on PyPI.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A conformance suite of real-world files per format, with results compared against GDAL. Done:
+      <code>scripts/conformance.py</code> runs every comparison (summaries and pixels, vector and raster round
+      trips, windows, operations, terrain and algebra, vector operations, point clouds, CRS accuracy)
+      and writes the report published as <code>docs/conformance.md</code>; CI runs it.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Benchmarks against GDAL for reading, writing, warping and converting.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A minimum supported Rust version policy. Done: Rust 1.90, raised only when needed and never to
+      a release less than six months old, checked in CI.</li>
+</ul>
+<h2 id="point-clouds">Point clouds</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> LAS 1.0 to 1.4 (point formats 0 to 10, extra bytes, VLRs and EVLRs, WKT and GeoKey CRSs),
+      LAZ (LASzip, including its first unchunked compressor) and COPC, read and written; COPC files,
+      local or remote, read in place by bounds, octree level, point spacing or point budget, with HTTP
+      range requests; filters by bounds, classes and returns; reprojection; gridding to rasters as PDAL's
+      <code>writers.gdal</code> does (min, max, mean, IDW, count, standard deviation, window filling); conversion to
+      and from vector point layers; <code>terrio info</code>, <code>terrio convert</code> and <code>terrio grid</code>; Python (NumPy) and
+      JavaScript (typed arrays) bindings. Every value is compared with laspy, and headers, COPC queries,
+      grids and reprojections with PDAL (<code>scripts/compare_pointclouds.py</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> EPT read (LASzip, binary and Zstandard tiles; local, HTTP and S3, in place, by bounds,
+      resolution and depth, as PDAL's <code>readers.ept</code>, checked on a USGS 3DEP EPT of 11.5 billion
+      points); PLY (ASCII and binary) and E57 read and written, with PDAL's dimension names and values;
+      reads and writes of LAS, LAZ, COPC and PLY in chunks for files larger than memory (<code>terrio
+      convert</code>, <code>info --stats</code>, <code>grid</code>, <code>filter range</code>; COPC octrees built out of core), verified on a
+      3 GB file of 101.7 million points in at most 251 MB; waveform data packets (point formats 4, 5, 9
+      and 10, in the file or a <code>.wdp</code> file) read and kept on write; PDAL's <code>filters.smrf</code>,
+      <code>filters.outlier</code>, <code>filters.range</code>, <code>filters.sample</code>, <code>filters.voxeldownsize</code> and
+      <code>filters.voxelcenternearestneighbor</code>, identical to PDAL's on USGS 3DEP lidar (<code>terrio filter</code>);
+      gridding by TIN (linear) and nearest-neighbour interpolation as <code>gdal_grid</code> does
+      (<code>terrio grid --method</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> EPT writing (LASzip, binary and Zstandard tiles, the COPC octree built out of core, read by
+      PDAL's <code>readers.ept</code> as it reads the source, checked on 4.07 million points of USGS 3DEP lidar);
+      E57 written in chunks (packet by packet, 59 MB for 4.07 million points); PDAL's <code>filters.pmf</code>,
+      <code>filters.csf</code>, <code>filters.elm</code>, <code>filters.hag_nn</code>, <code>filters.hag_delaunay</code>, <code>filters.crop</code> (boxes,
+      polygons, circles and spheres), <code>filters.decimation</code>, <code>filters.expression</code> and <code>filters.assign</code>
+      (PDAL's expression language), <code>filters.merge</code>, <code>filters.splitter</code>, <code>filters.chipper</code>,
+      <code>filters.normal</code> and <code>filters.cluster</code>, identical to PDAL's on autzen and USGS 3DEP lidar
+      (<code>terrio filter</code>, Python and JavaScript); <code>filters.reprojection</code> is <code>terrio convert --t-srs</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PDAL's <code>filters.dbscan</code>, <code>filters.covariancefeatures</code>, <code>filters.eigenvalues</code>,
+      <code>filters.approximatecoplanar</code>, <code>filters.estimaterank</code>, <code>filters.lof</code>, <code>filters.nndistance</code>,
+      <code>filters.radialdensity</code>, <code>filters.reciprocity</code>, <code>filters.miniball</code>, <code>filters.zsmooth</code>,
+      <code>filters.skewnessbalancing</code>, <code>filters.head</code>, <code>filters.tail</code>, <code>filters.sort</code>, <code>filters.locate</code>,
+      <code>filters.iqr</code>, <code>filters.mad</code>, <code>filters.dem</code>, <code>filters.colorization</code>, <code>filters.overlay</code> and
+      <code>filters.hexbin</code> (boundaries on hexer's hexagons; not its H3 grids), identical to PDAL's on
+      autzen (nanoflann's neighbours, sorted radius results and Eigen's
+      eigensolver as PDAL runs them; in radius results of more than 16 points, points at exactly
+      the same distance may be ordered differently, see Point clouds; <code>terrio filter</code>, Python and
+      JavaScript).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> PDAL's long tail of filters (<code>filters.optimalneighborhood</code>, <code>filters.neighborclassifier</code>,
+      <code>filters.radiusassign</code>, <code>filters.hag_dem</code>, <code>filters.voxelcentroidnearestneighbor</code>,
+      <code>filters.farthestpointsampling</code>, <code>filters.transformation</code>, <code>filters.ferry</code>, <code>filters.returns</code>,
+      <code>filters.groupby</code>, <code>filters.planefit</code>, <code>filters.litree</code>, <code>filters.delaunay</code>, <code>filters.h3</code> and
+      others).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> EPT datasets updated in place: points appended (<code>terrio convert --append</code>, <code>append_points</code>,
+      Python's <code>append_points</code>), placed in the dataset's octree within its cube, leaves split as
+      the writer splits them, the hierarchy (its pages kept), <code>ept.json</code> and the source list
+      updated, staged beside the dataset and moved in with <code>ept.json</code> last, in bounded memory;
+      terrio's datasets (LASzip, binary and Zstandard tiles) and Entwine's; datasets built with the
+      same <code>--ept-bounds</code> merged by appending one to the other. Checked on autzen (10.65 million
+      points in three parts): every point once, reads by bounds identical to a build from all the
+      points at once, read by PDAL's <code>readers.ept</code> (and its <code>origin</code> option).</li>
+</ul>
+<h2 id="bindings-python-and-webassembly">Bindings: Python and WebAssembly</h2>
+<p>Python:</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Format-specific creation options on raster operations with standard output keywords
+      (<code>options=</code>, as with <code>Raster.write</code> and CLI <code>--co</code>), including streamed outputs,
+      mask-writing paths, palette operations and <code>create_raster</code> (#648, #660).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A rasterio-compatible API, <code>terrio.rio</code> (<code>import terrio.rio as rasterio</code>): datasets opened for
+      reading, writing and update with profiles, windowed and incremental writes, masks, <code>windows</code>,
+      <code>transform</code>, <code>features</code>, <code>warp</code>, <code>merge</code>, <code>mask</code>, <code>WarpedVRT</code> and <code>MemoryFile</code>, checked against
+      rasterio on the same scripts. Done, and its known gaps closed: rotated and south-up rasters read,
+      written (<code>ModelTransformationTag</code>) and warped as GDAL does, in the core raster model too
+      (<code>RasterDataset::affine</code>); GDAL's internal TIFF masks read and written (<code>write_mask</code> saved to
+      the file); GCPs read and written (GeoTIFF tie points), with GDAL's GCP transformers in the
+      warper and in <code>transform.xy</code>/<code>rowcol</code> (a homography from 4 or 5 GCPs, polynomials of order 1 to
+      3, thin plate splines; <code>gdalwarp -order</code>/<code>-tps</code> pixels in <code>terrio warp</code> too); RPCs read (the
+      GeoTIFF tag, <code>_RPC.TXT</code> and <code>.RPB</code> sidecars) and written; per-band nodata from <code>.aux.xml</code>
+      sidecars; <code>rasterio.shutil</code> and <code>rasterio.stack</code>; writers larger than memory kept in a mapped
+      temporary file and written to GeoTIFF in rows of blocks (<code>terrio.GeoTiffWriter</code>, Rust's
+      <code>GeoTiffWriter</code>); GDAL's <code>.msk</code> sidecars read (any local format, overviews included) and
+      written (<code>GDAL_TIFF_INTERNAL_MASK=NO</code>, formats without internal masks, kept on <code>r+</code>), the
+      same files as rasterio's on Copernicus DEM tiles.<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> RPC transformers. Done: GDAL's RPC transformer (<code>terrio::ops::rpc</code>): the polynomials,
+      the iterative inverse, <code>RPC_HEIGHT</code>, <code>RPC_HEIGHT_SCALE</code>, <code>RPC_DEM</code> with its
+      interpolations, missing value and DEM CRS, <code>RPC_PIXEL_ERROR_THRESHOLD</code>,
+      <code>RPC_MAX_ITERATIONS</code>, and its rows sampled whole from a WGS 84 DEM; in the warper, as
+      <code>gdalwarp -rpc -to ...</code> (<code>terrio warp --rpc --to</code>, with gdalwarp's <code>SOURCE_EXTRA</code>,
+      <code>SAMPLE_STEPS=ALL</code> and output window for RPCs) and Python's <code>warp(rpc=, to=)</code>;
+      rasterio's <code>RPCTransformer</code>, <code>xy</code>/<code>rowcol</code> and <code>TransformMethod.rpcs</code> with
+      <code>rpc_options</code>, <code>reproject(rpcs=)</code>, <code>calculate_default_transform(rpcs=)</code> and
+      <code>WarpedVRT</code> by GCPs or RPCs; rioxarray's <code>reproject</code> through RPCs. Coordinates
+      identical to rasterio's and pixels to rasterio's and gdalwarp's on ICEYE images with a
+      Copernicus DEM and on synthetic RPCs with DEMs (WGS 84 and UTM, nodata holes).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A <code>rio</code> command line. Done: <code>terrio-rio</code> (and <code>python -m terrio.rio</code>), rasterio's
+      <code>rio</code> commands (<code>info</code>, <code>bounds</code>, <code>blocks</code>, <code>shapes</code>, <code>clip</code>, <code>convert</code>, <code>merge</code>,
+      <code>overview</code>, <code>warp</code>, <code>sample</code>, <code>transform</code>, <code>mask</code>, <code>rasterize</code>, <code>stack</code>, <code>edit-info</code>,
+      <code>env</code>, <code>gcps</code>, <code>calc</code> with its snuggs expressions, <code>create</code>, <code>rm</code>, <code>insp</code>) with their
+      options, defaults and outputs, run with <code>terrio.rio</code> and compared with rasterio's <code>rio</code>
+      on synthetic rasters and on Copernicus DEM and Sentinel-2 COGs.</li>
+</ul>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> xarray integration like rioxarray: a <code>terrio</code> backend engine with lazy windowed reads (remote
+      COGs read tile by tile, dask chunks), and an accessor with rioxarray's methods (<code>reproject</code>,
+      <code>reproject_match</code>, <code>clip</code>, <code>clip_box</code>, <code>pad_box</code>, <code>to_raster</code>, <code>merge_arrays</code>). Done:
+      <code>terrio.xarray</code>, an xarray backend (<code>engine="terrio"</code>) and <code>open_rasterio</code> reading lazily by
+      window (remote COGs fetch only the tiles needed; dask chunks read in parallel, thread-safe and
+      picklable), with rioxarray's coordinates, <code>spatial_ref</code> grid mapping, attributes and encoding
+      (masked, mask_and_scale, overviews, band_as_variable); the <code>.terrio</code> accessor with rioxarray's
+      <code>.rio</code> methods (CRS, transform, bounds, nodata, <code>isel_window</code>, <code>clip_box</code>, <code>clip</code>, <code>pad_box</code>,
+      <code>reproject</code>, <code>reproject_match</code>, <code>interpolate_na</code>, <code>to_raster</code> to GeoTIFF, COG and GeoZarr),
+      <code>merge_arrays</code> and <code>merge_datasets</code>, and an opt-in <code>.rio</code> alias; compared with rioxarray on
+      synthetic and real files (257 checks, none differing); subdatasets (<code>group=</code>,
+      <code>variable=</code>), GCPs and RPCs as rioxarray opens, stores, writes and (GCPs) reprojects them,
+      identical to rioxarray on an ESA CCI soil moisture netCDF and ICEYE GCP and RPC images.<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> STAC items as a lazy time cube. Done: <code>terrio.xarray.open_stac</code> opens pystac or dict
+  items on one grid (one CRS and pixel lattice) as a <code>(time, y, x)</code> Dataset, one variable per
+  asset, footprints filtered by <code>geometry</code> before any file is opened, chunks aligned with the
+  COG tiles, <code>masked</code> and <code>mask_and_scale</code> from each item's <code>raster:bands</code>, items in other
+  CRSs reprojected onto the grid of those in <code>dst_crs</code>, the items of a day as one time
+  step (<code>merge_days</code>), bands of several pixel sizes in one cube, and a finer or coarser
+  <code>resolution</code> (a coarser one is read from the files' overviews).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> STAC items: a <code>dst_crs</code> no item is in (but with <code>like</code>), search URLs and signing
+  (#1844).</li>
+</ul>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> terrio's raster operations on the <code>.terrio</code> accessor: <code>dem</code>, <code>sieve</code>, <code>proximity</code>,
+      <code>fill_nodata</code>, <code>reclassify</code>, <code>viewshed</code> (DataArrays and Datasets, band by band),
+      <code>polygonize</code>, <code>contour</code>, <code>footprint</code> and <code>zonal_stats</code> (a <code>terrio.Layer</code>), and
+      <code>terrio.xarray.rasterize</code> on an array's grid; the same pixels as the terrio functions on
+      the array written to a file.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Move xarray zonal cube strip planning, batching, read-ahead and chunk accounting
+      onto the shared Rust zonal cube engine from <a href="https://github.com/opengeos/terrio/pull/1071">#1071</a>,
+      preserving the xarray dimensions, coordinates, lazy reads and byte-budget behavior
+      introduced in <a href="https://github.com/opengeos/terrio/pull/1068">#1068</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Wheels with the GDAL backend as an optional extra, for the formats terrio doesn't read itself.
+      Done: the Python package's <code>gdal</code> feature, built from source against an installed GDAL
+      (<code>maturin build --features gdal</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Streaming vector reads and writes, so layers larger than memory can be converted and filtered.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> GeoPackage updates in place (appends without rewriting the file). Done: <code>write_vector(...,
+      append=True)</code> and <code>convert(..., overwrite=True)</code> change the file in place, as GDAL does
+      through SQLite, with a rollback journal.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Windowed decoding of JPEG 2000 and JPEG XL, so Sentinel-2 bands are read by window as COGs are.
+      Done: JPEG 2000 read by window and resolution level (OpenJPEG's decode area and reduce factor,
+      tiles decoded in parallel) through <code>LazyRaster</code>, <code>terrio convert --srcwin/--overview</code>, Python's
+      lazy reads and <code>terrio.rio</code>, with GDAL's overviews and block sizes; a 1024 x 1024 window of a
+      10980 x 10980 Sentinel-2 band takes 0.05 s and 81 MB where the whole band takes 0.5 s and 1.7 GB,
+      and fetches 3.4 MB of the 26 MB file over HTTP; JPEG XL GeoTIFFs decoded tile by tile. Every
+      window and overview is identical to GDAL's.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Wheels for more platforms (musl aarch64, Windows ARM64) and for Pyodide, to run in the browser.
+      Done: musllinux aarch64 and Windows ARM64 wheels; a Pyodide 0.29 wheel (Python 3.13) attached
+      to each GitHub release, tested in Pyodide under Node.js in the release workflow. The documentation
+      site runs notebooks on it with JupyterLite, tested in a browser in the docs workflow.</li>
+</ul>
+<p>WebAssembly (the <code>terrio-js</code> npm package):</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> The operations: <code>warp</code> with all its options, <code>translate</code>, <code>rasterize</code>, <code>polygonize</code>, <code>dem</code>,
+      <code>calc</code>, <code>mosaic</code>, <code>proximity</code> and <code>sieve</code>, as the command line and Python offer them.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Remote data read lazily with HTTP range requests (<code>fetch</code>), as native builds do: COGs by window
+      and overview, PMTiles, COPC and FlatGeobuf by bounding box, GeoParquet by row group.
+      Zarr v2/v3 stores (including sharded arrays) read by window with <code>openUrl</code> in
+      <a href="https://github.com/opengeos/terrio/pull/683">#683</a>, with explicit array selection when a
+      group cannot be discovered through consolidated metadata.
+      Node.js, Deno and Bun split long merged tile runs across up to twelve requests without
+      adding fetched bytes (#865); browser reads keep their merged runs.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> More formats in memory: Zarr and GeoZarr, netCDF and HDF5, point clouds (LAS, LAZ, COPC), and
+      writing LERC, JPEG XL and JPEG GeoTIFFs.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> terrio's own FlatGeobuf reader in place of the format library's, which overflowed on large
+      files in 32-bit WebAssembly. Done: terrio's driver parses the files, with 64-bit offsets (the
+      format library supplies only the schema types and the writer's spatial index); an 867 MB file
+      of 2 million lines opens in Node.js in 3.3 s. A layer opened whole takes, with the file's
+      bytes, about four times the file's size for lines and five for polygons, so a 1 GB file of
+      polygons needs the memory64 item below, or <code>openUrl</code> to read it by bounding box (with a
+      spatial index; a file without one is still read whole).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Multithreaded decoding and writing with WebAssembly threads, where the page allows them.
+      Done: a threaded module, <code>terrio-js/threads</code> (WebAssembly atomics, a rayon pool of Web
+      Workers or Node.js worker threads, <code>initThreadPool(n)</code>), which <code>terrio-js/load</code> picks in
+      Node.js and on cross-origin isolated pages, the single-threaded module elsewhere. GeoTIFF
+      tiles, JPEG 2000 tiles and Zarr chunks decode in parallel, and GeoTIFF/COG and Zarr writes
+      compress in parallel, to the same bytes; with 16 threads, a 3612 x 3612 DEM decodes in 92 ms
+      instead of 542 and writes as a DEFLATE COG in 302 ms instead of 2.5 s, and a Sentinel-2
+      JPEG 2000 band decodes in 0.9 s instead of 6.8, in Node.js, Chromium and Firefox alike
+      (tested in CI in all three). Vector work stays on one thread, as WebAssembly's allocator
+      makes small parallel allocations slower.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> A smaller download: optional formats split out or loaded on demand, and size-optimized builds.
+      Done: the package holds a second module, <code>terrio-js/core</code>, without GeoParquet and Arrow,
+      netCDF/HDF5, point clouds, JPEG 2000, GRIB, Zarr, AVIF, OSM, CAD and HEC-RAS: 9.67 MB (3.36 MB gzipped, 2.56 MB
+      with Brotli), against 22.10 MB (7.71 MB, 5.67 MB) for the full one, which a page can import when
+      it needs those formats; formats left out say which module has them. Both are built with
+      whole-program LTO, the codecs optimized for speed and the rest for size, and wasm-opt -Oz:
+      both decode GeoTIFFs and write COGs as fast in Node.js, and the full module decodes JPEG 2000.
+      The separate <code>terrio-js/zarr</code> module reads Zarr arrays over HTTP by window and band,
+      retaining declared EPSG codes without including the CRS engine (#900). The separate
+      <code>terrio-js/cog</code> module reads GeoTIFFs and COGs over HTTP by window, band and overview the
+      same way, with the EPSG code of their GeoKeys, and the separate <code>terrio-js/geoparquet</code>
+      module reads GeoParquet files by row group, bounding box and column, out as GeoJSON, with
+      the EPSG code of their <code>crs</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Datasets larger than 4 GB, with the 64-bit memory proposal (memory64) where runtimes support
+      it. Done: a memory64 module, <code>terrio-js/memory64</code> (every format, up to 16 GB), which
+      <code>load({ memory64: true })</code> picks where the runtime has 64-bit memories (Node.js 24+, Chrome
+      133+, Firefox 134+; Safari falls back): a 1.27 GB FlatGeobuf of 289,890 polygons, which
+      runs the 32-bit modules out of memory, opens in 4 s in Node.js with 7.5 GB of memory, and a
+      2 GB raster is written and read back. Built on nightly Rust (<code>wasm64-unknown-unknown</code>,
+      tier 3, <code>-Z build-std</code>) with cargo and wasm-bindgen, wasm-pack and its wasm-opt not
+      supporting it yet, and with build-time patches of three crates that treat WebAssembly as
+      wasm32 only (<code>tar</code>, <code>acadrust</code>, <code>arrow-buffer</code>); single-threaded.</li>
+</ul>
+<h2 id="later">Later</h2>
+<ul class="task-list">
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Evaluate Parquet attribute predicates by row group window so unselective limited
+      conversions can stop the predicate scan early and fetch predicate chunks in parallel (#1031).</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Derive Parquet filtered FIDs from group offsets and row selectors while decoding,
+      replacing the per-match FID vectors shared by spatial and attribute reads (#1031).</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Pipeline writer options as GDAL has them, such as retaining source feature IDs in a
+      write step rather than assigning sequential ones (see the pipeline section of
+      <a href="../docs/cli/#pipelines">docs/cli.md</a>). Not part of GDAL parity round 2 (#288).</p>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> ArcGIS feature-service JSON (the <code>ESRIJSON</code> driver): files by content and query URLs page by
+      page, as GDAL's driver reads them.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> ArcGIS feature-service protocol buffers (the <code>ESRIPBF</code> driver, <code>f=pbf</code>): files by content and
+      query URLs page by page.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> HEC-RAS geometry and plan HDF files as vector layers (the <code>HECRAS</code> driver, <code>hecras</code> feature).
+      Done: the 2D mesh cells, cell centres, faces and perimeters, the 1D cross
+      sections, rivers, structures and storage areas, boundary-condition lines, reference lines and
+      points, through the <code>ras-commander-fast-hdf</code> engine, with the stored results joined by open
+      options (summaries, static mesh arrays, time-step values, series extremes, cross-section,
+      structure, boundary and reference series); the stored projection text as the CRS, never a
+      guessed EPSG code; refusals as errors. Recognized by content, so HDF5 rasters are unchanged.
+      CLI (<code>info --oo</code>, <code>convert --oo</code>), MCP, Python (<code>options=</code>) and JavaScript (<code>openVector</code>,
+      in memory). Tested on HEC-RAS 7.0.1 files against h5py, bit for bit
+      (<code>scripts/compare_hecras_with_h5py.py</code>, the <code>hecras</code> conformance suite); older versions best
+      effort.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> HEC-RAS files read in place over HTTP and S3 by range requests: needs an engine byte-source
+      interface (plan the ranges from the HDF5 metadata, fetch them, then decode, as
+      <code>sparse::SparseFile</code> reads).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Pure-Rust HDF5 reading through crates.io <code>hdf5-reader</code>. Terrio and NetCDF share compatible
+      reader types; the HEC-RAS engine owns its reader and may pin a different release, so reader
+      updates do not have to wait for an engine release.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Overviews that keep the valid area of a raster with nodata (<code>OVERVIEW_RESAMPLING</code>
+      <code>AREA_MATCHED</code>, <code>AREA_MATCHED_MODE</code>; GDAL has no equivalent), for COG overviews and GeoTIFF
+      overviews at factors, with the area each level keeps in the band metadata. Read, validated
+      and copied by GDAL 3.13.3 on real rasters (the <code>cog-area-matched</code> conformance suite) and
+      by GDAL 3.12.2 through rasterio (<code>python/tests/test_cog_area_matched.py</code>).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Streamed and bounded-memory writing of area-matched overviews.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Dataset metadata items on raster writes in the CLI and MCP, as <code>gdal_translate -mo</code> sets
+      them. Rust (<code>RasterWriteOptions::metadata</code>), Python (<code>Raster.write(metadata=)</code>) and
+      JavaScript (<code>toBytes</code>'s <code>metadata</code>) take them since
+      <a href="https://github.com/opengeos/terrio/pull/1268">#1268</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> CRS: datum shift grids (NTv2, GeoTIFF grids), vertical datums, time-dependent transformations
+      between dynamic datums (coordinate epochs). Done: PROJ's GeoTIFF grids (PROJ-data), NTv2 and GTX
+      read in pure Rust and interpolated as PROJ does (<code>hgridshift</code>, <code>vgridshift</code>, NADCON5's
+      biquadratic <code>gridshift</code>, <code>xyzgridshift</code>, <code>deformation</code>), looked up in <code>TERRIO_GRID_DIR</code>,
+      <code>PROJ_DATA</code> and PROJ's user directory, or downloaded from the PROJ CDN when network access is on
+      (or registered from bytes in WebAssembly); the transformations GDAL picks when the grids are
+      available, else those without grids; geoid models for compound and geographic 3D CRSs
+      (<code>EPSG:4326+5773</code>); time-dependent Helmert transformations with coordinate epochs as GDAL sets
+      them (<code>--s_coord_epoch</code>, <code>--t_coord_epoch</code>, <code>TransformOptions</code>, Python and JavaScript). Checked
+      against GDAL with the same grids: every grid of <code>scripts/proj_grids.txt</code> to the micrometre, and
+      every EPSG CRS's reference points (<code>scripts/compare_crs_grids_with_gdal.py</code>,
+      <code>epsg_accuracy_grids</code>); CDN grids read in place by range requests, as PROJ reads them (four
+      EGM2008 heights fetch 0.85 MB of 80 MB), identical to PROJ's values and to <code>gdalwarp</code> with
+      <code>PROJ_NETWORK=ON</code> (or downloaded whole with <code>TERRIO_GRID_DOWNLOAD=YES</code>); transformations
+      between vertical CRSs as PROJ lists them (offsets, offsets and slopes, VERTCON and other
+      grids, chained through an intermediate vertical CRS, depths included), PROJ's heights on
+      727 of 732 points over 604 pairs (<code>scripts/compare_vertical_with_proj.py</code>); point motion
+      operations between two epochs of a datum (the Canada velocity grids of NAD83(CSRS),
+      NKG_RF17vel), PROJ's coordinates to 4 nm.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The grids a point's transformation needs, with where to get them, in the bindings: Rust has
+      <code>Transformer::best_operation_grids_at</code>, <code>GridUse</code> and <code>default_grid_search_paths</code> (#1075),
+      for applications that download grids themselves; Python and JavaScript (with
+      <code>registerGrid</code>) do not expose them yet, nor <code>Transformer::operation_at</code>.<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PROJ's chains through several intermediate datums. Done: between CRSs whose datums
+      no transformation links directly, the transformations PROJ's database registers
+      (concatenations of several among them included, NKG's too) chained through
+      intermediate CRSs and datums as <code>proj_create_operations</code> finds them: through an
+      intermediate CRS between the geographic and geocentric CRSs of the two datums in PROJ's
+      order, then through an intermediate datum whatever its CRSs (when none is found, or
+      only through PROJ's WGS 84 null transformations, over too small an area or time-dependent
+      ones), without those another found replaces or whose grids are missing; sorted, pruned
+      and picked per point as PROJ does (0 m ballparks between prime meridians, unknown
+      areas, merged translations, heights through the chain, reversed for projected
+      targets). The EPSG table carries the registered transformations and geodetic CRSs
+      (<code>E</code> and <code>R</code> rows, 320 to 352 KB). Over 31,127 pairs of EPSG geographic CRSs and 1,204
+      projected ones (<code>scripts/compare_chains_with_proj.py</code>), GDAL's coordinates within 1 cm
+      for 31,037 and 1,179 of them before, for all but the 2 projected pairs PROJ links by
+      transformations between projected CRSs after; with grids, 30,993 and 1,173 before,
+      31,126 and 1,200 after.</li>
+</ul>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> NetCDF and HDF5 in pure Rust. Done: classic and netCDF-4 reading, with variables in groups
+      below the root (<code>NETCDF:"file.nc":/group/var</code>) listed as <code>gdalinfo</code> lists them; classic
+      (CDF-1/2/5) and netCDF-4 writing (<code>FORMAT=NC4</code>/<code>NC4C</code>, chunked, deflate and shuffle, CF
+      georeferencing, as GDAL writes them); HDF5 rasters as GDAL's HDF5
+      driver reads them (<code>HDF5:"file.h5"://group/dataset</code>, metadata, user blocks), checked on JPSS
+      and Sentinel-5P products; HDF-EOS5 grids and swaths, COSMO-SkyMed and ODIM georeferencing,
+      netCDF geolocation arrays and complex (compound) datasets, as GDAL 3.12 reads them;
+      rasters written into netCDF-4 groups (Rust, Python, JavaScript, and <code>terrio convert</code> with
+      <code>GROUP</code> and <code>APPEND_SUBDATASET=YES</code>), read back identically by GDAL's classic and
+      multidimensional APIs, netCDF4 and xarray on Copernicus DEM tiles and their terrain.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> JPEG 2000 and other compressed raster formats. Done: JPEG 2000 (JP2 and J2K, GeoJP2 and
+      GMLJP2 georeferencing) is read and written in WebAssembly too, with the same OpenJPEG port as
+      native builds, and the npm package reads and writes it; GeoTIFFs compressed with LERC (alone,
+      with Deflate or with Zstandard), JPEG XL and LZMA are read, natively and in WebAssembly; JPEG
+      (GeoTIFF, GeoPackage and tile archive tiles, <code>.jpg</code> files) is decoded exactly as libjpeg decodes
+      it for GDAL; ZSTD GeoTIFFs are written in WebAssembly. Every case is compared with GDAL on
+      Sentinel-2 bands, GDAL's JPEG 2000 test files and GDAL-written GeoTIFFs. JPEG 2000 files are
+      read by window and resolution level as GDAL reads them (their resolution levels as overviews,
+      only the tiles, precincts and code blocks of a window decoded, tiles in parallel, locally or
+      with HTTP range requests), and JPEG XL GeoTIFFs tile by tile; every window and overview is
+      identical to GDAL's.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Band histograms as <code>gdalinfo -hist</code> computes them (<code>terrio info --hist</code>, identical to GDAL's on
+      GeoTIFFs and scanline formats); color relief written as a VRT (<code>terrio dem color-relief -f
+      VRT</code>, lookup tables identical to <code>gdaldem</code>'s). Done.</li>
+</ul>
+<h2 id="cad-vector-interchange-262">CAD vector interchange (#262)</h2>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Native DWG and ASCII/binary DXF reading and DWG/ASCII DXF writing through acadrust,
+      exposed by the existing Rust, CLI/MCP, Python and full JavaScript/WASM vector APIs.
+      Common linework, curves, text, faces, polygon hatches and inserted blocks are supported;
+      output includes horizontal polygon holes. Drawing coordinates have no inferred CRS.
+      See <a href="https://terrio.dev/formats/#cad-drawings-dwg-and-dxf">supported entities and limits</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Polyface and MESH (base cage, no subdivision) entities as 3D multipolygons; entities outside the native subset are
+      skipped with a warning rather than failing the drawing (#501), or read by GDAL when a
+      build has that backend and it can open the drawing.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Additional CAD entities (splines, dimensions, polygon meshes, ACIS solids) and acadrust's optional
+      STL, COLLADA, OBJ, glTF/GLB and FBX importers.</li>
+</ul>
+<h2 id="standalone-crs-crate-268">Standalone CRS crate (#268)</h2>
+<ul class="task-list">
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Searchable EPSG/ESRI/IAU registry catalog for CRS pickers through Rust, CLI/MCP,
+      Python and JavaScript, with name/code, kind and authority filters (#613, #619).</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Extract <code>terrio-crs</code> in this workspace with its tables, standalone tests and
+      attribution, keeping <code>terrio::crs</code> compatible. Share grid configuration and
+      decoded caches; keep network transport optional and lazy. Landed in #274.</p>
+</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Measure and reduce the standalone dependency footprint, retaining Terrio's
+      existing projection coverage, and publish the crate with release wiring.
+      Landed in #276; <a href="https://crates.io/crates/terrio-crs/0.1.0"><code>terrio-crs</code> 0.1.0</a>
+      is published with the release workflow's trusted publisher configured.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Publish the engine to npm as <code>terrio-crs</code>, for pages that need CRSs without the full
+      <code>terrio-js</code> module. The package (<code>js/crs</code>, 5.11 MB, 1.96 MB gzipped, with the catalog as
+      plain JSON for use without WebAssembly), its tests and the release workflow's <code>npm-crs</code>
+      job have landed (docs/crs.md). Done: <a href="https://www.npmjs.com/package/terrio-crs/v/0.3.2"><code>terrio-crs</code> 0.3.2</a>
+      was published by hand to configure its trusted publisher, and the release workflow's
+      <code>npm-crs</code> job published <a href="https://www.npmjs.com/package/terrio-crs/v/0.3.3">0.3.3</a> with
+      provenance for v0.13.1.</li>
+<li>The portable table decoder also affects native Terrio, including CLI and Python:
+  measured first CRS use increases from about 10.6 ms to 17.9–18.1 ms. Repeated
+  calls remain about 3.4–3.7 µs. This initialization tradeoff removes the duplicate
+  table-decoder dependency; TIFF codecs remain supported. See
+  <a href="https://terrio.dev/crs-footprint/#native-first-use-cost">the measurement report</a>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Geocentric Cartesian XYZ endpoints, EPSG/PROJ/WKT definitions, datum and
+      projected composition, and Rust/CLI/MCP/Python/JavaScript/WASM validation
+      against pinned and live GDAL/PROJ references (#269, #286).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PROJJSON v0.7 parsing for static 2D geographic, projected and bound CRSs,
+      including units, GIS axis normalization and explicit Helmert operations.
+      Rust/CLI/MCP/Python/JavaScript/WASM validation is tracked in #270.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> PROJJSON v0.7 writing (<code>SpatialRef::to_projjson</code>) of geographic, geocentric, projected,
+      vertical, compound, bound and IAU planetary CRSs, refusing what it would describe wrongly:
+      Rust, CLI and MCP (<code>terrio crs --projjson</code>), Python (<code>CRS.to_projjson()</code>) and JavaScript
+      (<code>crsToProjjson</code>), compared with live PROJ/GDAL by <code>scripts/conformance.py</code>.</li>
+<li>IAU_2015 CRSs are done (#271). Additional projection coverage (#272) includes near-sided and
+  tilted perspective, projected <code>ob_tran</code>, interrupted Goode homolosine, quadrilateralized
+  spherical cube, HEALPix/rHEALPix, ISEA and two-point oblique Mercator. See the CRS documentation
+  for the supported parameters, numerical allowances and the PROJ-version-specific ISEA scope.</li>
+</ul>
+<h2 id="ndarray-interoperability-298">ndarray interoperability (#298)</h2>
+<p>The optional <code>ndarray</code> feature (off by default): raster pixels as <code>ndarray</code> arrays, without
+copying, converting or reordering them.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Borrowed and mutable views of a raster's pixels (<code>RasterArrayExt</code>): <code>(bands, rows, cols)</code>
+      arrays and single bands, and mutable band views that do not overlap, for parallel updates.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Owned transfers between datasets and <code>Array3</code>/<code>Array2</code> (<code>RasterDataset::into_array3</code>,
+      <code>from_array3</code> and their two-dimensional forms), the metadata kept in a header.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> Lazy reads: windows moved into arrays, masks read as <code>Array2&lt;u8&gt;</code>
+      (<code>LazyRaster::read_mask_array2</code>).</li>
+<li>Out of scope: complex bands as <code>Complex&lt;T&gt;</code> (they are viewed as their component bands),
+  <code>multidim::Buffer</code>, and decoding into caller-provided buffers.</li>
+</ul>
+<h2 id="analysis-ready-floating-point-reads-422">Analysis-ready floating-point reads (#422)</h2>
+<p>Windows read as <code>f32</code> or <code>f64</code> values, NaN where GDAL's mask band marks pixels invalid.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> <code>LazyRaster::read_window_f32</code> and <code>read_window_f64</code> (<code>FloatReadOptions</code>: bands, overview and
+      optional unscaling with each band's scale and offset or a netCDF variable's packing), and
+      their <code>RasterDataset</code> counterparts: per-dataset masks (internal, <code>.msk</code>, overviews') in place
+      of nodata values, which are compared in each band's own type as GDAL's nodata mask band
+      compares them. Identical to GDAL 3.13.2 on 38 cases (<code>tests/data/float_reads</code>), and to
+      rasterio on the 35 its GDAL opens.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled checked/><span class="task-list-indicator"></span></label> With the <code>ndarray</code> feature, owned <code>Array3</code> and <code>Array2</code> arrays, bands first or last
+      (<code>BandLayout</code>), written in that layout as the pixels are converted.</li>
+<li>Out of scope: alpha bands as masks (GDAL's <code>GMF_ALPHA</code>), the Python and JavaScript bindings
+  (Python's <code>terrio.rio</code> reads masked arrays already), and writing NaN back as nodata values.</li>
+</ul>
+<h2 id="decisions">Decisions</h2>
+<ul>
+<li>The core API is synchronous and reads datasets into memory; remote files are downloaded first.
+  GeoTIFFs, local or remote, can instead be opened lazily (<code>LazyRaster</code>) and read by window and
+  overview level, decoding only the tiles needed and fetching them with HTTP range requests.
+  Terrain analysis, warping and mosaics read their inputs that way and write GeoTIFF outputs a
+  strip of rows at a time (<code>ops::dem::dem_to_path</code>, <code>ops::warp::warp_to_path</code>,
+  <code>ops::mosaic::mosaic_to_path</code>, which the command line uses), with the values of the in-memory
+  operations.</li>
+<li>HTTP goes through <code>ureq</code> (with rustls) and S3 requests are signed by terrio itself, rather than
+  through <code>object_store</code>, to keep the API synchronous and the dependencies small.</li>
+<li>GeoPackage is read and written by terrio's own SQLite file reader and writer (pure Rust): no
+  C dependency; existing files are updated in place.</li>
+<li>terrio carries its own EPSG table (<code>crates/terrio-crs/data/epsg.tsv.zst</code>, about 350 KB, generated
+  from GDAL and PROJ by <code>scripts/gen_epsg_table.py</code>): the PROJ strings of the CRSs, their WKT and
+  the datum transformations GDAL lists for them, so that terrio picks the same transformation as
+  GDAL for each point. The projection formulas are PROJ's, ported to Rust; <code>wbprojection</code> remains
+  the fallback for projections EPSG CRSs do not use. WKT 1 and the geographic and projected
+  CRSs of WKT 2 are read by terrio's own reader.</li>
+<li>NetCDF-4 and HDF5 are read with the pure-Rust <code>netcdf-reader</code> and <code>hdf5-reader</code> crates, and
+  native incremental netCDF-4 writes use <code>rust-hdf5</code> for HDF5 encoding and chunk indexes, with
+  pure-Rust DEFLATE. Terrio owns NetCDF dimensions/scales and typed attributes. Explicit byte
+  exports, WASM and compound-attribute snapshot copies retain terrio's existing HDF5 encoder.</li>
+<li>
+<p>Point clouds use the <code>laz</code> crate for LASzip, and terrio's own LAS and COPC code rather than the
+  <code>las</code> crate (whose header reader keeps only the first EVLR) or <code>wblidar</code> (which reads COPC points
+  in hierarchy order and cannot read LASzip's unchunked compressor). Point clouds are not
+  <code>Dataset</code>s: they have their own reader (<code>pointcloud::open_points</code>) and columnar <code>PointCloud</code>.</p>
+</li>
+<li>
+<p>CSF directory batching is deliberately a CLI/MCP filesystem convenience: it scans local
+  LAS/LAZ tiles, checks destination names and publishes each result without clobbering.
+  The CSF algorithm and point-cloud input validation stay in <code>crates/terrio</code>; Python and
+  Rust callers compose those single-cloud operations themselves. JavaScript/WASM uses
+  byte inputs rather than local filesystem paths. No new cross-surface batch API is planned.</p>
+</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../contributing/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Contributing">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Contributing
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../acknowledgements/" class="md-footer__link md-footer__link--next" aria-label="Next: Acknowledgements">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Acknowledgements
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

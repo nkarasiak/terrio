@@ -1,0 +1,2707 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/acknowledgements/">
+      
+      
+      
+      
+        <link rel="prev" href="../roadmap/">
+      
+      
+        <link rel="next" href="../citation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Acknowledgements - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Acknowledgements
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#whitebox" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Whitebox
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gdal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GDAL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proj-and-pdal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PROJ and PDAL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geos-jts-and-georust" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GEOS, JTS and GeoRust
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-epsg-dataset-and-esris-projection-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The EPSG dataset and Esri's projection data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#esris-featurecollection-protocol-buffer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Esri's FeatureCollection protocol buffer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#libdeflate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        libdeflate
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ras2cng" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ras2cng
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fdlibm" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fdlibm
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#python-apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python APIs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pure-rust-codecs-and-format-crates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Pure-Rust codecs and format crates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tooling
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exactextract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        exactextract
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ili2db" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ili2db
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notices-and-licenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Notices and licenses
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colormaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Colormaps
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#whitebox" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Whitebox
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gdal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GDAL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proj-and-pdal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PROJ and PDAL
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geos-jts-and-georust" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        GEOS, JTS and GeoRust
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-epsg-dataset-and-esris-projection-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        The EPSG dataset and Esri's projection data
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#esris-featurecollection-protocol-buffer" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Esri's FeatureCollection protocol buffer
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#libdeflate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        libdeflate
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ras2cng" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ras2cng
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fdlibm" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        fdlibm
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#python-apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python APIs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pure-rust-codecs-and-format-crates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Pure-Rust codecs and format crates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tooling
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exactextract" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        exactextract
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ili2db" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        ili2db
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#notices-and-licenses" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Notices and licenses
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#colormaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Colormaps
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="acknowledgements">Acknowledgements</h1>
+<p>terrio stands on the work of many projects and their authors. Thank you to all of them.</p>
+<p>The lossy WebP regression fixture adapts the seeded image reproduction supplied by
+<a href="https://github.com/opengeos/terrio/issues/973">gmoralessanchez in issue #973</a>, under
+Terrio's MIT license.</p>
+<p>The corrected private VP8 encoder adapts the MIT-licensed lossy encoder from
+<a href="https://github.com/mith-mmk/webp-rust">webp-rust 0.3.2</a> by MITH@mmk. The existing
+dependency supplies its decoder tables; see <code>NOTICE</code> for the adapted files.</p>
+<p>The corrected private JPEG XL encoder adapts the lossless encoder of
+<a href="https://crates.io/crates/zune-jpegxl">zune-jpegxl 0.5.2</a> by the zune-image developers, under
+the MIT option of its license; see <code>NOTICE</code> for the adapted files.</p>
+<p>terrio is released under the MIT License, except its point cloud eigensolver
+(<code>pointcloud/filters/selfadjoint.rs</code>), a port of Eigen under MPL-2.0, and its
+coverage-weighted median (<code>ops/zonal_weighted_median.rs</code>), adapted from exactextract
+under Apache-2.0. Much of it is ported or adapted from these
+projects, and the copyright in that code and data remains with their authors: Frank Warmerdam,
+Even Rouault and the GDAL contributors; Gerald Evenden, Frank Warmerdam, Even Rouault and the PROJ
+contributors; Hobu, Inc. and the PDAL contributors; and the authors of the other projects below.
+<a href="https://github.com/opengeos/terrio/blob/main/NOTICE"><code>NOTICE</code></a> lists each of them with their
+licenses.</p>
+<div class="admonition note">
+<p class="admonition-title">Disclaimer</p>
+<p>terrio is primarily built with <a href="https://www.anthropic.com/claude">Claude Opus 5.5</a>, an AI
+model by Anthropic, working under human direction and review. Its results are tested against
+GDAL, PROJ and PDAL, but check them for your own use, and please
+<a href="https://github.com/opengeos/terrio/issues">report</a> anything that looks wrong.</p>
+</div>
+<h2 id="whitebox">Whitebox</h2>
+<p>terrio began on the pure-Rust format libraries of
+<a href="https://github.com/jblindsay/whitebox_next_gen">whitebox_next_gen</a> by John Lindsay:
+<a href="https://crates.io/crates/wbraster"><code>wbraster</code></a>, <a href="https://crates.io/crates/wbvector"><code>wbvector</code></a> and
+<a href="https://crates.io/crates/wbprojection"><code>wbprojection</code></a>. They made a C-free geospatial library in
+Rust a realistic goal. terrio's in-memory raster model (<code>crates/terrio/src/raster/</code>), legacy
+AIG/DTED/GRASS ASCII/PCRaster/Esri ASCII codecs and declaration preflight reader are adapted from
+<code>wbraster 0.2.1</code>, and its in-memory vector model (<code>crates/terrio/src/vector/</code>) is adapted from
+<code>wbvector 0.1.6</code>, both under the MIT license (see <code>NOTICE</code>); <code>wbprojection</code> remains a direct
+dependency.</p>
+<h2 id="gdal">GDAL</h2>
+<p>terrio owes its design to <a href="https://gdal.org">GDAL</a>: to Frank Warmerdam, who started it in 1998, to
+Even Rouault, its long-time lead maintainer, and to the hundreds of developers who have built it
+since, with the organizations that fund their work. terrio's command names and options, the meaning
+of those options, the behavior of its drivers and many of its algorithms come from more than
+twenty-five years of their work. GDAL is also the reference terrio
+is tested against, and an optional backend for the formats terrio cannot read itself.</p>
+<p>Several parts of terrio are ports of GDAL code, under GDAL's MIT licence except where the code GDAL
+includes has other terms (the public-domain degrib and g2clib of the GRIB driver), each attributed
+in <a href="https://github.com/opengeos/terrio/blob/main/NOTICE"><code>NOTICE</code></a> with its source files and
+copyright holders:</p>
+<ul>
+<li>contour generation, from GDAL's marching squares implementation (Oslandia)</li>
+<li>nodata filling (<code>alg/rasterfill.cpp</code>), gridding (<code>alg/gdalgrid.cpp</code>) and pixel interpolation
+  (<code>alg/gdal_interpolateatpoint.cpp</code> and the resampling kernels)</li>
+<li>overview generation (<code>gcore/overview.cpp</code>) and GeoTIFF update rules</li>
+<li>weighted Brovey pansharpening, VRT kernel filters and focal statistics, nearblack, enhance,
+  blend, unscale, reclassify, nodata-to-alpha and as-features</li>
+<li>median-cut palette quantization and integer error diffusion (<code>alg/gdalmediancut.cpp</code>,
+  <code>alg/gdaldither.cpp</code>), following Frank Warmerdam and Even Rouault</li>
+<li>the edge-mode height recurrence of the viewshed (Tamas Szekeres)</li>
+<li>segmentize, geometry type conversion, combine, Hilbert sort and linear referencing (OGR)</li>
+<li>the vector dataset commands concat, partition, set-field-type, make-point, create,
+  export-schema, rename-layer, edit and update</li>
+<li>raster compare, pixel-info and gdal2xyz output</li>
+<li>GDAL Cloud Optimized GeoTIFF validation and compressed-block layout checks (Even Rouault)</li>
+<li>the SRTMHGT driver rules, and the GRIB driver with its degrib and g2clib rules and the GRIB
+  tables GDAL distributes; small GRIB files of GDAL's test suite are among terrio's test files</li>
+<li>the EPSG table, with the coordinate operations GDAL uses for each CRS, generated with GDAL and
+  PROJ by <code>scripts/gen_epsg_table.py</code></li>
+</ul>
+<p>Where terrio's results differ from GDAL's, <a href="../conformance/">Conformance</a> lists the cases and
+tolerances. If terrio is useful to you, please consider
+<a href="https://gdal.org/en/stable/sponsors/index.html">sponsoring GDAL</a>, whose work it builds on.</p>
+<h2 id="proj-and-pdal">PROJ and PDAL</h2>
+<p><a href="https://proj.org">PROJ</a> and <a href="https://pdal.io">PDAL</a> are, with GDAL, the reference terrio measures
+itself against: its point cloud commands and filters follow PDAL's, and its tests compare its
+coordinates and point clouds with theirs.</p>
+<ul>
+<li>The map projections in <code>crates/terrio-crs/src/</code> are ported from PROJ (MIT licence). The
+  ellipsoidal gnomonic, as PROJ's, uses Charles Karney's geodesic algorithms, from
+  <a href="https://crates.io/crates/geographiclib-rs"><code>geographiclib-rs</code></a> (MIT licence), a port of
+  <a href="https://geographiclib.sourceforge.io">GeographicLib</a>.</li>
+<li>ISEA (<code>crates/terrio-crs/src/projections/polyhedral.rs</code>) is ported from PROJ 9.9.0's polyhedral
+  Snyder equal-area projections by Felix Palmer, which derive from
+  <a href="https://github.com/felixpalmer/a5">A5</a> (Apache-2.0) and, for Snyder's triangle mapping, from
+  <a href="https://github.com/ecere/dggal">DGGAL</a> (BSD-3-Clause, Ecere Corporation), with vector
+  helpers from <a href="https://github.com/toji/gl-matrix">gl-matrix</a> (MIT).</li>
+<li>The ESRI table, from PROJ's ESRI authority, is generated by <code>scripts/gen_esri_table.py</code>, and the
+  datum names by <code>scripts/gen_datum_names.py</code>.</li>
+<li>Many point cloud filters are ports of PDAL's (BSD-3-Clause): <code>filters.smrf</code>, <code>filters.pmf</code>,
+  <code>filters.elm</code>, <code>filters.outlier</code>, <code>filters.sample</code>, the voxel filters, <code>filters.hag_nn</code>,
+  <code>filters.normal</code>, <code>filters.covariancefeatures</code>, <code>filters.lof</code>, <code>filters.chipper</code>,
+  <code>filters.hexbin</code> and others, with the k-d tree of the nanoflann copy PDAL vendors
+  (BSD-2-Clause). Each file's header and <code>NOTICE</code> name the PDAL source files and their authors,
+  most of them Bradley J. Chambers. The cloth simulation filter is a port of the
+  <a href="https://github.com/PDAL/PDAL/tree/2.10.2/filters/private/csf">CSF</a> code PDAL vendors
+  (Apache-2.0, copyright the State Key Laboratory of Remote Sensing Science, Beijing Normal
+  University), after Zhang et al. (2016), <em>An Easy-to-Use Airborne LiDAR Data Filtering Method
+  Based on Cloth Simulation</em>.</li>
+</ul>
+<h2 id="geos-jts-and-georust">GEOS, JTS and GeoRust</h2>
+<p><a href="https://github.com/locationtech/jts">JTS Topology Suite</a> 1.20.0 (Martin Davis and
+other contributors) supplies the source algorithms for topology-preserving and Douglas-Peucker
+simplification, convex and concave hulls, their triangulations, integer tile validity, spatial packing and
+robust clipping envelopes. These ports use JTS's Eclipse Distribution License 1.0;
+the exact revisions, copyrights and adaptations are recorded in
+<a href="https://github.com/opengeos/terrio/blob/main/NOTICE"><code>NOTICE</code></a> and
+<a href="../jts-provenance/">the JTS provenance record</a>.</p>
+<p><a href="https://libgeos.org">GEOS</a>, the geometry engine GDAL uses, is an executable
+behavioral reference for these operations. The tile writer's polygon repair
+(<code>tiles/repair/</code>) was independently implemented from observed behavior in an
+isolated process; <a href="../make-valid-implementation/">its record</a> preserves the design,
+information boundary, import hashes and validation limits. It is separate from
+the JTS ports and from the public geometry-repair command.</p>
+<p>The tile writer's pre-quantization clipping-failure predictor remains a heuristic:
+its original probes agreed with GEOS 3.14 on about 97% of random self-crossing
+polygons and rectangles (and 97% of overlapping parts). Quantized repair can also
+enumerate equivalent rings differently. These limits are documented in the
+provenance records rather than claimed as universal reference equivalence.</p>
+<p>The buffer, overlay, dissolve and validity commands are built on
+<a href="https://georust.org">GeoRust</a>'s <a href="https://crates.io/crates/geo"><code>geo</code></a> crate (MIT/Apache-2.0),
+with <a href="https://crates.io/crates/rstar"><code>rstar</code></a> R-trees. GDAL-style vector gridding
+uses <a href="https://crates.io/crates/spade"><code>spade</code></a> triangulations.</p>
+<p>Polygon coverage checking also ports JTS's <code>CoverageValidator</code>,
+<code>CoveragePolygonValidator</code>, <code>CoverageRing</code>, <code>InvalidSegmentDetector</code> and their
+point/segment helpers, pinned to commit <code>3460207216f3091cd7f72d48d6ddd1b561b2b8fd</code>,
+under the Eclipse Distribution License 1.0 (BSD-3-Clause). The file headers and
+<code>NOTICE</code> name the source files and retain their copyright notices.</p>
+<h2 id="the-epsg-dataset-and-esris-projection-data">The EPSG dataset and Esri's projection data</h2>
+<p>terrio's EPSG table and datum names (<code>crates/terrio-crs/data/epsg.tsv.zst</code> and <code>datums.tsv.zst</code>) are
+derived from the <a href="https://epsg.org">EPSG Geodetic Parameter Dataset</a>, copyright the International
+Association of Oil &amp; Gas Producers (IOGP), whose <a href="https://epsg.org/terms-of-use.html">terms of use</a>
+permit their redistribution with this attribution.</p>
+<p>Its ESRI table (<code>crates/terrio-crs/data/esri.tsv.zst</code>) and the ESRI datum names are derived, through
+PROJ's database, from Esri's
+<a href="https://github.com/Esri/projection-engine-db-doc">projection engine data</a>, copyright Esri,
+under the Apache License 2.0.</p>
+<h2 id="esris-featurecollection-protocol-buffer">Esri's FeatureCollection protocol buffer</h2>
+<p>terrio's <code>ESRIPBF</code> reader (<code>crates/terrio/src/drivers/vector/esripbf.rs</code>) is written from Esri's
+published <a href="https://github.com/Esri/arcgis-pbf"><code>FeatureCollection.proto</code></a>, copyright 2021 Esri, under
+the Apache License 2.0. It follows the message and field numbers that file defines; no code is copied
+from it.</p>
+<h2 id="libdeflate">libdeflate</h2>
+<p>terrio's GeoTIFF and COG writers compress Deflate chunks with a Rust port of
+<a href="https://github.com/ebiggers/libdeflate">libdeflate</a>'s level 6 compressor
+(<code>crates/terrio/src/deflate_compress.rs</code>, copyright 2016 Eric Biggers, MIT). The level parameters,
+parsers, block splitting and coding follow that implementation. Levels 6–9 also probe a bounded
+number of periodic-run boundaries to improve repeating categorical rasters. Compressed bytes can
+therefore differ from libdeflate's; decoded raster values and metadata are checked independently
+with GDAL 3.13.3. At every level, the searches over a GeoTIFF or COG chunk's rows also examine the
+position one row back.</p>
+<h2 id="ras2cng">ras2cng</h2>
+<p>terrio's area-matched overviews (<code>OVERVIEW_RESAMPLING=AREA_MATCHED</code>,
+<code>crates/terrio/src/drivers/area_matched.rs</code>) are translated from
+<a href="https://github.com/gpt-cmdr/ras2cng">ras2cng</a>'s <code>build_area_matched_overviews</code>
+(copyright 2024 William M. Katzenmeyer, P.E., C.F.M. / CLB Engineering, MIT).</p>
+<h2 id="fdlibm">fdlibm</h2>
+<p>terrio's vectorized aspect, and with the default (GDAL 3.12) kernel its slope in degrees and its
+combined and Igor hillshades (<code>crates/terrio/src/ops/dem.rs</code>), compute arctangents with fdlibm's
+algorithms and constants (<code>s_atan.c</code> and <code>e_atan2.c</code>, copyright 1993 Sun
+Microsystems), as FreeBSD's msun and the Rust <a href="https://crates.io/crates/libm"><code>libm</code></a> crate have
+them, falling back to the platform's functions wherever the two could round differently.</p>
+<h2 id="python-apis">Python APIs</h2>
+<p>terrio's Python package borrows its shape from <a href="https://rasterio.readthedocs.io">rasterio</a>,
+<a href="https://xarray.dev">xarray</a> and <a href="https://corteva.github.io/rioxarray">rioxarray</a>, so that code
+written for them carries over. <code>terrio.rio</code> follows rasterio's API and several of its algorithms
+(BSD-3-Clause, copyright Mapbox), and <code>terrio.xarray</code> is adapted from rioxarray (Apache-2.0).</p>
+<h2 id="pure-rust-codecs-and-format-crates">Pure-Rust codecs and format crates</h2>
+<p>terrio reads and writes its formats with these crates, among others:</p>
+<table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://crates.io/crates/tiff"><code>tiff</code></a>, <a href="https://crates.io/crates/png"><code>png</code></a>, <a href="https://crates.io/crates/image-webp"><code>image-webp</code></a>, <a href="https://crates.io/crates/weezl"><code>weezl</code></a> (<a href="https://github.com/image-rs">image-rs</a>)</td>
+<td>TIFF, PNG and WebP, LZW</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/jpeg-decoder"><code>jpeg-decoder</code></a></td>
+<td>JPEG (fallback for lossless, arithmetic and 12-bit streams)</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/openjp2"><code>openjp2</code></a></td>
+<td>JPEG 2000, a port of <a href="https://www.openjpeg.org">OpenJPEG</a></td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/rusty_av1d"><code>rusty_av1d</code></a></td>
+<td>AVIF, a port of <a href="https://code.videolan.org/videolan/dav1d">dav1d</a></td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/jxl-oxide"><code>jxl-oxide</code></a>, <a href="https://crates.io/crates/zune-jpegxl"><code>zune-jpegxl</code></a></td>
+<td>JPEG XL</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/lerc-reader"><code>lerc-reader</code></a>, <a href="https://crates.io/crates/lerc-writer"><code>lerc-writer</code></a></td>
+<td>LERC</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/flate2"><code>flate2</code></a>, <a href="https://crates.io/crates/zrip"><code>zrip</code></a>, <a href="https://crates.io/crates/zstd"><code>zstd</code></a>, <a href="https://crates.io/crates/lz4_flex"><code>lz4_flex</code></a>, <a href="https://crates.io/crates/pco"><code>pco</code></a>, <a href="https://crates.io/crates/lzma-rust2"><code>lzma-rust2</code></a>, <a href="https://crates.io/crates/zip"><code>zip</code></a></td>
+<td>Compression and archives</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/flatgeobuf"><code>flatgeobuf</code></a></td>
+<td>FlatGeobuf</td>
+</tr>
+<tr>
+<td><a href="https://github.com/apache/arrow-rs">Apache Arrow and Parquet</a></td>
+<td>GeoParquet and Arrow</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/netcdf-reader"><code>netcdf-reader</code></a>, <a href="https://crates.io/crates/hdf5-reader"><code>hdf5-reader</code></a></td>
+<td>netCDF and HDF5</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/quick-xml"><code>quick-xml</code></a></td>
+<td>KML, GPX and other XML formats</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/laz"><code>laz</code></a></td>
+<td>LAZ and COPC, a port of <a href="https://laszip.org">LASzip</a></td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/e57"><code>e57</code></a></td>
+<td>E57 laser scans</td>
+</tr>
+<tr>
+<td><a href="https://crates.io/crates/delaunator"><code>delaunator</code></a></td>
+<td>Delaunay triangulation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tooling">Tooling</h2>
+<p><a href="https://crates.io/crates/clap">clap</a> parses the command line, <a href="https://crates.io/crates/rayon">rayon</a>
+runs it in parallel, <a href="https://crates.io/crates/ureq">ureq</a> fetches remote data,
+<a href="https://serde.rs">serde</a> handles JSON, <a href="https://pyo3.rs">PyO3</a> and
+<a href="https://github.com/PyO3/rust-numpy">rust-numpy</a> build the Python package, and
+<a href="https://github.com/rustwasm/wasm-bindgen">wasm-bindgen</a> builds the JavaScript one. The optional
+<code>gdal</code> feature uses the <a href="https://crates.io/crates/gdal"><code>gdal</code></a> crate.</p>
+<p>The additional-CA TLS transport adapts the MIT-licensed rustls connector and
+transport adapter from <a href="https://github.com/algesten/ureq">ureq 3.5.1</a> by
+Martin Algesten. Its custom verifier retains Mozilla-applied trust-anchor
+constraints while adding private roots; see <code>NOTICE</code> for the source files.</p>
+<p>JPEG encoding and decoding port the colour conversion, chroma downsampling and upsampling,
+integer FDCT and IDCT, reciprocal quantization, Huffman coding, restart marker resynchronization
+and progressive block smoothing of <a href="https://libjpeg-turbo.org">libjpeg-turbo 3.2.1</a> under the
+IJG License (this software is based in part on the work of the Independent JPEG Group); see
+<code>NOTICE</code> for the source files.</p>
+<p>Polygon coverage simplification ports JTS's shared-edge topology construction,
+TPVW corner removal and ring rebuilding from commit
+<code>3460207216f3091cd7f72d48d6ddd1b561b2b8fd</code>, using the Eclipse Distribution License
+1.0 (BSD-3-Clause). Its source header, NOTICE entries and JTS provenance document
+retain exact source paths and copyright notices.</p>
+<h2 id="exactextract">exactextract</h2>
+<p>Coverage-weighted medians adapt the interpolated weighted quantiles of
+<a href="https://github.com/isciences/exactextract">exactextract</a> (ISciences, Apache-2.0).
+Polygon coverage fractions use Terrio's existing pure-Rust geo topology engine.</p>
+<h2 id="ili2db">ili2db</h2>
+<p>The GeoPackage that <code>interlis-import --ili2db</code> writes is made to match the output of
+<a href="https://github.com/claeis/ili2db">ili2db</a>'s <code>ili2gpkg</code> 5.3.1: its tables, their declarations
+and its settings. It is written from that output, without translating ili2db's code.</p>
+<h2 id="notices-and-licenses">Notices and licenses</h2>
+<p><a href="https://github.com/opengeos/terrio/blob/main/NOTICE"><code>NOTICE</code></a> holds the copyright and license
+notices of the code and data terrio adapts (GDAL, PROJ, PDAL, JTS, Eigen, CSF, the EPSG dataset, Esri's
+projection data, rasterio, rioxarray, Apache Arrow, acadrust, ras-commander, the IJG and others), whose copyright remains with their authors,
+and
+<a href="https://github.com/opengeos/terrio/blob/main/LICENSE-THIRD-PARTY.md"><code>LICENSE-THIRD-PARTY.md</code></a>
+the licenses of every Rust crate terrio's packages and binaries are built with, generated with
+<a href="https://github.com/EmbarkStudios/cargo-about">cargo-about</a>. Both ship with the Python wheels,
+the npm package and the command-line archives.</p>
+<p>The full list of dependencies is in <code>Cargo.toml</code> and <code>Cargo.lock</code>. If your work is missing here,
+please <a href="https://github.com/opengeos/terrio/issues">open an issue</a>.</p>
+<h2 id="colormaps">Colormaps</h2>
+<p><code>terrio preview</code>, <code>terrio view</code> and the <code>render</code> functions color data with stops sampled from
+<a href="https://matplotlib.org">matplotlib</a>'s viridis, magma, inferno and plasma, designed by Nathaniel J.
+Smith, Stéfan van der Walt and Eric Firing (CC0), and <a href="https://colorbrewer2.org">ColorBrewer</a>'s
+RdBu and RdYlGn by Cynthia Brewer, Mark Harrower and The Pennsylvania State University
+(Apache-2.0).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../roadmap/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Roadmap">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Roadmap
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../citation/" class="md-footer__link md-footer__link--next" aria-label="Next: How to Cite">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                How to Cite
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

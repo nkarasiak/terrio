@@ -1,0 +1,2869 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/hecras/">
+      
+      
+      
+      
+        <link rel="prev" href="../point-clouds/">
+      
+      
+        <link rel="next" href="../cli/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>HEC-RAS - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              HEC-RAS
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Supported versions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Detection
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Layers
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Layers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2d-mesh" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2D mesh
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1d-2d-and-network-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1D, 2D and network features
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#units" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Units
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Results
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CRS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#enabling-the-driver" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Enabling the driver
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#supported-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Supported versions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detection" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Detection
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#layers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Layers
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Layers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#2d-mesh" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2D mesh
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1d-2d-and-network-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1D, 2D and network features
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#units" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Units
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Results
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#crs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CRS
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#enabling-the-driver" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Enabling the driver
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Examples
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="hec-ras">HEC-RAS</h1>
+<p>terrio reads the HDF5 files of <a href="https://www.hec.usace.army.mil/software/hec-ras/">HEC-RAS</a>, the
+US Army Corps of Engineers' river and floodplain hydraulics model, as vector layers:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Format</th>
+<th>Read</th>
+<th>Write</th>
+<th>Extensions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HECRAS</td>
+<td>HEC-RAS geometry (<code>.g##.hdf</code>) and plan results (<code>.p##.hdf</code>) HDF5 files</td>
+<td>✓</td>
+<td></td>
+<td>by content (<code>.hdf</code>, <code>.h5</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A file gives its 2D mesh (cells, cell centres, faces, face points, flow area perimeters), its 1D
+geometry (cross sections, rivers, storage areas, structures), its 2D features (boundary-condition
+lines, breaklines, refinement regions, reference lines and points), its pump stations and pipe
+networks, each with every attribute column HEC-RAS stored, and the results HEC-RAS stored, joined
+to those features on request. The driver only reads: it does not run HEC-RAS, write HEC-RAS
+files, or read the project and plan text files (<code>.prj</code>, <code>.p##</code>, <code>.g##</code>).</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span>BaldEagleDamBrk.p18.all2d.hdf
+terrio<span class="w"> </span>convert<span class="w"> </span>BaldEagleDamBrk.p18.all2d.hdf<span class="w"> </span>cells.fgb<span class="w"> </span>-l<span class="w"> </span>mesh_cells<span class="w"> </span>--oo<span class="w"> </span><span class="s2">"CELL_SUMMARIES=Maximum Water Surface"</span>
+</code></pre></div>
+<h2 id="supported-versions">Supported versions</h2>
+<p>The driver is <strong>tested on files written by HEC-RAS 7.0.1</strong>: the comparison with h5py and the
+real-data tests use 7.0.1 files only. Files from older versions (5.x, 6.x) are read where their
+layout is the same, best effort: a layout the engine does not support is refused with an error,
+never read as empty or approximate data.</p>
+<h2 id="detection">Detection</h2>
+<p>A file is a HEC-RAS file when it has an HDF5 signature and its root <code>File Type</code> attribute is
+<code>HEC-RAS Geometry</code> or <code>HEC-RAS Results</code>. The extension decides nothing: HEC-RAS files share <code>.hdf</code>
+and <code>.h5</code> with other HDF5 files. Every other file keeps its driver: NetCDF-4 files, HDF5 files
+without a <code>File Type</code>, and HEC's own terrain and land-cover files (<code>File Type</code> <code>HEC Terrain</code>,
+<code>HEC Land Cover</code>) are not claimed.</p>
+<p><code>File Type</code> only says that a file is HEC-RAS's, not which kind: plans written before 6.4 can say
+<code>HEC-RAS Geometry</code>, and geometry files written by 6.4 and later say <code>HEC-RAS Results</code>. The layers
+come from what the file stores. <code>terrio::open</code>, <code>open_vector</code>, <code>terrio info</code> and <code>terrio convert</code>
+read HEC-RAS files as vector layers; <code>open_raster</code> (and <code>open_raster_bytes</code>) still reads them as
+HDF5 rasters, as before.</p>
+<h2 id="layers">Layers</h2>
+<p>A default open reads every layer the file stores. A layer the engine refuses there (an
+unsupported layout, or a table the file lacks, such as the ghost-cell count of HEC-RAS 5.0 files)
+is left out with a warning (a <code>UserWarning</code> in Python), unless an open option asks for something
+of that layer (a join, <code>MESHES</code>): then the refusal fails the open, and an option for layers the
+file does not store at all (<code>XS_SUMMARIES</code> on a file without cross sections, say) is an error
+naming the option. Damaged data and I/O errors always fail the open. A layer named with <code>-l</code> (<code>layers</code>) must read, or the open fails with the
+engine's refusal.</p>
+<h3 id="2d-mesh">2D mesh</h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Geometry</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mesh_cells</code></td>
+<td>Polygon</td>
+<td><code>mesh_name</code>, <code>cell_id</code>, joined cell values</td>
+</tr>
+<tr>
+<td><code>mesh_cell_points</code></td>
+<td>Point</td>
+<td><code>mesh_name</code>, <code>cell_id</code>, <code>is_ghost</code>, joined cell values</td>
+</tr>
+<tr>
+<td><code>mesh_faces</code></td>
+<td>LineString</td>
+<td><code>mesh_name</code>, <code>face_id</code>, joined face values</td>
+</tr>
+<tr>
+<td><code>mesh_face_points</code></td>
+<td>Point</td>
+<td><code>mesh_name</code>, <code>face_point_id</code>, <code>is_perimeter</code>, <code>elevation</code></td>
+</tr>
+<tr>
+<td><code>mesh_perimeters</code></td>
+<td>Polygon</td>
+<td><code>mesh_name</code>, then the 2D flow area table</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>mesh_name</code> is the 2D flow area's name; <code>cell_id</code>, <code>face_id</code> and <code>face_point_id</code> are the stored
+  row indices, which repeat across meshes.</li>
+<li><strong>Cells</strong> are the engine's polygons: rings run clockwise from the first listed face. Cells
+  HEC-RAS does not draw (fewer than three faces, such as ghost cells) are left out of
+  <code>mesh_cells</code>; <code>mesh_cell_points</code> has every stored cell, with <code>is_ghost</code> true for the rows at and
+  above the 2D flow area's physical cell count.</li>
+<li><strong>Faces</strong> are polylines from the start face point through the stored perimeter vertices to the
+  end face point.</li>
+<li><strong>Face points</strong> are the mesh corners. <code>is_perimeter</code> is the stored <code>FacePoints Is Perimeter</code>
+  integer, unconverted (HEC-RAS writes -1 on the perimeter and 0 inside), and <code>elevation</code> the
+  stored <code>FacePoints Elevation</code> (null for a mesh that stores none).</li>
+<li><strong>Perimeters</strong> are the stored <code>Perimeter</code> polygons, listed when every 2D flow area stores one.
+  The 2D flow area table follows: <code>name</code>, <code>locked</code>, <code>mann</code>, <code>multiple_face_mann_n</code>,
+  <code>composite_lc</code>, <code>cell_vol_tol</code>, <code>cell_min_area_fraction</code>, <code>face_profile_tol</code>, <code>face_area_tol</code>,
+  <code>face_conv_ratio</code>, <code>laminar_depth</code>, <code>min_face_length_ratio</code>, <code>spacing_dx</code>, <code>spacing_dy</code>,
+  <code>shift_dx</code>, <code>shift_dy</code>, <code>cell_count</code> (HEC-RAS 7.0.1; files without the table give <code>mesh_name</code>
+  only).</li>
+</ul>
+<h3 id="1d-2d-and-network-features">1D, 2D and network features</h3>
+<p>Each feature has <code>source_row</code>, its row in the stored attribute table, then every stored column of
+that table as a field named after it (lower case, other characters as <code>_</code>: <code>River Name</code> is
+<code>river_name</code>, <code>SA-2D</code> is <code>sa_2d</code>), with its stored type (text, integer or float). The columns are
+the file's own; those HEC-RAS 7.0.1 writes are:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Geometry</th>
+<th>Stored columns (HEC-RAS 7.0.1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cross_sections</code></td>
+<td>LineString</td>
+<td><code>river</code>, <code>reach</code>, <code>rs</code>, <code>name</code>, <code>description</code>, <code>len_left</code>, <code>len_channel</code>, <code>len_right</code>, <code>left_bank</code>, <code>right_bank</code>, <code>friction_mode</code>, <code>contr</code>, <code>expan</code>, <code>hp_count</code>, <code>hp_start_elev</code>, <code>hp_vert_incr</code>, <code>hp_lob_slices</code>, <code>hp_chan_slices</code>, <code>hp_rob_slices</code>, <code>ineff_block_mode</code>, <code>obstr_block_mode</code>, <code>default_centerline</code>, <code>last_edited</code></td>
+</tr>
+<tr>
+<td><code>river_centerlines</code></td>
+<td>LineString</td>
+<td><code>river_name</code>, <code>reach_name</code>, <code>us_type</code>, <code>us_name</code>, <code>ds_type</code>, <code>ds_name</code>, <code>junction_to_us_xs</code>, <code>ds_xs_to_junction</code></td>
+</tr>
+<tr>
+<td><code>river_bank_lines</code>, <code>river_edge_lines</code>, <code>river_flow_paths</code></td>
+<td>LineString</td>
+<td>the stored columns, if the file stores a table (otherwise <code>source_row</code> only)</td>
+</tr>
+<tr>
+<td><code>storage_areas</code></td>
+<td>Polygon</td>
+<td><code>name</code>, <code>mode</code>, <code>avg_area</code>, <code>min_elev</code>, <code>elev_vol_count</code></td>
+</tr>
+<tr>
+<td><code>structures</code></td>
+<td>LineString</td>
+<td><code>type</code> (<code>Inline</code>, <code>Lateral</code>, <code>Bridge</code>, <code>Culvert</code>, <code>Connection</code>, ...), <code>mode</code>, <code>river</code>, <code>reach</code>, <code>rs</code>, <code>connection</code>, <code>us_type</code>, <code>us_sa_2d</code>, <code>ds_type</code>, <code>ds_sa_2d</code>, <code>description</code>, the weir, gate, culvert, bridge and HTAB parameters (about 100 columns)</td>
+</tr>
+<tr>
+<td><code>bc_lines</code></td>
+<td>LineString</td>
+<td><code>name</code>, <code>sa_2d</code>, <code>type</code></td>
+</tr>
+<tr>
+<td><code>breaklines</code></td>
+<td>LineString</td>
+<td><code>name</code>, <code>cell_spacing_near</code>, <code>cell_spacing_far</code>, <code>near_repeats</code>, <code>protection_radius</code></td>
+</tr>
+<tr>
+<td><code>refinement_regions</code></td>
+<td>Polygon</td>
+<td><code>name</code>, <code>spacing_dx</code>, <code>spacing_dy</code>, <code>shift_dx</code>, <code>shift_dy</code>, <code>perimeter_spacing</code>, <code>near_spacing_repeats</code>, <code>far_spacing</code>, <code>protection_radius</code></td>
+</tr>
+<tr>
+<td><code>reference_lines</code></td>
+<td>LineString</td>
+<td><code>name</code>, <code>sa_2d</code>, <code>mode</code>, <code>type</code></td>
+</tr>
+<tr>
+<td><code>reference_points</code></td>
+<td>Point</td>
+<td><code>name</code>, <code>sa_2d</code>, <code>cell_index</code>, <code>usxsid</code>, <code>dsxsid</code>, <code>us_fraction</code></td>
+</tr>
+<tr>
+<td><code>river_junctions</code></td>
+<td>Point</td>
+<td><code>name</code>, <code>description</code>, <code>momentum</code>, <code>add_weight</code>, <code>add_friction</code>, <code>unsteady_energy</code></td>
+</tr>
+<tr>
+<td><code>pump_stations</code></td>
+<td>Point</td>
+<td><code>name</code>, the inlet, outlet and reference river, reach, station, 2D area and pipe node, <code>highest_pump_line_elevation</code>, <code>pump_groups</code></td>
+</tr>
+<tr>
+<td><code>pipe_conduits</code></td>
+<td>LineString</td>
+<td><code>name</code>, <code>system_name</code>, <code>us_node</code>, <code>ds_node</code>, <code>modeling_approach</code>, <code>conduit_length</code>, <code>max_cell_length</code>, <code>shape</code>, <code>rise</code>, <code>span</code>, <code>manning_s_n</code>, <code>us_offset</code>, <code>ds_offset</code>, <code>us_elevation</code>, <code>ds_elevation</code>, <code>slope</code>, the loss coefficients, <code>ds_gate_type</code>, <code>major_group</code>, <code>minor_group</code>, <code>ds_flap_gate</code></td>
+</tr>
+<tr>
+<td><code>pipe_nodes</code></td>
+<td>Point</td>
+<td><code>name</code>, <code>system_name</code>, <code>node_type</code>, <code>node_status</code>, <code>condtui_connections_us_ds</code> (HEC-RAS's spelling), <code>invert_elevation</code>, <code>base_area</code>, <code>terrain_elevation</code>, <code>terrain_elevation_override</code>, <code>depth</code>, <code>top_inlet_type</code>, <code>top_inlet_elevation</code>, <code>side_inlet_type</code>, <code>side_inlet_elevation</code>, <code>total_connection_count</code></td>
+</tr>
+</tbody>
+</table>
+<p>A line with several parts is a MultiLineString. A polygon feature with several parts is refused,
+because which parts are holes is not a proven layout.</p>
+<h3 id="units">Units</h3>
+<p>Values are the stored numbers, unconverted: <code>f32</code> values are widened to <code>f64</code> exactly, and
+nothing is rescaled. Coordinates are in the units of the file's CRS. Lengths, elevations, flows
+and velocities are in the model's unit system, the root <code>Units System</code> attribute (<code>US Customary</code>:
+feet, cubic feet per second; <code>SI Units</code>: metres, cubic metres per second). Times of maxima and
+minima are the stored days since the start of the simulation. The unit text HEC-RAS stores with
+each result (<code>ft</code>, <code>cfs</code>, ...) is reported on the <code>terrio::hecras</code> API (<code>SummaryField::units</code>,
+<code>JoinedField::units</code>, <code>CrossSectionField::units</code>, <code>SeriesField::units</code>), because vector layers
+have no metadata slot; <code>HecRasHdf::units_system</code> and <code>HecRasHdf::file_attributes</code> give the
+stored text of the root attributes.</p>
+<h2 id="results">Results</h2>
+<p>Stored results join to the layers through open options (<code>--oo KEY=VALUE</code> on the command line,
+<code>options=</code> in Python, <code>openOptions</code> in JavaScript, <code>VectorOpenOptions::set</code> in Rust). Every joined
+value is a stored number, joined by the engine's element or feature identity. Asking for a value
+the file does not store is an error, never an empty field. The options are checked before
+anything is read: an incomplete request (a series option without <code>TIME_STEP</code>, <code>XS_RESULTS</code>
+without <code>TIME_STEP</code> or <code>XS_PROFILE</code>) is an error whichever layers are read. With no layer named,
+an option whose layers the file does not store is an error; with layers named, options for the
+other layers are not looked up. Lists are comma-separated stored names, so a stored name that
+contains a comma (a 2D flow area or structure named <code>Area, A</code>) cannot be given. A key given
+twice keeps its last value.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Joins</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CELL_SUMMARIES</code>, <code>FACE_SUMMARIES</code></td>
+<td>stored <code>Summary Output</code> variables to the cell layers or <code>mesh_faces</code> (<code>Maximum Water Surface</code>, <code>Minimum Water Surface</code>, <code>Maximum Face Velocity</code>, <code>Cell Maximum Water Surface Error</code>, ...)</td>
+<td><code>&lt;variable&gt;</code>, and <code>&lt;variable&gt;_time</code> (stored days) when the engine proves a time row: <code>maximum_water_surface</code>, <code>maximum_water_surface_time</code></td>
+</tr>
+<tr>
+<td><code>CELL_ATTRIBUTES</code></td>
+<td><code>MINIMUM_ELEVATION</code>, <code>MANNINGS_N</code></td>
+<td><code>minimum_elevation</code>, <code>mannings_n</code></td>
+</tr>
+<tr>
+<td><code>FACE_ATTRIBUTES</code></td>
+<td><code>MINIMUM_ELEVATION</code>, <code>NORMAL_AND_LENGTH</code>, <code>CELLS</code></td>
+<td><code>minimum_elevation</code>, <code>normal_x</code>, <code>normal_y</code>, <code>length</code>, <code>cell_a</code>, <code>cell_b</code></td>
+</tr>
+<tr>
+<td><code>CELL_SERIES</code>, <code>FACE_SERIES</code> (with <code>TIME_STEP</code>)</td>
+<td>stored time series at one output row (<code>Water Surface</code>, <code>Face Velocity</code>, <code>Depth</code> where stored)</td>
+<td><code>&lt;variable&gt;</code>: <code>water_surface</code></td>
+</tr>
+<tr>
+<td><code>CELL_MAXIMUM</code>, <code>CELL_MINIMUM</code>, <code>FACE_MAXIMUM</code>, <code>FACE_MINIMUM</code></td>
+<td>the engine's reduction of a stored series over every row (first occurrence; NaN propagates)</td>
+<td><code>&lt;variable&gt;_max</code>, <code>&lt;variable&gt;_max_row</code> (or <code>_min</code>, <code>_min_row</code>)</td>
+</tr>
+<tr>
+<td><code>TIME_STEP</code></td>
+<td>the stored unsteady output row (zero-based) of the series options; without one of them it is an error</td>
+<td></td>
+</tr>
+<tr>
+<td><code>XS_SUMMARIES</code></td>
+<td>stored <code>Summary Output/Cross Sections</code> variables to <code>cross_sections</code></td>
+<td><code>&lt;variable&gt;</code>, <code>&lt;variable&gt;_time</code>, <code>&lt;variable&gt;_&lt;row label&gt;</code></td>
+</tr>
+<tr>
+<td><code>XS_RESULTS</code> (with <code>TIME_STEP</code> or <code>XS_PROFILE</code>)</td>
+<td>stored cross-section results at an unsteady row or a steady profile (<code>Water Surface</code>, <code>Flow</code>, <code>Velocity Channel</code>, ...)</td>
+<td><code>&lt;variable&gt;</code></td>
+</tr>
+<tr>
+<td><code>XS_PROFILE</code></td>
+<td>the steady profile (zero-based) of <code>XS_RESULTS</code>; an error without <code>XS_RESULTS</code> or with <code>TIME_STEP</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>XS_GEOMETRY</code></td>
+<td><code>STATION_ELEVATION</code>, <code>MANNINGS_N</code>, <code>INEFFECTIVE_AREAS</code>: the stored per-section tables of <code>Geometry/Cross Sections</code></td>
+<td>JSON fields: <code>station_elevation</code> (<code>[[station, elevation], ...]</code>), <code>mannings_n</code> (<code>[[station, n], ...]</code>), <code>ineffective_areas</code> (<code>[{"Left Sta": .., "Right Sta": .., "Elevation": .., "Permanent": ..}, ...]</code>); a NaN, which JSON cannot hold, is <code>null</code></td>
+</tr>
+<tr>
+<td><code>STRUCTURE_SERIES</code> (with <code>TIME_STEP</code>)</td>
+<td>stored structure series (<code>Structure Variables</code>, ...) to <code>structures</code></td>
+<td><code>&lt;series&gt;_&lt;column label&gt;</code></td>
+</tr>
+<tr>
+<td><code>BC_SERIES=YES</code> (with <code>TIME_STEP</code>)</td>
+<td>each 2D boundary-condition line's stored series to <code>bc_lines</code></td>
+<td>one field per stored column label (<code>stage</code>, <code>flow</code>, ...); lines of an area that stores no series get nulls</td>
+</tr>
+<tr>
+<td><code>REFERENCE_LINE_SERIES</code>, <code>REFERENCE_POINT_SERIES</code> (with <code>TIME_STEP</code>)</td>
+<td>stored reference-line and reference-point variables</td>
+<td><code>&lt;variable&gt;</code></td>
+</tr>
+<tr>
+<td><code>MESHES</code></td>
+<td>only these 2D flow areas</td>
+<td></td>
+</tr>
+<tr>
+<td><code>GEOMETRY_POLICY=STRICT\|QUARANTINE</code></td>
+<td><code>QUARANTINE</code> leaves invalid cell polygons out of <code>mesh_cells</code> instead of failing</td>
+<td></td>
+</tr>
+<tr>
+<td><code>METADATA_MAX_BYTES</code>, <code>MAX_BYTES</code></td>
+<td>the engine's byte budgets per metadata object and per array (defaults 64 MiB and 2 GiB). <code>METADATA_MAX_BYTES</code> bounds the root attributes (their stored values together, measured from the attribute messages before the engine decodes any; a variable-length value counts its heap reference); both bound listing the layers and every layer read, and the attribute tables and coordinate arrays of the 1D, 2D and network feature layers are bounded by the smaller of the two. Data above a budget is refused before it is decoded. Detection, before any option applies, decodes only the root <code>File Type</code>, up to 4 KiB</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Geometry and hydraulic values are the stored data. The only values not read as stored are the
+optional reductions (<code>CELL_MAXIMUM</code>, <code>CELL_MINIMUM</code>, <code>FACE_MAXIMUM</code>, <code>FACE_MINIMUM</code>): the engine's
+exact maximum or minimum of a stored series over its stored rows, with the row it was found at.
+No quantity is derived: depth, for example, is joined only where HEC-RAS stored it (HEC-RAS 5.0
+plans store a cell <code>Depth</code> series), never computed from water surface and terrain; <code>Summary
+Output</code> maxima are HEC-RAS's own.</p>
+<h2 id="crs">CRS</h2>
+<p>The CRS is the root <code>Projection</code> attribute, the WKT HEC-RAS stores, attached to every layer as
+that text. The driver sets no EPSG code and skips the EPSG re-identification terrio applies to
+other drivers' WKT (a shapefile's <code>.prj</code>, say), so the layer keeps exactly what the modeller set.
+terrio's CRS engine can still recognize the WKT when it parses it: <code>terrio info</code> shows
+<code>EPSG:2271 (NAD83 / Pennsylvania North (ftUS))</code> for the Bald Eagle Creek files, and writers that
+store an authority code may store that one.</p>
+<p>A file without a projection (many geometry files) gives layers without a CRS; give one with
+<code>--s-srs</code> on <code>terrio convert</code>. Malformed, conflicting, unsupported or corrupt projection evidence
+is an error (<code>Error::Crs</code>), never a guess. A project's <code>.rasmap</code> and <code>.prj</code> projection files are
+not read.</p>
+<h2 id="enabling-the-driver">Enabling the driver</h2>
+<p>The driver is the <code>hecras</code> Cargo feature, part of the default features; it implies
+<code>netcdf-hdf5</code>.</p>
+<ul>
+<li><strong>Rust</strong>: <code>terrio = "0.14"</code> includes it. With <code>default-features = false</code>, add it:
+  <code>features = ["hecras"]</code>. The <code>terrio::hecras</code> module gives the typed API.</li>
+<li><strong>Command line</strong>: the <code>terrio</code> binary and <code>cargo install terrio-cli</code> include it;
+  <code>terrio formats</code> lists <code>HECRAS</code>.</li>
+<li><strong>Python</strong>: the <code>terrio</code> wheels include it (<code>pip install terrio</code>).</li>
+<li><strong>JavaScript</strong>: the full module includes it; the <code>core</code> module does not.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>These read files of the HEC-RAS 7.0.1 golden corpus,
+<a href="https://github.com/gpt-cmdr/ras-hdf-test-corpus">ras-hdf-test-corpus</a> (release v1.0.1, <code>smoke</code>
+profile), whose files come from HEC's public example projects, run in HEC-RAS 7.0.1:
+<code>BaldEagleDamBrk.p18.all2d.hdf</code> (Bald Eagle Creek dam break, 2D), <code>BaldEagle.p02.hdf</code> (Bald Eagle
+Creek, 1D steady, eight profiles) and <code>DavisStormSystem.p02.hdf</code> (Davis storm sewer, pipe network).</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span>BaldEagleDamBrk.p18.all2d.hdf
+terrio<span class="w"> </span>info<span class="w"> </span>BaldEagleDamBrk.p18.all2d.hdf<span class="w"> </span>-l<span class="w"> </span>mesh_cells<span class="w"> </span>--oo<span class="w"> </span><span class="s2">"CELL_SUMMARIES=Maximum Water Surface"</span>
+
+<span class="c1"># 2D cells with the maximum water surface and its time, as GeoPackage</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>BaldEagleDamBrk.p18.all2d.hdf<span class="w"> </span>cells.gpkg<span class="w"> </span>-l<span class="w"> </span>mesh_cells<span class="w"> </span>--oo<span class="w"> </span><span class="s2">"CELL_SUMMARIES=Maximum Water Surface"</span>
+
+<span class="c1"># Cross sections with their station-elevation tables and the 100-year water surface (steady profile 7)</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>BaldEagle.p02.hdf<span class="w"> </span>xs.geojson<span class="w"> </span>-l<span class="w"> </span>cross_sections<span class="w"> </span>--oo<span class="w"> </span><span class="nv">XS_GEOMETRY</span><span class="o">=</span>STATION_ELEVATION<span class="w"> </span>--oo<span class="w"> </span><span class="s2">"XS_RESULTS=Water Surface"</span><span class="w"> </span>--oo<span class="w"> </span><span class="nv">XS_PROFILE</span><span class="o">=</span><span class="m">7</span>
+
+<span class="c1"># The storm sewer network</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>DavisStormSystem.p02.hdf<span class="w"> </span>pipes.fgb<span class="w"> </span>-l<span class="w"> </span>pipe_conduits
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">terrio</span>
+
+<span class="n">ds</span> <span class="o">=</span> <span class="n">terrio</span><span class="o">.</span><span class="n">open_vector</span><span class="p">(</span>
+    <span class="s2">"BaldEagleDamBrk.p18.all2d.hdf"</span><span class="p">,</span>
+    <span class="n">layers</span><span class="o">=</span><span class="p">[</span><span class="s2">"mesh_cells"</span><span class="p">,</span> <span class="s2">"mesh_faces"</span><span class="p">],</span>
+    <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"CELL_SUMMARIES"</span><span class="p">:</span> <span class="s2">"Maximum Water Surface"</span><span class="p">,</span> <span class="s2">"FACE_SUMMARIES"</span><span class="p">:</span> <span class="s2">"Maximum Face Velocity"</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">cells</span> <span class="o">=</span> <span class="n">ds</span><span class="p">[</span><span class="s2">"mesh_cells"</span><span class="p">]</span><span class="o">.</span><span class="n">to_geopandas</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">cells</span><span class="p">[[</span><span class="s2">"mesh_name"</span><span class="p">,</span> <span class="s2">"cell_id"</span><span class="p">,</span> <span class="s2">"maximum_water_surface"</span><span class="p">,</span> <span class="s2">"maximum_water_surface_time"</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">())</span>
+</code></pre></div>
+<p>```rust,no_run
+use terrio::hecras::{HecRasHdf, MeshOptions};</p>
+<p>// Through terrio's generic API, with open options
+let mut options = terrio::VectorOpenOptions { layers: vec!["mesh_cells".into()], ..Default::default() };
+options.set("CELL_SUMMARIES", "Maximum Water Surface")?;
+let ds = terrio::open_vector("BaldEagleDamBrk.p18.all2d.hdf", &amp;options)?;
+terrio::write_vector(&amp;ds.layers, "cells.fgb", &amp;Default::default())?;</p>
+<p>// Or the typed API, with the reports of each read (units, omitted cells, time rows)
+let hdf = HecRasHdf::open("BaldEagleDamBrk.p18.all2d.hdf")?;
+let cells = hdf.mesh_cells(&amp;MeshOptions::default().with_summary("Maximum Water Surface"))?;
+println!("{} cells, {} omitted, units {:?}", cells.layer.len(), cells.omitted.len(), cells.summaries[0].units);</p>
+<h1 id="ok-terrioerror">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>```js
+const ds = terrio.openVector(bytes, "BaldEagleDamBrk.p18.all2d.hdf", {
+  layers: ["mesh_cells"],
+  openOptions: { CELL_SUMMARIES: "Maximum Water Surface" },
+});
+</code></pre></div>
+<h2 id="refusals-and-errors">Refusals and errors</h2>
+<p>A read the engine cannot prove exact is refused: it is an error, never an empty layer, a partial
+result or a guessed value. Refusals keep the engine's stable spelling at the start of the message
+(<code>HEC-RAS unsupported(identity_layout): ...</code>), and map to terrio's errors:</p>
+<table>
+<thead>
+<tr>
+<th>Engine</th>
+<th>terrio</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file_not_found</code></td>
+<td><code>Error::Io</code> (<code>NotFound</code>)</td>
+<td>the file is not there</td>
+</tr>
+<tr>
+<td><code>io</code>, <code>internal</code></td>
+<td><code>Error::Io</code></td>
+<td>the file could not be read</td>
+</tr>
+<tr>
+<td>a byte budget (<code>resource_limit</code>)</td>
+<td><code>Error::ResourceLimit</code></td>
+<td>a dataset above the budget; terminal and never retried through GDAL</td>
+</tr>
+<tr>
+<td><code>unsupported</code></td>
+<td><code>Error::Unsupported</code></td>
+<td>a layout the engine does not support</td>
+</tr>
+<tr>
+<td><code>not_found</code>, <code>invalid_request</code>, an unavailable capability</td>
+<td><code>Error::InvalidArgument</code></td>
+<td>the file does not store what was asked for, or the request is invalid</td>
+</tr>
+<tr>
+<td><code>corrupt</code>, <code>structural_topology</code>, <code>invalid_geometry</code></td>
+<td><code>Error::InvalidData</code></td>
+<td>the file is damaged, or its mesh topology is invalid</td>
+</tr>
+<tr>
+<td>CRS evidence that is not usable</td>
+<td><code>Error::Crs</code></td>
+<td>malformed or conflicting projection</td>
+</tr>
+</tbody>
+</table>
+<p>A default open leaves a refused layer out with a warning (<code>Unsupported</code>, <code>InvalidArgument</code>, or
+a per-layer <code>ResourceLimit</code>); naming the layer shows the refusal. If every layer is refused and
+any refusal was a resource budget, the open fails with <code>ResourceLimit</code> and is never retried
+through GDAL. Root-metadata budget refusals, damaged data and I/O errors always fail the open.</p>
+<h2 id="limitations">Limitations</h2>
+<p>Not read, on purpose:</p>
+<ul>
+<li>Project and plan text files (<code>.prj</code>, <code>.p##</code>, <code>.g##</code>, <code>.u##</code>, <code>.rasmap</code>), HEC-RAS execution and
+  editing, and RAS Mapper's raster outputs (depth and velocity grids).</li>
+<li>Derived values: depth where only water surface is stored, maxima of structure series.</li>
+<li>Storage-area results (the engine refuses their column order).</li>
+<li>Multi-part polygons with holes (unproven layout).</li>
+<li>Structures stored without a centerline (an attribute row with no <code>Centerline</code> datasets, such as
+  some lateral structures): there is no geometry to draw.</li>
+<li>2D flow areas stored as outlines only, with no computed mesh: the mesh layers are listed but
+  refused.</li>
+<li>Calibration regions (no tested file stores one), pipe network cells (<code>Geometry/Pipe Networks</code>),
+  cross-section interpolation surfaces, bridge and culvert profile and coefficient tables, and
+  hydraulic property tables: model tables rather than feature layers.</li>
+</ul>
+<h2 id="in-memory-and-in-webassembly">In memory and in WebAssembly</h2>
+<p><code>terrio::memory::open_bytes</code>, <code>open_vector_bytes</code>, Python's <code>open_bytes</code> and the JavaScript
+package's <code>open</code> and <code>openVector</code> read HEC-RAS files from bytes (natively the bytes are spilled
+to a temporary file; in WebAssembly the engine reads them in memory). Limits:</p>
+<ul>
+<li>The whole file is held in memory while it is open, and opening needs about twice its size for a
+  moment (detection and the root-attribute budget read the file's metadata from a copy).</li>
+<li>The wasm32 module's memory is 4 GiB in all, so plan files approaching that size cannot be read
+  there; native builds have no such limit.</li>
+<li>The byte budgets (<code>METADATA_MAX_BYTES</code>, <code>MAX_BYTES</code>) apply as for files: root attributes and
+  datasets above them are refused before they are decoded.</li>
+</ul>
+<p>Range reads (HTTP, S3) are not supported yet.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>The driver is a thin adapter over
+<a href="https://crates.io/crates/ras-commander-fast-hdf"><code>ras-commander-fast-hdf</code></a>, the read-only
+HEC-RAS HDF engine of the <a href="https://github.com/gpt-cmdr/ras-commander">ras-commander</a> Python
+library (MIT). The engine owns every HEC-RAS rule: the HDF layouts, mesh, cell and cross-section
+identities, polygon ring order, CRS evidence, units and refusals. The driver translates its values
+into terrio layers, fields and errors. Attributes are read without h5py: compound <code>Attributes</code>
+tables column by column with their stored types, fixed-length strings decoded as h5py decodes them
+(padding removed, nothing else trimmed), and root attributes (<code>File Type</code>, <code>File Version</code>,
+<code>Units System</code>, <code>Projection</code>) through <code>HecRasHdf::file_attributes</code>.</p>
+<p>terrio and the engine use the same <code>hdf5-reader</code> 0.10.1 from crates.io (roteiro-gis/netcdf-rust),
+so a build with <code>hecras</code> compiles one HDF5 reader (<code>cargo tree -d -e normal -p terrio</code> lists the
+same duplicate crates with and without <code>hecras</code>, none of them an HDF5 or NetCDF crate).</p>
+<h2 id="build-and-size">Build and size</h2>
+<p><code>hecras</code> is a default feature, as every terrio driver is. Over the other default features it adds
+one crate, the engine (<code>ras-commander-fast-hdf</code> 0.2.4, with the features <code>hdf</code>, <code>mesh</code> and
+<code>results</code>); its other dependencies, including the HDF5 reader, are already terrio's. Measured on
+Windows x86-64 with Rust 1.99.1, release profile (2026-10-28):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Without <code>hecras</code></th>
+<th style="text-align: right;">With <code>hecras</code></th>
+<th style="text-align: right;">Difference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terrio</code> command-line binary</td>
+<td style="text-align: right;">68.71 MB</td>
+<td style="text-align: right;">71.61 MB</td>
+<td style="text-align: right;">+2.90 MB (+4.2%)</td>
+</tr>
+<tr>
+<td>JavaScript module (<code>terrio-js</code>, <code>full</code> features; <code>cargo build</code>, before <code>wasm-bindgen</code> and <code>wasm-opt</code>)</td>
+<td style="text-align: right;">42.20 MB</td>
+<td style="text-align: right;">45.64 MB</td>
+<td style="text-align: right;">+3.45 MB (+8.2%)</td>
+</tr>
+<tr>
+<td>The same, gzipped (<code>gzip -9</code>)</td>
+<td style="text-align: right;">11.08 MB</td>
+<td style="text-align: right;">11.59 MB</td>
+<td style="text-align: right;">+0.51 MB (+4.6%)</td>
+</tr>
+</tbody>
+</table>
+<p>To reproduce them from a checkout:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Command-line binary, with hecras (the defaults), then without it</span>
+cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>terrio-cli
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/"grib", "hecras"\]/"grib"]/'</span><span class="w"> </span>crates/terrio/Cargo.toml
+<span class="nv">CARGO_TARGET_DIR</span><span class="o">=</span>target-without<span class="w"> </span>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>terrio-cli
+git<span class="w"> </span>checkout<span class="w"> </span>--<span class="w"> </span>crates/terrio/Cargo.toml
+
+<span class="c1"># JavaScript module, without and with hecras</span>
+<span class="nv">F</span><span class="o">=</span>cad,core,parquet,avif,netcdf-hdf5,osm,jp2,pointcloud,zarr,grib
+cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>terrio-js<span class="w"> </span>--target<span class="w"> </span>wasm32-unknown-unknown<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span><span class="nv">$F</span>
+cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>terrio-js<span class="w"> </span>--target<span class="w"> </span>wasm32-unknown-unknown<span class="w"> </span>--no-default-features<span class="w"> </span>--features<span class="w"> </span><span class="nv">$F</span>,hecras
+</code></pre></div>
+<p><strong>Licence.</strong> The engine is MIT; its crate licence is <code>MIT AND ISC</code> because it vendors
+<code>freestiler-core</code>, whose supercluster/KDBush port is ISC. That code compiles only under the
+engine's <code>python</code> feature, which terrio does not enable, so no ISC-licensed code is compiled into
+terrio. Cargo's licence metadata is per crate, so <code>cargo about</code> (<code>LICENSE-THIRD-PARTY.md</code>) still
+lists ISC for the engine.</p>
+<h2 id="testing">Testing</h2>
+<div class="highlight"><pre><span></span><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>--test<span class="w"> </span>merged<span class="w"> </span>--<span class="w"> </span>hecras_driver::<span class="w"> </span>hecras_results::<span class="w"> </span>hecras_synthetic::
+python<span class="w"> </span>scripts/compare_hecras_with_h5py.py<span class="w"> </span>&lt;corpus&gt;/fixtures<span class="w">   </span><span class="c1"># the 7.0.1 comparison with h5py</span>
+</code></pre></div>
+<ul>
+<li><strong>Unit tests</strong> run on synthetic files in <code>crates/terrio/tests/data/hecras</code> (written by
+  <code>scripts/make_hecras_fixture.py</code>, <code>scripts/make_hecras_root_fixtures.py</code> and
+  <code>scripts/make_hecras_area_fixture.py</code>, or copied from the
+  engine's committed synthetic fixtures; no model data).</li>
+<li><strong>The comparison with h5py</strong> reads a corpus directory, whose location is a parameter, and
+  compares its HEC-RAS 7.0.1 files: every cell polygon, face polyline, perimeter ring and face
+  point, every family feature with every stored attribute column (type and value), the 2D flow
+  area and cross-section tables, the root attributes, and every joined value, bit for bit. A
+  refusal is accepted only where the test lists it. GDAL cannot read HEC-RAS files, so the
+  reference is h5py: ras-commander reads these datasets with h5py, and <code>scripts/hecras_oracle.py</code>
+  reads them the same way, independently of terrio and its engine. See
+  <a href="../conformance/">Conformance</a>.</li>
+<li><strong>Test data</strong> is public only: the
+  <a href="https://github.com/gpt-cmdr/ras-hdf-test-corpus">ras-hdf-test-corpus</a> release (HEC's example
+  projects and FEMA eBFE models, run in HEC-RAS 7.0.1, plus synthetic files derived from them,
+  such as one with its projection replaced; CC0-1.0 for the corpus's own contribution, with each
+  file's source or derivation in its manifest and the upstream attribution in its NOTICE),
+  fetched at a pinned tag with its SHA-256 sums checked.
+  CI runs the comparison on its <code>smoke</code> profile on every push to <code>main</code> and, for pull
+  requests, on demand (the <code>ci:hecras</code> label, or a manual run of <em>CI (npm and conformance)</em>);
+  no model file is committed to terrio.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../point-clouds/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Point Clouds">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Point Clouds
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../cli/" class="md-footer__link md-footer__link--next" aria-label="Next: Command Line">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Command Line
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

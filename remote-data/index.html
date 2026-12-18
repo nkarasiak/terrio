@@ -1,0 +1,3292 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/remote-data/">
+      
+      
+      
+      
+        <link rel="prev" href="../formats/">
+      
+      
+        <link rel="next" href="../crs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Remote Data - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Remote Data
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Locations
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-in-place" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reading in place
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-geotiffs-and-cogs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Writing GeoTIFFs and COGs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-zarr-stores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Writing Zarr stores
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stac" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        STAC
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amazon-s3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Amazon S3
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#azure" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Azure
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#http-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        HTTP settings
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="HTTP settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#servers-with-legacy-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Servers with legacy TLS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decoded-block-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decoded block cache
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#allowed-drivers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Allowed drivers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#declared-sizes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declared sizes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#managing-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Managing files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remote-vrt-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Remote VRT definitions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Locations
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reading-in-place" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reading in place
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-geotiffs-and-cogs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Writing GeoTIFFs and COGs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-zarr-stores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Writing Zarr stores
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stac" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        STAC
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amazon-s3" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Amazon S3
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#azure" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Azure
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#http-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        HTTP settings
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="HTTP settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#servers-with-legacy-tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Servers with legacy TLS
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decoded-block-cache" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Decoded block cache
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#allowed-drivers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Allowed drivers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#declared-sizes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Declared sizes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#managing-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Managing files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#remote-vrt-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Remote VRT definitions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="remote-data">Remote Data</h1>
+<h2 id="locations">Locations</h2>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local path</td>
+<td><code>data/dem.tif</code></td>
+</tr>
+<tr>
+<td>HTTP(S)</td>
+<td><code>https://example.com/dem.tif</code></td>
+</tr>
+<tr>
+<td>Amazon S3</td>
+<td><code>s3://bucket/key.tif</code></td>
+</tr>
+<tr>
+<td>Google Cloud Storage</td>
+<td><code>gs://bucket/key.tif</code> (public buckets)</td>
+</tr>
+<tr>
+<td>Azure Blob Storage</td>
+<td><code>az://container/blob.tif</code> (public, or with a SAS token)</td>
+</tr>
+<tr>
+<td>Zip archive</td>
+<td><code>roads.zip</code> (its main dataset), <code>roads.zip!dir/roads.shp</code></td>
+</tr>
+<tr>
+<td>GDAL prefixes</td>
+<td><code>/vsicurl/URL</code>, <code>/vsis3/bucket/key</code>, <code>/vsigs/...</code>, <code>/vsiaz/...</code>, <code>/vsizip/archive.zip/member</code>, <code>/vsisubfile/OFFSET_LENGTH,PATH</code></td>
+</tr>
+</tbody>
+</table>
+<p>Prefixes nest as in GDAL: <code>/vsizip//vsicurl/https://example.com/data.zip/roads.shp</code>,
+<code>/vsisubfile/19444351_130499,/vsicurl/https://example.com/forecast.grib2</code>, and
+<code>/vsisubfile/19444351,forecast.grib2</code> (omitting <code>_LENGTH</code>, or setting length to <code>0</code>, extends to the
+end of the underlying file, matching GDAL).</p>
+<p><code>/vsisubfile/</code> reads only within <code>[OFFSET, OFFSET + LENGTH)</code>: local files are read by position,
+remote objects (<code>http(s)://</code>, <code>s3://</code>, <code>gs://</code>, <code>az://</code>, <code>/vsicurl/</code>, <code>/vsis3/</code>, <code>/vsigs/</code>,
+<code>/vsiaz/</code>) are read by bounded range requests using the same credentials, retries and block cache as
+ordinary URLs, and sidecar files (<code>.aux.xml</code>, <code>.ovr</code>, <code>.msk</code>) are not probed. For <code>/vsisubfile/</code>
+over <code>/vsizip/</code>, stored and SOZip members seek directly to <code>OFFSET</code>, while non-SOZip deflated
+members decompress from the start of the member up to <code>OFFSET + LENGTH</code> and stop there without
+retaining bytes outside the requested slice. GeoTIFF and GRIB
+subfiles are opened in place (a single GRIB2 message up to 1 MiB is fetched in one range request;
+larger GeoTIFF and GRIB subfiles read headers and tiles/messages on demand within the byte range).
+Offsets past the end of the underlying file and malformed specifications are refused; a length
+extending past EOF is clamped to the remaining bytes. Remote VRT and STAC isolation rules apply to
+<code>/vsisubfile/</code> targets, so a remote document cannot reference <code>/vsisubfile/0_100,/local/file</code>.</p>
+<p>An archive named without a member opens its main dataset: the first file, by name, of the first
+kind found among vector layers, rasters and point clouds (LAS, LAZ, COPC, PLY, E57), so
+<code>terrio info tile.las.zip</code> reads the LAS file inside.</p>
+<p>Archives with duplicate member names are refused as invalid data before reading or extracting
+members. This applies to whole archives, <code>/vsizip/</code> members, byte buffers, and XLSX or KMZ
+containers, including duplicate names outside the selected dataset. A later entry cannot silently
+replace an earlier one. The optional GDAL backend does not retry these ambiguous archives.</p>
+<p>A member is extracted only if it holds the bytes its headers declare, no more and no fewer, the
+rule <code>terrio.vsi_read</code> and the <code>terrio vsi</code> commands already apply: the driver lists identify an
+archive's member by its declared size (an SRTM tile by its name and size), so the copy the readers
+open must hold that size.</p>
+<h2 id="reading-in-place">Reading in place</h2>
+<p>GeoTIFFs and COGs are opened lazily: <code>terrio info</code> fetches the header only, and window or overview
+reads fetch only the tiles they touch, merging adjacent ranges into one request (including GeoTIFF
+members of seek-optimized ZIP archives, SOZip, over <code>/vsizip//vsicurl/</code>). PMTiles archives,
+Zarr stores, JPEG 2000, GRIB, SRTM HGT, STAC tiled assets, COPC and EPT are read in place too
+(below), and WFS (<code>WFS:</code>), OGC API Features (<code>OAPIF:</code>) and ArcGIS feature-service queries
+(<code>ESRIJSON</code>, <code>ESRIPBF</code>) are read page by page (see <a href="../formats/#vectors">Formats</a>). Other formats are downloaded to a temporary
+directory first; a remote shapefile is read in place (below), and downloaded with its <code>.shx</code>,
+<code>.dbf</code>, <code>.prj</code> and <code>.cpg</code> only when it cannot be.</p>
+<p>A reader that knows the ranges it will read (a COG window's tiles, a GeoParquet filter's columns,
+PMTiles tiles, FlatGeobuf features) prefetches them: when they fit in the block cache
+(<code>TERRIO_HTTP_CACHE_SIZE</code>), they are requested together (8 requests in flight at a time while
+<code>TERRIO_HTTP_MULTIRANGE</code> is on, the default), wherever they are in the file, the oldest blocks
+outside them dropped to make room; a larger prefetch, and reads without one, are fetched in batches
+of half the cache as they are read. A reader that stops before reading all it prefetched has still
+downloaded it: up to the cache's size, where a batch of half the cache was the most before.</p>
+<p>A full lazy TIFF open reads the image-directory chain, including overview and mask metadata.
+An unreadable directory or required next-directory pointer fails the open with its read cause;
+it does not silently return partial metadata. This can reject damaged TIFFs whose base image
+another reader can recover. File inventory, copy, rename and deletion use first-image metadata
+and do not require readable later directories. Failed HTTP directory reads, including short
+range responses, do not trigger a whole-file retry during translation.
+Best-effort metadata queries and eager first-image reads retain the metadata collected before
+a later directory fails. The native eager pixel decoder still requires the first directory's
+final pointer. Translation through the optional GDAL backend can recover a base image that
+GDAL can read despite that missing pointer.</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span>https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n40w106/USGS_1_n40w106.tif
+terrio<span class="w"> </span>convert<span class="w"> </span>https://.../B04.tif<span class="w"> </span>window.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">4096</span><span class="w"> </span><span class="m">4096</span><span class="w"> </span><span class="m">512</span><span class="w"> </span><span class="m">512</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>https://.../B04.tif<span class="w"> </span>preview.tif<span class="w"> </span>--overview<span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+<p>PMTiles archives are read in place too: opening fetches the header, root directory and metadata;
+reads fetch the leaf directories and tiles they need, by range requests. A raster archive's zoom
+levels are its overviews; a vector archive's layers are read from the tiles of one zoom level
+(<code>--oo ZOOM_LEVEL=N</code>), only those in a spatial filter (<code>--spat</code>) when there is one. MBTiles are
+SQLite files and are downloaded first.</p>
+<p>GeoPackage feature layers read as streams (<code>terrio.open_stream</code>, and <code>terrio convert</code> to an
+output written as a stream; GeoPackage, CSV, Shapefile and GeoParquet outputs, whose conversion
+may read the input twice, are converted whole) from a URL whose file name ends in <code>.gpkg</code> are read
+in place too, page by page through the block cache, in blocks of 4 KiB unless
+<code>TERRIO_HTTP_BLOCK_SIZE</code> (or <code>CPL_VSIL_CURL_CHUNK_SIZE</code>) sets them. Opening reads the header and
+the schema, then fetches the first page of each GeoPackage table together. A bbox read fetches the
+R-tree's nodes a level at a time, then the pages of the rows it finds, a level of the table's tree
+at a time; each round of requests asks for at most a quarter of the cache, as a whole read does
+for the table's pages. The overflow pages of rows longer than a page come with the pages holding
+them, a quarter of the cache at a time for longer rows; past a jump in a chain of them, a page,
+then runs twice as long each time it goes on in order. A <code>-wal</code> file beside a remote GeoPackage is
+not read. <code>terrio.open_vector</code> and <code>terrio.sql</code> download the file first.</p>
+<p>A GeoPackage tile pyramid at a URL (a file name ending in <code>.gpkg</code>, a query string aside, or a
+<code>GPKG:&lt;URL&gt;:&lt;table&gt;</code> name) opened as a raster, and <code>terrio info</code> of one, are read by window and
+overview through the same page reader and block cache. Opening fetches the header and the tables
+the raster is described by (<code>gpkg_contents</code>, <code>gpkg_tile_matrix_set</code>, <code>gpkg_tile_matrix</code>,
+<code>gpkg_spatial_ref_sys</code> and the metadata) and the first page of the index on the tiles' keys; a
+window then fetches the index pages that name the tiles it covers and the pages of those tiles
+together (a level of the tiles' b-tree at a time, then their overflow pages), and an overview is
+a lower zoom level read the same way. The values equal the file's on disk. A gridded coverage
+and a tile table without an index of exactly its keys (zoom level, column, row) are still downloaded whole; a <code>.aux.xml</code>
+beside the file is not looked for.</p>
+<p>A shapefile at a URL or in S3 (a file name ending in <code>.shp</code>) read with a bbox (<code>terrio.open_vector</code>
+and <code>terrio.open_stream</code> with <code>bbox</code>, <code>terrio convert --spat</code>) is read in place when it has an
+<code>.shx</code> and a <code>.qix</code> quadtree, as GDAL reads it through <code>/vsicurl/</code>. Opening requests the first
+bytes of the <code>.qix</code> (a shapefile without one is streamed, below, after that one request),
+then those of the <code>.shp</code>, <code>.shx</code> and <code>.dbf</code> and the whole <code>.prj</code> and <code>.cpg</code>, in one round. The
+<code>.qix</code> nodes the box intersects are then read (a subtree of at most 2 MiB that the search enters
+is fetched whole), the <code>.shx</code> entries of the records they list are fetched together, then those
+records of the <code>.shp</code> and their <code>.dbf</code> rows together, each in as few requests as the files'
+layout allows, in blocks of 8 KiB unless <code>TERRIO_HTTP_BLOCK_SIZE</code> (or <code>CPL_VSIL_CURL_CHUNK_SIZE</code>)
+sets them. Values, feature ids, <code>skip</code> and <code>max</code> are those of the local file. The <code>.shp</code> and <code>.dbf</code>
+are streamed instead (below) when the shapefile has no usable <code>.shx</code> or <code>.qix</code> (missing, malformed,
+or for another number of shapes), when there is no bbox, and, without <code>max</code>, when the records and rows
+would cost as much as half of the <code>.shp</code> and <code>.dbf</code>, counting each request as 16 KiB and the blocks around each
+record (a box over a large share of an unsorted shapefile). <code>terrio.list_layers</code> of such a URL
+requests the first bytes of the <code>.shp</code> only, and <code>terrio info</code> (and <code>terrio.info</code>, without layers or
+open options) the headers of the <code>.shp</code>, <code>.shx</code> and <code>.dbf</code> and the whole <code>.prj</code> and <code>.cpg</code>, in one
+round, with no <code>.qix</code> needed: the feature count is the <code>.shx</code>'s and the extent the <code>.shp</code> header's,
+as <code>ogrinfo -so</code> reports them (see <a href="../cli/#info"><code>info</code></a>); a type with Z or M values also requests
+its first records. The read by range needs the <code>.shp</code>, <code>.shx</code>, <code>.dbf</code>
+and <code>.qix</code> (requested in the case of the <code>.shp</code>'s extension: <code>FOO.SHP</code> takes <code>FOO.QIX</code>), and takes
+the <code>.prj</code> and <code>.cpg</code> when they are there (a 404 or 403 for either reads as absent, as a download
+does). When any of the four is missing, any other request for a sidecar fails (a 403 or 410 as well
+as a 404 or a 503 for the four, any status but 404 and 403 for the <code>.prj</code> and <code>.cpg</code>) or any request
+of the read fails, the <code>.shp</code> and <code>.dbf</code> are streamed, whatever the read had fetched.</p>
+<p>A shapefile at a URL not read so, with or without a bbox, is read as GDAL reads one through
+<code>/vsicurl/</code> without a <code>.qix</code>: after the first bytes of the <code>.shp</code>, <code>.shx</code> and <code>.dbf</code> and the whole
+<code>.prj</code> and <code>.cpg</code>, in one round, the rest of the <code>.shp</code> and of the <code>.dbf</code> is requested once each, the
+two at once, and decoded as it arrives, without a copy on disk and without the rest of the <code>.shx</code>.
+<code>terrio.open_stream</code> holds about 3.5 MiB of each file besides its batches (2.5 MiB of transfer
+queue, a transfer waiting while it is full, and a 1 MiB read buffer); a dropped stream stops each
+transfer when it next hands on 256 KiB. The files are downloaded as before when opening fails: the
+<code>.shx</code> or <code>.dbf</code> is missing or a request for the first bytes of a file or for a sidecar fails (a
+404 or 403 for the <code>.prj</code> or <code>.cpg</code> reads as absent). Once the transfers have started, a failure or
+a response cut short fails the read. A bbox read of the whole <code>.shp</code> and <code>.dbf</code> transfers
+the bytes GDAL does; fetching only the <code>.dbf</code> rows of the records in the box would save bytes, but
+their scattered requests cost more than the bytes they save on a fast link.</p>
+<p>A FlatGeobuf file at a URL whose file name ends in <code>.fgb</code>, or names no format and whose first bytes
+are FlatGeobuf's (an object key without an extension; not a feature service's request),
+converted by <code>terrio convert</code> or <code>terrio.convert</code> to an output written as a stream, or opened by
+<code>terrio.open_stream</code> without a bbox, is read without its spatial index: its first bytes, then its
+features in one request that starts with the first batch, which a chunk of features at a time takes
+as the features arrive (the transfer stays a few MiB ahead of the decoding), so the first batch comes
+after its own bytes rather than the whole file's; <code>--spat</code> filters the features as they are read. A <code>convert</code> of a file
+with an index whose <code>--spat</code> rectangle is in the layer's CRS and finds at most 16 MiB of features
+(their sizes in the file, from a search of the index) reads the index by range requests and fetches
+only the features found, as a bbox read does, and holds them in memory; the search's requests are
+served from the cache to that read. The streamed features are read instead when the file has no index,
+when the filter has a CRS of its own (<code>--spat-srs</code>, <code>--s-srs</code>), when the reader has a feature
+range, when the search finds more than 16 MiB of features or would read more than 4 MiB of the
+index (or over 65,536 disjoint runs), when the filter's share of the file's extent estimates over
+32 MiB of feature data (not searched), or when a request of the search fails. This applies to
+<code>convert</code> only: <code>terrio.open_stream</code> and <code>terrio.open_vector</code> read through the index with any bbox
+that does not contain the file's extent. A conversion to an output that profiles the layer first
+downloads it once to a temporary file, and so does a stream without a bbox whose Arrow schema
+depends on the values (a geometry encoding other than WKB, or date fields), whose first batch comes
+after the whole download: the pass that profiles the layer and the stream read the same copy. With a bbox, the
+layer found through the index is read once and the profile pass reads it where it is, so its
+features are fetched once, whatever the block cache holds; a stream with <code>columns</code>, or a feature
+range, still profiles through a second read, which the block cache serves only while the features
+found fit in it. A read given a spatial filter (<code>VectorOpenOptions::spatial_filter</code>, the <code>bbox</code> of
+<code>terrio.open_stream</code> and <code>terrio.open_vector</code>) reads the index by range requests and fetches only
+the features found, unless the filter contains the extent in the file's header (every feature is
+inside it, and GDAL skips the index then too): the file is then read without its index, each
+feature checked against the filter (a stream as the features arrive, and so is
+<code>terrio.open_vector</code>). Without a filter, <code>terrio.open_vector</code> of a FlatGeobuf URL decodes the layer
+from the features as they arrive, as a stream does, in two requests that fetch the header and the
+features but not the index (the bytes GDAL reads, in far fewer requests): the file is neither
+downloaded nor held in memory beside the layer. A file without an index read with a filter is still
+downloaded to a temporary file, which <code>terrio.open_vector</code> reads into memory.</p>
+<p>A GeoJSON, GeoJSON text sequence or CSV file at a URL (or in S3) whose file name ends in
+<code>.geojson</code>, <code>.geojsonl</code>, <code>.geojsons</code>, <code>.geojsonseq</code>, <code>.csv</code> or <code>.tsv</code> (a query string aside) is
+downloaded once to a temporary file, as any remote file is, and read from it as a stream:
+<code>terrio.open_stream</code> and <code>terrio convert</code> (to any output written as a stream; those that profile
+the layer first read the copy again, not the URL) hold a batch of features at a time, not the
+document. A <code>.geojson</code> document that names <code>stac_version</code> or <code>asset_templates</code> (or may name them
+with an escape, such as <code>\u005f</code>) may be a STAC document and is read whole, as before, from its own
+download (one that names them only after its first 16 KiB is downloaded twice). A document that
+<code>terrio.open_vector</code> reads otherwise than feature by feature (one with an integer past the 64-bit
+range, a member of <code>features</code> that is not a feature, a repeated <code>features</code> member or text after
+the document) is read whole from the copy, as <code>terrio.open_vector</code> reads it. <code>terrio.open_vector</code>
+of a URL downloads and reads the file whole.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># A 30 GB archive of terrain tiles: the header and one tile for info, a few tiles for a window.</span>
+terrio<span class="w"> </span>info<span class="w"> </span>https://r2-public.protomaps.com/protomaps-sample-datasets/terrarium_z9.pmtiles
+terrio<span class="w"> </span>convert<span class="w"> </span>https://r2-public.protomaps.com/protomaps-sample-datasets/terrarium_z9.pmtiles<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>window.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">30000</span><span class="w"> </span><span class="m">45000</span><span class="w"> </span><span class="m">512</span><span class="w"> </span><span class="m">512</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>https://.../tiles.pmtiles<span class="w"> </span>world.tif<span class="w"> </span>--overview<span class="w"> </span><span class="m">6</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>--oo<span class="w"> </span><span class="nv">ZOOM_LEVEL</span><span class="o">=</span><span class="m">5</span><span class="w"> </span>https://.../zcta.pmtiles<span class="w"> </span>zcta_z5.gpkg
+</code></pre></div>
+<p>Zarr stores (v2 and v3, GeoZarr included) are read in place over HTTP(S), S3, Google Cloud
+Storage and Azure: opening reads the metadata (all of it in one request when the store has
+consolidated metadata, v2's <code>.zmetadata</code> or the <code>consolidated_metadata</code> of a v3 root group), and a
+window reads only the chunks it touches, in parallel: up to 32 requests in flight a read,
+whatever the number of cores (natively; in WebAssembly, as many as the thread pool runs), fewer
+when their chunks would take more than half the memory the process can use, and none more once
+one fails. Reads running at once (threads of a Python program, a tile server) each have their
+own. In a sharded v3 array, a window reads each shard's index, then the inner chunks it needs,
+nearby ones in one range request; a window covering every inner chunk of a shard asks for the
+first MiB of the shard together with its index, so that a shard under 1 MiB takes one round. Missing chunks read as the fill value. A store is recognized by
+a path component ending in <code>.zarr</code>, or named as GDAL names it: <code>ZARR:"store"</code> or <code>ZARR:"store":/group/array</code>, the store a URL, an <code>s3://</code>, <code>gs://</code>
+or <code>az://</code> object or a <code>/vsicurl/</code>, <code>/vsis3/</code>, <code>/vsigs/</code> or <code>/vsiaz/</code> name. A path may also name
+an array or a group inside the store (<code>.../S2A_....zarr/measurements/reflectance/r10m/b02</code>); the
+coordinate arrays and the GeoZarr attributes of the groups above it are found as GDAL finds them.
+Without consolidated metadata, a remote group is listed as GDAL lists it on <code>/vsis3/</code>,
+<code>/vsigs/</code> and <code>/vsiaz/</code>: by the object store's listing of its "subdirectories" (Amazon S3 and
+S3-compatible services, signed when credentials are set; Google Cloud Storage; Azure Blob
+Storage, with a SAS token that allows listing). A plain HTTP server cannot be listed: there,
+name the array, unless the store holds one named after it, as GDAL writes stores. <code>terrio info</code>
+on a group lists its arrays of two or more dimensions as GDAL's subdatasets
+(<code>ZARR:"store":/path</code>), unless it holds a single 2D array.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># An OME-Zarr image on EBI's S3-compatible store, without consolidated metadata</span>
+<span class="nv">AWS_S3_ENDPOINT</span><span class="o">=</span>https://uk1s3.embassy.ebi.ac.uk<span class="w"> </span><span class="nv">AWS_NO_SIGN_REQUEST</span><span class="o">=</span>YES<span class="w"> </span><span class="nv">AWS_VIRTUAL_HOSTING</span><span class="o">=</span>FALSE<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>terrio<span class="w"> </span>info<span class="w"> </span>s3://idr/zarr/v0.4/idr0062A/6001240.zarr<span class="w">    </span><span class="c1"># subdatasets /0, /1, /2, /labels/0/0...</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Sentinel-2 L2A from the EOPF sample service (Zarr v2): a window fetches 1 chunk of 2048 x 2048.</span>
+terrio<span class="w"> </span>info<span class="w"> </span><span class="s2">"https://data.eodc.eu/collections/EOPF_ZARR/products/cpm_v270/S02MSIL2A/.../S2C_MSIL2A_....zarr/measurements/reflectance/r10m/b02"</span>
+terrio<span class="w"> </span>translate<span class="w"> </span><span class="s2">"https://.../S2C_MSIL2A_....zarr/measurements/reflectance/r10m/b02"</span><span class="w"> </span>b02.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">4900</span><span class="w"> </span><span class="m">5100</span><span class="w"> </span><span class="m">1000</span><span class="w"> </span><span class="m">700</span>
+<span class="c1"># NOAA HRRR on S3, CMIP6 on Google Cloud Storage (time steps as bands), Daymet on Azure.</span>
+<span class="nv">AWS_NO_SIGN_REQUEST</span><span class="o">=</span>YES<span class="w"> </span>terrio<span class="w"> </span>info<span class="w"> </span><span class="s1">'ZARR:"/vsis3/hrrrzarr/sfc/20240101/20240101_00z_anl.zarr/2m_above_ground/TMP/2m_above_ground/TMP"'</span>
+terrio<span class="w"> </span>translate<span class="w"> </span><span class="s1">'ZARR:"gs://cmip6/CMIP6/CMIP/NOAA-GFDL/GFDL-CM4/historical/r1i1p1f1/Amon/tas/gr1/v20180701":/tas'</span><span class="w"> </span>tas.tif<span class="w"> </span>-b<span class="w"> </span><span class="m">1980</span><span class="w"> </span>--srcwin<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">288</span><span class="w"> </span><span class="m">180</span>
+<span class="nv">AZURE_STORAGE_SAS_TOKEN</span><span class="o">=</span>...<span class="w"> </span>terrio<span class="w"> </span>info<span class="w"> </span><span class="s1">'ZARR:"az://daymeteuwest/daymet-zarr/daily/hi.zarr":/tmax'</span>
+</code></pre></div>
+<p>From Python, <code>terrio.open_raster(url, lazy=True).read(1, window=(x, y, w, h), overview=0)</code>; Zarr
+stores, local or remote, open lazily with <code>terrio.open</code> too.</p>
+<p>JPEG 2000 files (<code>.jp2</code>, <code>.j2k</code>) are read in place too, by window and resolution level: decoding a
+window reads the header of each tile part before those it needs, skipping their data, and fetches
+the tiles it decodes. A 1024 x 1024 window of a 26 MB Sentinel-2 band fetches 3.4 MB (GDAL: 3.0 MB);
+files with TLM markers are not read faster, as the OpenJPEG port does not use them.</p>
+<div class="highlight"><pre><span></span><code><span class="nv">B04</span><span class="o">=</span>https://storage.googleapis.com/gcp-public-data-sentinel-2/tiles/10/S/EG/S2B_MSIL1C_20240630T185919_N0510_R013_T10SEG_20240630T211017.SAFE/GRANULE/L1C_T10SEG_A038220_20240630T190812/IMG_DATA/T10SEG_20240630T185919_B04.jp2
+terrio<span class="w"> </span>info<span class="w"> </span><span class="nv">$B04</span><span class="w">                                          </span><span class="c1"># overviews 5490, 2745, 1373, 687</span>
+terrio<span class="w"> </span>convert<span class="w"> </span><span class="nv">$B04</span><span class="w"> </span>window.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">2000</span><span class="w"> </span><span class="m">6000</span><span class="w"> </span><span class="m">1024</span><span class="w"> </span><span class="m">1024</span>
+terrio<span class="w"> </span>convert<span class="w"> </span><span class="nv">$B04</span><span class="w"> </span>small.tif<span class="w"> </span>--overview<span class="w"> </span><span class="m">3</span>
+</code></pre></div>
+<p>GRIB files (<code>.grib2</code>, <code>.grb2</code>, <code>.grib</code>, <code>.grb</code>) are read in place too, message by message as GDAL
+reads them: opening reads one 16 KiB block per message for its section headers (and a few
+hundred bytes for each further field of a message of several fields, past the data of the field
+before it), finding each message after the previous one by its length, and reading a band
+fetches its message alone. No <code>.idx</code> or <code>.index</code> sidecar is requested, and a server that ignores
+range requests is refused.
+A remote GRIB file whose name has no GRIB extension (NOAA's <code>gfs.t00z.pgrb2.0p25.f000</code>) is
+recognized by its first bytes and read by range in the same way.</p>
+<h2 id="writing-geotiffs-and-cogs">Writing GeoTIFFs and COGs</h2>
+<p>A GeoTIFF or COG is written to S3 (<code>s3://</code>), to the S3-compatible service of <code>AWS_S3_ENDPOINT</code>, or to
+Azure Blob Storage, by the commands and functions that write rasters (not yet <code>terrio palette</code> and
+<code>terrio preview</code>, nor <code>create-raster --copy-overviews</code>):</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>convert<span class="w"> </span>dem.tif<span class="w"> </span>s3://bucket/dem.tif<span class="w"> </span>-f<span class="w"> </span>COG
+terrio<span class="w"> </span>dem<span class="w"> </span>slope<span class="w"> </span>dem.tif<span class="w"> </span>az://container/slope.tif
+</code></pre></div>
+<p>The file is written to a temporary file, then sent in one request: the object is the file written to disk
+with the same options, and one that is there is replaced only once the new one is complete. The temporary
+directory (<code>TERRIO_TMPDIR</code> or <code>CPL_TMPDIR</code> names another, which is better if <code>/tmp</code> is in memory) needs
+room for the file, and for a COG about as much again while it is laid out. Refused are files over 5 GiB,
+once they are written, and those whose nodata values, category names or color table need an <code>.aux.xml</code>
+file, before anything is written. An object is not updated in place. The other locations are refused as
+<a href="#writing-zarr-stores">for Zarr stores</a>.</p>
+<p>In Python, <code>terrio.write_raster</code>, <code>terrio.convert</code>, <code>terrio.GeoTiffWriter</code>, <code>terrio.rio</code> and the
+<code>to_raster</code> of xarray write to these stores. A raster that <code>terrio.rio</code> does not hold in memory needs
+room for its pixels in the temporary directory too. A mask asked in a <code>.msk</code> file is refused.</p>
+<h2 id="writing-zarr-stores">Writing Zarr stores</h2>
+<p>A raster is written as a Zarr store to S3 (<code>s3://</code>), to the S3-compatible service of
+<code>AWS_S3_ENDPOINT</code>, or to Azure Blob Storage, without a local copy:</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>convert<span class="w"> </span>dem.tif<span class="w"> </span>s3://bucket/dem.zarr<span class="w"> </span>--co<span class="w"> </span><span class="nv">FORMAT</span><span class="o">=</span>ZARR_V3<span class="w"> </span>--co<span class="w"> </span><span class="nv">COMPRESS</span><span class="o">=</span>ZSTD<span class="w"> </span>--co<span class="w"> </span><span class="nv">SHARD_SIZE</span><span class="o">=</span><span class="m">2048</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>dem.tif<span class="w"> </span>az://container/dem.zarr
+</code></pre></div>
+<p>The objects are the files of the store written to disk with the same options. Chunks, or shards,
+are sent as they are compressed, up to 32 at once, and the metadata documents last, once every
+chunk is there: a store that opens holds all its pixels (a Zarr v2 store may lack its <code>.zmetadata</code>
+if the write stopped just before it). The prefix must be empty, which one listing request checks,
+so the credentials must allow listing, and reading when overviews are computed. A failed write
+leaves the objects it sent, with a warning: delete them (<code>terrio vsi delete -r</code>) before writing
+there again. Overviews (<code>--co OVERVIEW_LEVELS=AUTO</code>) are computed from the level above, whose
+chunks are read back from the store unless the raster is in memory. The other locations are refused
+(<code>https://</code> names other than Azure Blob Storage's, and <code>gs://</code>: Google Cloud Storage is written as
+<code>s3://</code> with <code>AWS_S3_ENDPOINT=https://storage.googleapis.com</code> and HMAC keys), as are the
+formats other than Zarr and <a href="#writing-geotiffs-and-cogs">GeoTIFF</a>, whose outputs are local
+(<a href="../cli/#vsi"><code>terrio vsi copy</code></a> uploads them).</p>
+<h2 id="stac">STAC</h2>
+<p>STAC items, item collections, collections and STAC API searches are read from their URLs (see
+<a href="../formats/#stac">Formats</a>). Opening an asset (<code>STAC:"item-url":asset</code>) or a mosaic
+(<code>STACIT:"search-url":asset=red</code>) fetches the STAC JSON (every page of a search, up to 1000 items)
+and then only the headers of the COGs, then a window read fetches only the tiles of the items it
+touches:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">Q</span><span class="o">=</span><span class="s2">"https://earth-search.aws.element84.com/v1/search?collections=sentinel-2-l2a&amp;bbox=-105.05,40.5,-104.95,40.6&amp;datetime=2023-07-05"</span>
+terrio<span class="w"> </span>info<span class="w"> </span><span class="s2">"STACIT:\"</span><span class="nv">$Q</span><span class="s2">\""</span><span class="w">                                  </span><span class="c1"># subdatasets: one per asset (and CRS)</span>
+terrio<span class="w"> </span>info<span class="w"> </span><span class="s2">"STACIT:\"</span><span class="nv">$Q</span><span class="s2">\":asset=red"</span><span class="w">                        </span><span class="c1"># a 20982 x 20982 mosaic of four tiles</span>
+terrio<span class="w"> </span>convert<span class="w"> </span><span class="s2">"STACIT:\"</span><span class="nv">$Q</span><span class="s2">\":asset=red"</span><span class="w"> </span>red.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">9980</span><span class="w"> </span><span class="m">9980</span><span class="w"> </span><span class="m">512</span><span class="w"> </span><span class="m">512</span>
+</code></pre></div>
+<p>The mosaics and windows are those of GDAL's STACIT driver (<code>gdal_translate -srcwin</code> on the same
+subdataset returns the same pixels).</p>
+<p>Microsoft Planetary Computer's assets are signed with its SAS tokens, as the <code>planetary-computer</code>
+Python package signs them, so its searches and items open as they are (<code>PC_SDK_SUBSCRIPTION_KEY</code>
+is sent as the API key when set; <code>TERRIO_STAC_SIGN=none</code> turns signing off):</p>
+<div class="highlight"><pre><span></span><code><span class="nv">PC</span><span class="o">=</span><span class="s2">"https://planetarycomputer.microsoft.com/api/stac/v1"</span>
+terrio<span class="w"> </span>info<span class="w"> </span><span class="s2">"STAC:\"</span><span class="nv">$PC</span><span class="s2">/collections/sentinel-2-l2a/items/S2B_MSIL2A_20240709T174909_R141_T13TDE_20240710T000454\":B04"</span>
+terrio<span class="w"> </span>convert<span class="w"> </span><span class="s2">"STACIT:\"</span><span class="nv">$PC</span><span class="s2">/search?collections=sentinel-2-l2a&amp;bbox=-105.3,39.95,-105.2,40.05&amp;datetime=2024-07-01/2024-07-10\":asset=B04,method=POST"</span><span class="w"> </span>b04.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">5000</span><span class="w"> </span><span class="m">5000</span><span class="w"> </span><span class="m">512</span><span class="w"> </span><span class="m">512</span>
+</code></pre></div>
+<p><code>method=POST</code> sends the search as a <code>POST</code> request, as pystac-client does, and <code>POST</code> pages are
+followed through their <code>next</code> links as <code>GET</code> pages are.</p>
+<p>A STAC document chooses where its links lead, so links are followed with limits:</p>
+<ul>
+<li>a STAC document opened by its name (a <code>.json</code> or <code>.geojson</code> URL or file, not a <code>STAC:</code> or
+  <code>STACIT:</code> name) follows links only when no allow-list restricts the drivers or one names <code>STAC</code>
+  or <code>STACIT</code>; otherwise it is read as the GeoJSON it is, its own features, with no request but its
+  own;</li>
+<li>links lead to the document's own origin only (<code>TERRIO_STAC_FOLLOW_CROSS_ORIGIN=YES</code> allows
+  others), and another origin gets no header, neither a previous page's nor one the link supplies;
+  a link's requests follow redirects to that origin only (each redirect is checked before it is
+  followed, for ranged reads, requests with headers and <code>POST</code> requests alike), and a redirect to
+  another origin is an error unless <code>TERRIO_STAC_FOLLOW_CROSS_ORIGIN=YES</code>;</li>
+<li>a search made with <code>GET</code> is not continued with a <code>POST</code> its page asks for
+  (<code>TERRIO_STAC_ALLOW_POST=YES</code> allows it); one made with <code>method=POST</code> is;</li>
+<li>a STAC document that is not on the local file system does not name local files: an asset href
+  of a remote item that is a local path, a <code>file://</code> URL or a <code>/vsizip/</code> path into a local archive
+  is an error for <code>STAC:</code> and is left out of a <code>STACIT:</code> mosaic (STACTA items are held to the same
+  rule), and a remote document's links never lead to local files, even with
+  <code>TERRIO_STAC_FOLLOW_CROSS_ORIGIN=YES</code>.</li>
+</ul>
+<p>Remote STAC documents, STACIT mosaics and STACTA tile templates require
+<code>TERRIO_STAC_ALLOW_CREDENTIALED_ASSETS=YES</code> before their cloud assets can use configured
+credentials. This includes S3 keys and shared AWS profiles, Azure SAS/bearer tokens, and configured
+HTTP headers (including path-specific headers). Any custom header is treated as potential
+authentication because API keys can use arbitrary names. Ordinary HTTP document/asset chains on
+the same origin retain their header authentication; cloud URI assets require consent even in the same
+bucket/account. Cloud URI document chains also require consent for configured HTTP headers.
+Local documents retain credentialed access.
+For catalog-link traversal, the exemption uses each fetched document's final response origin,
+including after redirects. Subdataset names keep the caller's requested location, so a redirect
+does not add a server-issued signed URL to those names. These names are live references; reopening
+can observe changed server results. Following a
+cross-origin child requires <code>TERRIO_STAC_FOLLOW_CROSS_ORIGIN=YES</code> and already sends configured
+headers to that child. Nested raster/asset-selected documents instead retain their selecting
+origin throughout the scoped asset read. Actual clients check the credentials they resolved before
+sending each request. Redirect crossings remain attached to deferred readers and cached downloads.
+A cache origin change discards older parts, and document reads reject mixed-origin bytes.
+Once that asset chain crosses origins, nested sources
+require consent for configured headers even if they point back to the original origin.</p>
+<p>Checks run while parsing the document, including assets that were not selected, so metadata listing
+also requires consent when such assets are declared. Deferred mosaic opens and concrete tile URLs
+and nested native raster sources are checked too. Cached readers retain the original consent
+requirement, even after credentials are removed or unsigned reads are enabled. Export, overview
+metadata and resampled reads enforce it before source I/O; parallel readers carry the policy and
+the options in effect when the read starts. Native object fetchers keep the headers, credentials
+and endpoints captured when they are created; a later <code>terrio.rio.Env</code> scope does not replace those
+request settings. STAC credential consent remains a read-time decision: an active read's
+<code>TERRIO_STAC_ALLOW_CREDENTIALED_ASSETS</code> setting can grant or revoke permission without changing
+the captured credentials. Sharing uses owned alpha metadata rather than seeking the TIFF again. Azure URI documents retain provider authentication for relative targets within the
+configured endpoint, including after a same-origin path redirect. Without credentials,
+public cloud hrefs remain usable. With AWS credentials configured, <code>AWS_NO_SIGN_REQUEST=YES</code> keeps
+public S3 reads unsigned and does not require the opt-in (custom authentication headers still need
+consent). A signature already in an href and public Planetary Computer signing are not ambient user
+credentials.</p>
+<p>Refusals are terminal. Named <code>STAC:</code>, <code>STACIT:</code> and <code>STACTA:</code> documents are not reinterpreted by
+GDAL after a native error, for local and remote document locations alike; individual raster assets
+can use the GDAL backend with explicit credential consent when selected by a remote document. Every
+such GDAL asset read requires the opt-in, even for an apparently public URL: GDAL can follow nested
+sources or use credentials unknown to the native reader. Public formats handled by native readers
+retain unsigned access without the opt-in. Recognized remote STAC reader errors, including malformed
+JSON that identifies STAC metadata, also do not select a second pointer parser. Ordinary non-STAC
+remote documents retain their existing fallback behavior. Remote STAC reader errors that would
+otherwise permit pointer fallback are reported as <code>InvalidArgument</code>, preserving the redacted
+native cause. Malformed JSON containing a STAC marker is conservatively treated as a pointer
+document, even when that marker cannot be verified as a top-level field. Explicit <code>GDAL:</code> opens delegate to GDAL's
+own policies. The optional backend additionally checks its explicitly configured cloud credential
+sources and credential-bearing keys in the selected AWS profile and selected
+credential/configuration files. Existing credential files that cannot be read are treated
+conservatively as configured; the check does not query an identity metadata service to discover
+credentials. See <a href="https://gdal.org/en/stable/user/virtual_file_systems.html">GDAL's cloud authentication
+options</a>. The opt-in never permits an
+asset href pointing directly at a local file. Consenting to a GDAL asset read also trusts the nested
+sources GDAL follows; native per-source checks cannot run inside GDAL.</p>
+<p>A STAC item of tiled assets (GDAL's STACTA, see <a href="../formats/#stac">Formats</a>) opens from its URL
+or as <code>STACTA:"item-url":asset</code>: the item is fetched, then the headers of the first tile when the
+item does not declare its bands, and a window read fetches only the tiles (and, for COG tiles, the
+blocks of them) it touches, at full resolution or at an overview's tile matrix:</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span><span class="s2">"https://example.com/pyramid/stacta.json"</span>
+terrio<span class="w"> </span>convert<span class="w"> </span><span class="s2">"STACTA:\"https://example.com/pyramid/stacta.json\":bands"</span><span class="w"> </span>w.tif<span class="w"> </span>--srcwin<span class="w"> </span><span class="m">4000</span><span class="w"> </span><span class="m">3000</span><span class="w"> </span><span class="m">512</span><span class="w"> </span><span class="m">512</span>
+</code></pre></div>
+<h2 id="amazon-s3">Amazon S3</h2>
+<p>Requests are signed (AWS Signature Version 4) when credentials are found, and unsigned otherwise:</p>
+<ul>
+<li><code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>, <code>AWS_SESSION_TOKEN</code>;</li>
+<li>or a profile in <code>~/.aws/credentials</code> and <code>~/.aws/config</code> (<code>AWS_PROFILE</code>,
+  <code>AWS_SHARED_CREDENTIALS_FILE</code>, <code>AWS_CONFIG_FILE</code>);</li>
+<li><code>AWS_NO_SIGN_REQUEST=YES</code> forces unsigned requests for public buckets;</li>
+<li><code>AWS_REGION</code> sets the region; requests are retried in the bucket's region when S3 reports
+  another;</li>
+<li><code>AWS_S3_ENDPOINT</code>, <code>AWS_HTTPS</code> and <code>AWS_VIRTUAL_HOSTING</code> target S3-compatible services.</li>
+</ul>
+<h2 id="azure">Azure</h2>
+<p><code>AZURE_STORAGE_ACCOUNT</code> names the account; <code>AZURE_STORAGE_SAS_TOKEN</code> authorizes private
+containers. <code>AZURE_STORAGE_ACCESS_TOKEN</code> is sent as a bearer token to <code>/vsiaz/</code> and <code>az://</code> blobs
+only, and only to the configured endpoint: <code>&lt;AZURE_STORAGE_ACCOUNT&gt;.blob.core.windows.net</code>, or the
+<code>BlobEndpoint</code> of <code>AZURE_STORAGE_CONNECTION_STRING</code>, or <code>CPL_AZURE_ENDPOINT</code>. As with GDAL's
+<code>/vsiaz/</code>, the account for the token comes from the configuration: <code>az://account/container/blob</code>
+without <code>AZURE_STORAGE_ACCOUNT</code> is read without it. An account taken from the path must be an
+account name (3 to 24 lowercase letters and digits): a name that would reach another host
+(<code>az://host.example?x=/container/blob</code>, <code>az://user@host/...</code>) fails at open, before any request.</p>
+<h2 id="http-settings">HTTP settings</h2>
+<p>The GDAL variable is read when the terrio one is not set.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>GDAL equivalent</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TERRIO_HTTP_TIMEOUT</code> (seconds, per request)</td>
+<td><code>GDAL_HTTP_TIMEOUT</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_CONNECTTIMEOUT</code> (seconds)</td>
+<td><code>GDAL_HTTP_CONNECTTIMEOUT</code></td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_MAX_RETRY</code></td>
+<td><code>GDAL_HTTP_MAX_RETRY</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_RETRY_DELAY</code> (seconds, doubled each retry)</td>
+<td><code>GDAL_HTTP_RETRY_DELAY</code></td>
+<td>0.5</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_BLOCK_SIZE</code> (bytes)</td>
+<td><code>CPL_VSIL_CURL_CHUNK_SIZE</code></td>
+<td>65536</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_CACHE_SIZE</code> (bytes): the block cache of each open file, and the process-wide cache</td>
+<td><code>CPL_VSIL_CURL_CACHE_SIZE</code></td>
+<td>67108864; in a process that can use less than 1 GiB (a cgroup's memory limit) the open files share an eighth of that memory, the files read least recently giving their blocks back first, and the process-wide cache has a quarter of that again</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_USERAGENT</code></td>
+<td><code>GDAL_HTTP_USERAGENT</code></td>
+<td><code>terrio/VERSION</code></td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_CAINFO</code> (additional PEM CA bundle)</td>
+<td><code>GDAL_HTTP_CAINFO</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_UNSAFESSL=YES</code> (do not verify TLS certificates or hostnames; takes precedence over a CA bundle, and its connections and cached bytes never mix with verified ones)</td>
+<td><code>GDAL_HTTP_UNSAFESSL</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_MULTIRANGE</code>: <code>PARALLEL</code> requests the byte runs of one read up to 8 at once; <code>SERIAL</code> one after another; <code>SINGLE_GET</code> (one multipart request in GDAL, not supported) as <code>SERIAL</code>; any other value is <code>PARALLEL</code></td>
+<td><code>GDAL_HTTP_MULTIRANGE</code></td>
+<td><code>PARALLEL</code>; unset (or another value), a remote GeoParquet file's runs are not split into pieces (each is one request) while the file's fastest response took 150 ms or more</td>
+</tr>
+<tr>
+<td><code>TERRIO_HTTP_LOG=YES</code> (log each request)</td>
+<td><code>CPL_CURL_VERBOSE</code></td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>TERRIO_JSON_MAX_SIZE</code> (bytes; <code>K</code>, <code>M</code>, <code>G</code> suffixes): the largest JSON document fetched whole</td>
+<td><code>CPL_JSON_MAX_SIZE</code></td>
+<td>100 MB</td>
+</tr>
+</tbody>
+</table>
+<p>Transient errors (connection failures, HTTP 429, 500, 502, 503, 504) are retried with backoff.
+For reads, a response's <code>Retry-After</code> (seconds or a date, at most 60 s) is the shortest wait before that retry.
+Signatures and SAS tokens are hidden in logs and error messages.</p>
+<p>Native HTTPS reads trust the compiled Mozilla roots by default. To add a private
+or organization CA, set <code>TERRIO_HTTP_CAINFO</code> to a PEM certificate bundle. Its
+certificates supplement the compiled roots, retaining Mozilla-applied name
+constraints even when a public root is duplicated in the bundle. Certificate-chain
+and hostname verification remain enabled. The CLI and MCP use the same native HTTP client.
+Python can scope the setting to a read:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">terrio.rio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rio</span>
+
+<span class="k">with</span> <span class="n">rio</span><span class="o">.</span><span class="n">Env</span><span class="p">(</span><span class="n">TERRIO_HTTP_CAINFO</span><span class="o">=</span><span class="s2">"/absolute/path/to/organization-ca.pem"</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">rio</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"https://data.example.org/elevation.tif"</span><span class="p">)</span> <span class="k">as</span> <span class="n">dataset</span><span class="p">:</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">128</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">128</span><span class="p">)))</span>
+</code></pre></div>
+<p><code>GDAL_HTTP_CAINFO</code> is an alias with the usual scoped-option precedence. Rust
+callers can set <code>http::HttpOptions::ca_bundle</code> for an explicit client.</p>
+<p>Missing, empty or malformed explicit bundle files refuse HTTPS rather than falling back to
+default trust; plain HTTP is unaffected. Blank option values are treated as unset,
+while an existing empty file is an error. Bundle paths must be absolute; a relative
+path refuses HTTPS rather than depending on a mutable working directory. Bundles are read
+when a connection pool is built, and different bundle paths isolate connections
+and cached responses. HTTP and HTTPS CONNECT proxies are supported; SOCKS support
+is not enabled for this connector.
+To rotate a bundle in a running process, configure a new path; editing a file
+does not reload existing pools, including a pool retaining a failed bundle load.
+This option does not read <code>SSL_CERT_FILE</code>,
+<code>SSL_CERT_DIR</code> or the system trust store. Browser/WebAssembly reads continue to
+use the browser's TLS and trust configuration.</p>
+<p>For servers with a certificate that cannot be verified (a self-signed test
+server, say), <code>TERRIO_HTTP_UNSAFESSL=YES</code> disables certificate-chain and hostname
+verification for terrio's HTTPS reads. Its alias is <code>GDAL_HTTP_UNSAFESSL</code>, which
+GDAL maps to curl's <code>CURLOPT_SSL_VERIFYPEER=0</code> and <code>CURLOPT_SSL_VERIFYHOST=0</code>.
+Handshake signatures are still validated. The option is off by default, takes
+precedence over <code>TERRIO_HTTP_CAINFO</code>, and connections and cached bytes made under
+it never mix with verified ones. <strong>Warning:</strong> with it set, any server can
+impersonate any host, so only use it against servers you control.</p>
+<h3 id="servers-with-legacy-tls">Servers with legacy TLS</h3>
+<p>Native HTTPS uses rustls, which speaks TLS 1.3, and TLS 1.2 with ECDHE key exchange and
+AES-GCM or ChaCha20-Poly1305 cipher suites. It has no setting that lowers this, so some
+servers that OpenSSL reaches cannot be read natively:</p>
+<table>
+<thead>
+<tr>
+<th>The server needs</th>
+<th>OpenSSL 3</th>
+<th>terrio's error says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TLS 1.0 or 1.1</td>
+<td><code>SECLEVEL=0</code></td>
+<td>the server refused TLS 1.2 and 1.3</td>
+</tr>
+<tr>
+<td>CBC, static RSA or finite-field DHE cipher suites only</td>
+<td>default</td>
+<td>the server shares no cipher suite, or closed the connection during the TLS handshake</td>
+</tr>
+<tr>
+<td>SHA-1 handshake signatures</td>
+<td><code>SECLEVEL=0</code></td>
+<td>the server shares no cipher suite</td>
+</tr>
+<tr>
+<td>An RSA key shorter than 2048 bits</td>
+<td><code>SECLEVEL=1</code></td>
+<td>a signature of the server did not verify</td>
+</tr>
+<tr>
+<td>A certificate chain signed with SHA-1 or MD5</td>
+<td><code>SECLEVEL=0</code></td>
+<td>a certificate is signed with SHA-1</td>
+</tr>
+</tbody>
+</table>
+<p>The last case alone can be read natively, with <code>TERRIO_HTTP_UNSAFESSL=YES</code>, which skips
+certificate verification altogether (see the warning above). For the others, ask the server's
+operator for TLS 1.2 or 1.3 with modern cipher suites, read the server through a
+TLS-terminating proxy on a trusted network (a local <code>stunnel</code> or <code>nginx</code> that connects to the
+server with OpenSSL and serves plain HTTP or modern TLS to terrio), or use a terrio built with
+the <code>gdal</code> feature and a <code>GDAL:</code> path, whose curl and OpenSSL take their usual settings (an
+<code>OPENSSL_CONF</code> file with <code>CipherString = DEFAULT@SECLEVEL=1</code>, say).</p>
+<p>Redirects are followed, up to 10 of them. <code>TERRIO_HTTP_FOLLOW_CROSS_ORIGIN=NO</code> keeps the
+requests of a read on the origin of its URL (scheme, host and port): a redirect to another origin
+is refused before anything is sent there, by an error naming the option, and redirects within the
+origin are still followed. Any other value does the same, except <code>YES</code> (<code>TRUE</code>, <code>ON</code>, <code>1</code>) and an
+empty or blank value: these, and the option unset (the default), follow redirects to any origin.
+S3 bucket-region discovery also obeys this rule: set <code>AWS_REGION</code> to the bucket's region
+before opening a non-default-region bucket under <code>NO</code>, since changing from the global Amazon
+endpoint to its regional host changes the origin.
+The optional GDAL backend cannot enforce this policy for its opaque nested reads. While
+origin-only redirects are selected, GDAL reads (including automatic fallbacks and explicit
+<code>GDAL:</code> opens) are refused; native readers continue to work.
+The option applies to every request a read sends: ranged reads, files and documents fetched
+whole, listings of object stores, WFS and feature-service requests, and the token fetch that
+signs STAC assets. It is read when a file is opened or fetched, from the environment (the CLI)
+or, for the calling thread, from <code>terrio.rio.Env</code> or <code>config::push_scope</code>. A STAC link follows
+<code>TERRIO_STAC_FOLLOW_CROSS_ORIGIN</code> (<a href="#stac">STAC</a>); with <code>YES</code>, it follows redirects as a read
+does, so this option keeps it on its origin too. OGC API Features requests stay on their origin
+either way. In WebAssembly, <code>openUrl</code> sends its requests through the host's <code>fetch</code>, which
+follows redirects itself; a <code>fetch</code> that refuses them (<code>redirect: "error"</code>) keeps reads on their
+origin.</p>
+<p>The first request of a remote file asks for its first 16,384 bytes, as GDAL's <code>/vsicurl/</code> does: a
+file that is not what its name says (64 MiB of noise named <code>.tif</code>, say) is refused after them, not
+downloaded. A feature-service query (<code>f=json</code>, <code>f=pjson</code>, <code>f=pbf</code> or <code>resultRecordCount=</code>) or a WFS
+<code>GetFeature</code> URL is not requested at all when no allowed driver could read its answer: for a vector
+open, when the list leaves out the ESRIJSON, ESRIPBF, GeoJSON and GML drivers (and GDAL, with the
+<code>gdal</code> feature), and for <code>open</code> and <code>info</code>, every raster driver too. A remote <code>.json</code> or <code>.geojson</code>
+document opened as a raster is identified by its first 32,768 bytes, as GDAL's STACTA and STACIT
+drivers identify one: unless they show a STAC document, it is refused after them rather than fetched
+whole to be read as GeoJSON. A remote file opened as a raster whose name points to no raster driver
+(<code>x</code>, <code>x.bin</code>, <code>dir.json/x</code>, a vector file's name) or to a labelled raw raster, read with a <code>.hdr</code> a
+remote file comes without (ENVI's <code>.dat</code>, <code>.bsq</code>, <code>.bip</code>; EHdr's <code>.bil</code>, <code>.flt</code>), is judged by its
+first 16,384 bytes too: it is downloaded whole only when they show a format the whole read takes
+under that name (PNG, JPEG, TIFF, HDF5, netCDF or GRIB named for no raster driver, or a Surfer 6
+binary grid under either). Other documents and STAC items are refused after that probe (GDAL refuses
+a document after 49,152 bytes). Whole-raster and generic dataset opens intentionally download the
+complete extensionless image, including TIFF. For large remote TIFFs, use <code>open_raster(...,
+lazy=True)</code> or <code>rio.open</code>: their window and overview reads work by range under any name. <code>info</code>
+judges the names it reads by content alone the same way. The refusal, and the errors of a whole read
+that follows, name the dataset as it was given, not its local copy. With
+<code>TERRIO_WBRASTER_FALLBACK=YES</code> (for <code>info</code>, also <code>TERRIO_WBVECTOR_FALLBACK=YES</code>), a file named for
+no driver is still downloaded whole, for their detection. Files read whole (PNG, JPEG, vector files)
+are downloaded by range, and a server that ignores ranges is refused for a file more than ten times
+the first request, as GDAL refuses it. What requests return is kept process-wide, as GDAL's
+<code>/vsicurl/</code> cache keeps it, so a file opened again costs no request for the bytes already read;
+entries are keyed by the URL and by the headers and credentials sent, so bytes fetched with a
+credential are never returned to an open without it. Each entry records the file's validator (its
+<code>ETag</code>, else its <code>Last-Modified</code> date): bytes received with another validator (or with one where the
+parts held had none) replace the parts held, so an entry never holds parts of two versions of a
+file, and a reader does not take a part of another version than the one it opened. A server that
+sends a validator on some responses and none on others thus makes the parts held be dropped, and
+fetched again, at each switch. As with GDAL's cache, an open of a file whose first bytes are cached
+sends no request for them and so starts from the cached version; a remote GRIB open that then finds
+another version while reading its headers opens the new one. The headers and credentials a file's
+requests carry (path-specific options included) are read when it is opened, as GDAL's <code>/vsicurl/</code>
+handle reads its options when it is created: an option changed while a file is open applies to the
+next open, not to the open file's later reads. <code>terrio.clear_http_cache()</code> empties the cache (GDAL's
+<code>VSICurlClearCache</code>).</p>
+<p>A remote Zarr store's metadata documents (<code>zarr.json</code>, <code>.zmetadata</code>, <code>.zarray</code>, <code>.zattrs</code>,
+<code>.zgroup</code>) are kept in the same cache, and so are the documents a store answers as missing (up to
+1024 of them, the oldest dropped first): a store opened again requests its chunks, and no metadata,
+until <code>clear_http_cache()</code> runs or the cache's size drops the document. As with GDAL, a store whose
+metadata changed on its server (a consolidated <code>.zmetadata</code> rewritten, an array resized) is opened
+as it was until the cache is cleared; a document found missing stays missing the same way, except
+that an open that finds no Zarr metadata (a store not written yet), or whose lookup fails, keeps
+none of its misses, so that the next open looks for the store again. A v2 store without consolidated
+metadata keeps its misses as any other store, but for its <code>.zmetadata</code>, looked for again at each
+open in case the store was being written; an array added later to such a store is found once a
+<code>.zmetadata</code> lists it, or after the cache is cleared. An object written or deleted through terrio is
+dropped from the cache, as GDAL does. The region of an S3 bucket learned from a redirect (when
+<code>AWS_REGION</code> names another region, or none) is kept too, as GDAL keeps it, until the cache is
+cleared, and used over <code>AWS_REGION</code> by the bucket's stores, STAC objects and single files (GeoTIFF
+and other range reads) opened later: they send their requests to the regional endpoint from the
+first, unless <code>TERRIO_HTTP_FOLLOW_CROSS_ORIGIN</code> keeps their reads on their origin. A single file of
+a bucket that has moved since is followed to its new region, which is kept instead. A 403 is kept as
+missing only for a request that sends no credentials; a failed request, and a document whose body is
+not JSON, are not kept. Documents are not kept under a STAC asset read policy, nor when a response
+came from another origin than the store's URL. Unlike a GeoTIFF's cached header, which a later range
+request to the same URL checks against its validator, a store's metadata is never requested again to
+compare: its chunks are read as they are on the server, whatever the cached metadata says, until
+<code>clear_http_cache()</code> runs.</p>
+<p>Bodies fetched whole are capped: a JSON document at <code>CPL_JSON_MAX_SIZE</code> (GDAL's 100 MB), a page of
+an object store's listing (remote Zarr groups) at 64 MiB, a STAC signing token response at 64 KiB.
+A larger <code>.json</code> or <code>.geojson</code> file that starts as a JSON object and shows no STAC in its first
+64 KiB is copied whole to the temporary directory and opened from there, unless the option is set:
+the limit it sets then applies to every JSON document.</p>
+<h2 id="decoded-block-cache">Decoded block cache</h2>
+<p>Native parallel TIFF reads also retain spare decoders so that later windows avoid rereading
+their chunk tables. This is separate from the decoded block cache. All readers share a
+256 MiB spare-decoder budget by default. Set <code>TERRIO_TIFF_SPARE_CACHEMAX</code> before the first
+window read to change it (bytes, optional <code>K</code>, <code>M</code>, or <code>G</code> suffixes); <code>0</code> disables spare
+retention. Invalid values use the default. This process-wide setting ignores thread-local
+<code>terrio.rio.Env</code> options. A larger budget can avoid repeatedly reopening decoders when several
+large rasters are read in turn, at the cost of retaining more memory.</p>
+<p>Positive budgets retain one reader's own spares even when they alone exceed the budget,
+up to one per worker thread. Idle decoders of other readers are evicted least recently used
+first. Each spare is charged for its chunk tables, retained JPEG coding tables and a fixed
+16 KiB overhead. Accounting uses loaded directory metadata without copying or rereading
+the JPEG table payload. Active decoders, the reader's primary decoder, archive buffers and other allocations
+are outside this budget; it does not cap total process memory. An uncountable decoder is
+dropped rather than retained without its chunk tables being charged.</p>
+<p>The decoded tiles and strips of lazy GeoTIFF and COG reads, remote or local, are kept in memory
+process-wide, as GDAL's block cache keeps the blocks it decodes. A window read again decodes only
+the chunks no longer in the cache: the least recently used are dropped first when the cache is
+full, a chunk larger than the cache is never kept, and a size of 0 keeps none. A read of a whole
+image of more than one chunk (the full resolution or an overview) in all its bands in order, or in
+any of them when each band is stored in its own plane, keeps none of its chunks, whatever the
+thread count and codec, as GDAL 3.13.3's multi-threaded read of a whole image
+(<code>GDAL_NUM_THREADS</code> above 1, for the codecs it decodes in threads) skips its block cache: the
+returned array already holds the pixels, and the cache would double the read's memory. A second
+whole read decodes the image again. 8-bit CMYK images, which GDAL reads through their RGBA bands,
+keep their chunks.</p>
+<p>Lazy Zarr reads keep, in the same cache, the decoded chunks (or inner chunks of a shard) that a
+window covers only in part: those along its edges, which an adjacent tile of a grid shares (and,
+when a chunk holds several bands and the read asks for some of them, every chunk it reads). A later
+window of the same open array places them from memory, without fetching or decoding them again. An
+open array (each level of a multiscale store is one) keeps at most 16 MiB of chunks, or a quarter of
+the cache (<code>TERRIO_CACHEMAX</code> or <code>GDAL_CACHEMAX</code>) when that is more, dropping its least recently used
+first: under the default 64 MiB, 16 MiB; under 512 MiB, 128 MiB. A cache size of 0 keeps none. A
+read keeps none of the chunks it covers whole (a later window overlapping such chunks reads them
+again), and a read whose decoded values take more than a quarter of the array's share (or of the
+cache, when smaller) keeps none at all (a decimated read: the values of the window it
+samples): the largest reads, such as that of a whole array, add nothing to the cache. The arrays
+open at once of one array in a local directory (a dataset per thread) share what they keep, and
+that share: a chunk one decoded is placed from memory by the others, and the chunks go with the last
+of them. A chunk is kept with the identity, size and change and modification times of its file
+(its length and modification time elsewhere than on Unix) and placed only while the file has them:
+a chunk rewritten since is read anew by the others, as is a shard's index. An array places the
+chunks it kept itself as it read them, as when it is the only one open. A chunk kept from a file
+whose newest time is less than 2 seconds before the read is not shared: the others read it from the
+file, so that a rewrite of the same size within a tick of the file system's
+clock (a few milliseconds on the common ones, up to 2 seconds on others) cannot leave them a chunk
+served from memory. A file system whose clock differs from the reader's by more than that (a
+network share) weakens the
+guarantee by the difference. Arrays of a store in memory or a remote store keep their own, as
+before.</p>
+<p>Lazy GRIB reads keep the bands they decode in the same cache, alongside the decoded chunks of other
+formats and files: they all make room for one another, the least recently used first. A read shares
+the cache equally among the bands it asks for. Of each band it decodes, a read keeps the rows it
+needs and as many of those after them (then before them) as its share holds, decoded and in one
+piece: as Float32 (4 bytes a point) when each value of the rows it would keep is one, as the values
+of most GRIB2 fields are (a unit conversion, <code>GRIB_NORMALIZE_UNITS</code>, for one, makes others), else as
+Float64 (8 bytes); the whole band when its values, with the small overhead the cache counts for each
+chunk, fit. A read that needs none of a band's rows, as a window below a grid shorter than the dataset
+does, keeps none. A later read of rows the cache still holds decodes nothing; a read of rows it no
+longer holds decodes the band again. That happens to any band once later reads have taken its place
+in the cache, and, read window by window, to a band whose values, or those of the bands one read
+asks for together, exceed <code>TERRIO_CACHEMAX</code>. With the default 64 MiB, three 2048 x 2048 fields of
+Float32 values (16 MiB each) read together as 512 x 512 windows by one reader are each decoded once;
+a 7200 x 3601 field of Float64 values (198 MiB) read as 512 x 512 windows is decoded 4 times in rows
+of windows and 60 times in columns, and the four 3600 x 1801 fields of Float64 values (50 MiB each)
+of a file read together, 16 and 128 times; read one after the other, with nothing else read
+meanwhile, each is decoded once. A <code>TERRIO_CACHEMAX</code> larger than those values keeps them whole.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>GDAL equivalent</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TERRIO_CACHEMAX</code> (bytes; <code>K</code>, <code>M</code>, <code>G</code> suffixes; 0 turns the cache off)</td>
+<td><code>GDAL_CACHEMAX</code> (a plain integer below 100000 is megabytes; a <code>%</code> value is ignored)</td>
+<td>64 MiB</td>
+</tr>
+</tbody>
+</table>
+<p>The size is read from the process environment at first use. Options set for one thread (Python's
+<code>terrio.rio.Env</code>) do not change it.</p>
+<p><code>terrio::block_cache::set_max_bytes</code> and <code>clear</code> change the size and empty the cache at run time.
+The chunks belong to the open reader that decoded them. On Unix, a local GRIB file's bands belong to
+the version of the file read (its device, inode, size, and modification and change times) and to how
+its values are decoded (<code>GRIB_NORMALIZE_UNITS</code>): the readers of that version open at once (such as
+those Python opens to read a raster from several threads) share them until the last is closed, once
+the file has gone unchanged for 2 seconds. A reader opened sooner after a change keeps its bands to
+itself, since a second change within the same tick of the file's timestamps would leave its version
+as it was. A reader that misses a band another reader of the file is decoding to keep whole waits
+for it (30 seconds at most in all for one read) and reads it from the cache, rather than decode it
+too; a reader on a thread of a rayon pool decodes it itself. A band counts as kept whole when its
+share holds it as Float32 if its values are expected to be (a GRIB2 field whose units are not
+converted), else as Float64; a reader that waited for a band then kept in part (values expected to
+be Float32 that were not) decodes it itself when it needs other rows. A band a read keeps only in
+part (larger than its share of the cache) is neither waited for nor shared that way: each reader
+that needs rows the cache does not hold decodes it. The open readers of a remote GRIB file share its
+bands in the same way when their requests carry the same credentials, headers and TLS settings (as
+the HTTP cache above keys a file), the file has the same length and the same validator (its <code>ETag</code>,
+else its <code>Last-Modified</code> date, as each open saw it), and <code>terrio::http::clear_cache</code> did not run
+between their opens or during one. A reader keeps its own bands from then on if, at open or later, a
+response it fetched came from another origin than the file's (a redirect), or a request it made
+carried other credentials, headers or TLS settings than its open's (path-specific options, read anew
+for each band fetched, changed), or if it reads under a STAC asset read policy. It shares none of
+the bands it fetched in that state. A read of a shared band runs the consent check a read of the
+file's cached bytes runs. Of N threads, each with its own dataset of a remote file, one fetches and
+decodes a band the others then read from the cache. A remote GRIB file replaced on its server while
+its readers are open is another version once a response shows its new validator: a reader whose open
+received the new version shares no band with the readers of the original, and each band request of a
+reader carries the validator its open saw (in <code>If-Range</code> when it is a strong <code>ETag</code>, otherwise
+compared with the response's), so that a band read after the replacement fails with an error saying
+the file changed rather than being decoded under the original's header. Open the file again to read
+the new version. Validators are compared only for responses from the file's own origin, and an
+<code>ETag</code> is never compared with a date. A whole file sent in answer to <code>If-Range</code> without the tag sent
+is taken as a change too, so a proxy that strips the <code>ETag</code> from such responses makes band reads
+fail. An open that takes all its headers from the HTTP cache above sends no request, so it opens the
+cached version and shares its bands with the original's readers until a band request finds the
+change; <code>terrio::http::clear_cache</code> makes the next open fetch fresh headers. A server that sends
+neither an <code>ETag</code> nor a <code>Last-Modified</code> date gives nothing to compare: its readers of a file of the
+same length share bands across a replacement until the cache is cleared or the last reader of the
+original closes. When another file is renamed over a local file's path, an open reader goes on
+reading the original and a reader opened afterwards reads the replacement. A file changed in place
+is not snapshotted: a read may combine cached chunks of the old pixels with chunks decoded from the
+new ones. A GRIB reader opened after the change is not given bands of the old bytes, unless the
+file's times come from a network file system's server whose clock is more than 2 seconds behind the
+reader's. So close its readers before changing it in place and open them again afterwards. A remote
+file opened again decodes its chunks anew (but for the bands of a remote GRIB file another open
+reader shares, above), from the bytes the HTTP cache above may still hold for its URL:
+<code>terrio::http::clear_cache</code> (Python: <code>terrio.clear_http_cache()</code>) drops them.</p>
+<h2 id="allowed-drivers">Allowed drivers</h2>
+<p><code>TERRIO_ALLOWED_DRIVERS</code> limits the drivers datasets may be opened with, for files you do not trust:</p>
+<ul>
+<li><strong>Value.</strong> A comma-separated list of driver names, in any case (<code>GTiff</code>, <code>gtiff</code>), where
+  <code>JP2OpenJPEG</code>, <code>JPEG2000</code>, <code>JP2KAK</code>, <code>JP2ECW</code> and <code>JP2MRSID</code> all name <code>JP2</code>. Unset, it restricts
+  nothing. Set but empty or blank, or to bytes that are not UTF-8, it allows no driver.</li>
+<li><strong>Scope.</strong> It applies to every kind of dataset, rasters, vectors and point clouds alike.</li>
+<li><strong>Writes and appends.</strong> The list restricts readers, not output encoders. Writing a new dataset
+  does not require its output driver to be allowed. An EPT append reads the existing dataset and
+  its tiles: EPT and, for LASzip tiles, LAZ must be allowed before locking the dataset or recovering
+  an interrupted update, including the codecs declared by committed staged metadata. Direct
+  GeoPackage encoder writes, including vector <code>convert --append</code>, do not consult the reader list.
+  That encoder updates SQLite tables directly, without opening the target through a Terrio dataset
+  reader. EPT append uses Terrio readers to inspect existing tiles, so the reader policy applies.
+  Operations that open the existing GeoPackage to rewrite it (<code>repack</code>, layer renames and
+  <code>edit_in_place</code>) do check the vector list. The list is not a filesystem write policy.</li>
+<li><strong>With <code>set_allowed_drivers</code>.</strong> When a list is also set with
+  <code>terrio::formats::set_allowed_drivers</code> (Python: <code>terrio.set_allowed_drivers</code>), a driver must be
+  in both. That function keeps a list for each kind, rasters, vectors and point clouds, and a list
+  set without a kind applies to all three.</li>
+<li><strong>Set for one thread</strong> (Python's <code>terrio.rio.Env</code>, <code>terrio::config::push_scope</code>), it only narrows
+  the list outside the scope, the environment's and an outer scope's: the scope allows the drivers
+  both name. A scope that unsets the option leaves the list outside in force. The environment's
+  list applies even when it is set after the scope. Zonal statistics applies the calling
+  thread's scoped options when it opens and reads raster paths on helper threads. A read of an
+  EPT point cloud applies them when it fetches and reads the nodes.</li>
+</ul>
+<p><code>terrio::formats::allowed_drivers</code> (Python: <code>terrio.allowed_drivers()</code>) gives the drivers allowed on
+the calling thread.</p>
+<h2 id="declared-sizes">Declared sizes</h2>
+<p>A file of a few hundred kilobytes can declare gigabytes of pixels. For files you do not trust,
+these options bound what a raster may declare; a raster that declares more is refused when it is
+opened, with a resource error (Python's <code>ResourceLimitError</code>) naming the option:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Refuses a raster declaring more than</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TERRIO_MAX_DECLARED_BYTES</code></td>
+<td>this many bytes of pixels (width x height x bands x bytes per sample)</td>
+<td>unset</td>
+</tr>
+<tr>
+<td><code>TERRIO_MAX_BANDS</code></td>
+<td>this many bands</td>
+<td>unset</td>
+</tr>
+</tbody>
+</table>
+<p>Each is a positive integer, set in the environment or for one thread (Python's <code>terrio.rio.Env</code>,
+<code>terrio::config::push_scope</code>), where it applies instead of the environment's value. See
+<a href="../formats/#rasters">Rasters</a> for the opens that apply them and the readers that refuse a raster
+only once read.</p>
+<p>CLI commands use these process-environment settings rather than per-command flags,
+so one policy applies to every raster-opening operation. For example:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">TERRIO_MAX_DECLARED_BYTES</span><span class="o">=</span><span class="m">1073741824</span><span class="w"> </span><span class="nv">TERRIO_MAX_BANDS</span><span class="o">=</span><span class="m">64</span><span class="w"> </span>terrio<span class="w"> </span>info<span class="w"> </span>dem.tif
+</code></pre></div>
+<p>For MCP, put the same variables in the server process's environment (the <code>env</code> entry
+in the client's server configuration), or export them before starting the server.
+They apply to every tool call handled by that server; individual tool arguments do
+not expose separate limit settings.</p>
+<h2 id="managing-files">Managing files</h2>
+<p><code>terrio vsi</code> lists, copies, synchronizes, moves and deletes files on these locations and in
+<code>/vsimem/</code> and tar archives (<code>/vsitar/</code>), as <code>gdal vsi</code> does: S3 objects are written with signed
+requests (single <code>PUT</code>s up to 5 GiB, server-side copies within S3), Azure blobs with a SAS token;
+Google Cloud Storage and plain HTTP servers are read only. Write redirects stay on the
+same origin (scheme, host and port); a redirect to another origin is refused before
+forwarding the body or signing another request. S3 bucket-region discovery still uses
+the store’s own endpoint. See <a href="../cli/#vsi">vsi</a>.</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>vsi<span class="w"> </span>list<span class="w"> </span>-lR<span class="w"> </span>s3://bucket/prefix
+terrio<span class="w"> </span>vsi<span class="w"> </span>sync<span class="w"> </span>-r<span class="w"> </span>--strategy<span class="w"> </span>ETag<span class="w"> </span>local_dir/<span class="w"> </span>s3://bucket/prefix
+</code></pre></div>
+<h2 id="remote-vrt-definitions">Remote VRT definitions</h2>
+<p>Direct remote VRT opens retain at most 64 MiB of XML, including decompressed
+archive members. Direct HTTP document redirects set the base for relative sources;
+the policy retains the caller-selected origin and cloud provider context. A remote
+VRT cannot name local files. Sources that use ambient cloud credentials require
+<code>TERRIO_STAC_ALLOW_CREDENTIALED_ASSETS=YES</code>,
+the same opt-in as remote STAC assets. Public HTTP sources and ordinary same-origin
+HTTP authentication remain supported. Crossing origins during a redirect chain
+revokes the same-origin authentication exemption, even if the chain returns to its
+starting origin. The source policy stays attached to the lazy raster through later
+window, overview and mask reads. Local VRTs retain their
+filesystem source resolution. Remote VRT errors are terminal, including unsupported
+VRT features: the optional GDAL backend does not retry them with an opaque source
+parser. This also applies to VRT content under extensionless or misleading remote
+names. An XML prefix whose root cannot be identified within the bounded inspection
+is conservatively refused by the fallback. An unavailable remote or archive-member
+prefix also prevents an opaque retry, even for an otherwise eligible non-VRT
+format or a directory-like archive member: a successful prefix read is required
+to exclude VRT content. Use a <code>.vrt</code> filename for native remote
+VRT reads; URL queries and fragments do not affect filename recognition.
+Named VRTs also keep this reader under STAC-looking <code>/collections/</code> or <code>/search</code>
+paths. VRT content discovered while probing a remote JSON document is refused
+before any file-enabled byte fallback; use a <code>.vrt</code> location to read its sources.
+Remote XML whose encoding or structure cannot be inspected safely is also refused
+by this probe, including non-VRT XML with an unsupported encoding label.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../formats/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Formats">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Formats
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../crs/" class="md-footer__link md-footer__link--next" aria-label="Next: Coordinate Systems">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Coordinate Systems
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

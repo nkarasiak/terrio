@@ -1,0 +1,3061 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/rust/">
+      
+      
+      
+      
+        <link rel="prev" href="../cli/">
+      
+      
+        <link rel="next" href="../python/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Rust Library - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Rust Library
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#opening-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Opening datasets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#opening-datasets" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Opening datasets
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="rust-library">Rust Library</h1>
+<div class="highlight"><pre><span></span><code><span class="k">[dependencies]</span>
+<span class="n">terrio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.14"</span>
+</code></pre></div>
+<p>The API reference, with an example on each entry point, is on <a href="https://docs.rs/terrio">docs.rs</a>;
+<code>cargo doc -p terrio --open</code> builds it locally. The crate
+documentation opens with a tour of the API.</p>
+<h2 id="opening-datasets">Opening datasets</h2>
+<p>```rust,no_run
+use terrio::Dataset;</p>
+<p>let ds = terrio::open("countries.gpkg")?;
+match &amp;ds {
+    Dataset::Raster(r) =&gt; println!("{} x {}", r.raster.cols, r.raster.rows),
+    Dataset::Vector(v) =&gt; println!("{} layers", v.layers.len()),
+}
+println!("{}", terrio::info::info(&amp;ds, &amp;Default::default()).to_text());</p>
+<h1 id="ok-terrioerror">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>- `terrio::open(path)` detects the format and returns a raster or a vector dataset.
+- `terrio::open_raster(path)` returns a `RasterDataset`: a `terrio::Raster` (band-major typed
+  pixels, georeferencing, CRS) with its driver and whether nodata is declared.
+- `terrio::open_vector(path, &amp;VectorOpenOptions)` returns a `VectorDataset` of `terrio::Layer`s.
+- `terrio::list_layers(path)` lists layers without reading features where the format allows.
+- `terrio::open_raster_lazy(path)` opens a GeoTIFF or COG by its header; `read_window` decodes only
+  the tiles a window touches, from full resolution or an overview. The decoded tiles are cached
+  process-wide (64 MiB by default; `TERRIO_CACHEMAX` or `terrio::block_cache::set_max_bytes`), so
+  a window read again decodes only the tiles no longer in the cache.
+- `terrio::memory` opens datasets from bytes and writes them to bytes.
+
+`RasterDataset::band_nodata`, when nonempty, overrides the shared
+`has_nodata` / `raster.nodata` fields, including explicit `None` entries. Read
+nodata with `band_nodata(band)` (one-based) or `nodata()` (band 1). To replace it
+with one shared value, clear the per-band vector and update both shared fields.
+
+## Raster buffer layout
+
+`RasterData` buffers passed to `Raster::from_data_native` must contain complete bands
+one after another: `[band0_plane, band1_plane, ...]`. Within each band, pixels are
+row-major, from the top row, with columns varying fastest. For zero-based indices:
+
+```text
+index = band * (rows * cols) + row * cols + col
+</code></pre></div>
+<p>The constructor does not deinterleave pixel-interleaved RGB/RGBA input. Convert it
+before constructing the raster; see the runnable
+<a href="https://docs.rs/terrio/latest/terrio/#raster-buffer-layout">RGBA conversion example</a>
+in the crate documentation.</p>
+<p><code>LazyRaster::read_window</code> returns the same band-major layout for both pixel-interleaved
+and separate-plane files, at full resolution and at internal or external <code>.ovr</code>
+overview levels. Use the <strong>returned window's</strong> dimensions in the index formula; output
+planes follow the requested band order (band selectors are one-based).
+<code>read_window_f32</code> and <code>read_window_f64</code> also return band-major, row-major values.
+For one band, the index is simply <code>row * width + col</code>; there is no row/column transpose.
+<code>ops::warp::warp</code> borrows band-major source rasters and returns a band-major raster,
+so a window result can be passed directly as a source without reordering its pixels.
+<code>LazyRaster::read_window</code> does not retain the dataset mask, so masked-out sample
+values may be treated as valid by <code>warp</code>. Floating-point window reads apply the mask
+as NaN. When the mask is needed separately, use <code>LazyRaster::read_mask</code> with the same
+window and overview selection. This layout note does not describe a masked-warp workflow.</p>
+<p>The in-memory layout is independent of TIFF storage. The current native GTiff writer
+used by <code>write_raster_dataset</code> defaults to <code>INTERLEAVE=PIXEL</code>
+(<code>PlanarConfiguration=1</code>, chunky). Set
+<code>creation_options: vec![("INTERLEAVE".into(), "BAND".into())]</code> in <code>RasterWriteOptions</code>
+for separate planes in multiband rasters (<code>PlanarConfiguration=2</code>), or explicitly
+request <code>PIXEL</code>. Single-band output uses <code>PlanarConfiguration=1</code> with either option.
+Both choices take the same band-major input buffer; the writer packs it for the file.</p>
+<h2 id="writing">Writing</h2>
+<p>```rust,no_run
+let ds = terrio::open_raster("dem.tif")?;
+let options = terrio::RasterWriteOptions {
+    driver: Some(terrio::formats::RasterDriver::Cog),
+    compression: Some("DEFLATE".into()),
+    ..Default::default()
+};
+terrio::write_raster_dataset(&amp;ds, "dem_cog.tif", &amp;options)?;</p>
+<h1 id="ok-terrioerror_1">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>`RasterWriteOptions::overview_resampling` takes GDAL's names, `nearest`, `average`, `rms`,
+`bilinear`, `cubic`, `cubicspline`, `lanczos`, `mode` and `gauss`, plus terrio's `min` and `max`
+for GeoTIFF overviews. GeoTIFF overviews default to `nearest`. COGs follow GDAL's COG driver: the
+`OVERVIEW_RESAMPLING` and `RESAMPLING` creation options come first, and the default is `cubic`
+(`nearest` for paletted and complex rasters). COG overviews have GDAL's sizes, down to one that
+fits in a tile, and GDAL's pixels: each level is computed from the previous one, as
+`GDALRegenerateOverviewsMultiBand` computes it, with nodata, the alpha band (`ALPHA=YES`) and
+per-dataset masks weighting the samples as in GDAL, and the masks given overviews of their own.
+Row-streamed COG output computes the same pixels, whatever the input row chunk size, without
+retaining the whole source image.
+
+A COG written by `LazyRaster::write` from a GeoTIFF with overviews copies them, as GDAL's COG
+driver does with its default `OVERVIEWS=AUTO`: the source's levels at its sizes and pixels (and
+their masks), with none of the computed overviews' resampling. They are read and written a strip
+of rows at a time from a local file to another file; a write over the source file, from memory or
+from a remote source holds an unmasked raster and its copied levels whole when they fit in memory
+(otherwise, or for a masked source, overviews are computed with a warning and `FORCE_USE_EXISTING`
+refuses), and a masked local source whose overviews have no masks of their own is read whole when
+it fits in memory, else its overviews are computed (`FORCE_USE_EXISTING` refuses). The `OVERVIEWS` creation option takes GDAL's values (`AUTO`, `IGNORE_EXISTING`,
+`FORCE_USE_EXISTING`, `NONE`) and `OVERVIEW_COUNT` keeps the first levels. `write_raster_dataset`
+has no source to take overviews from: it computes them, unless the caller supplies them
+(`RasterWriteOptions::overview_data`).
+
+`area_matched`, and `area_matched_mode` for classes, are terrio's own (GDAL 3.13 has no
+equivalent): overviews of a raster with nodata whose valid cells cover the valid area of the
+full-resolution image, where `average` grows it at every level (see
+[Formats](formats.md#overviews-that-keep-the-valid-area)). They are written whole, never in rows,
+and each band's metadata records what its levels keep:
+
+```rust,no_run
+let ds = terrio::open_raster("depth.tif")?;
+let options = terrio::RasterWriteOptions {
+    driver: Some(terrio::formats::RasterDriver::Cog),
+    compression: Some("DEFLATE".into()),
+    overview_resampling: Some("area_matched".into()),
+    ..Default::default()
+};
+terrio::write_raster_dataset(&amp;ds, "depth_cog.tif", &amp;options)?;
+let written = terrio::open_raster("depth_cog.tif")?;
+let items = &amp;written.band_metadata[0].items; // OVERVIEW_AREA_RATIOS, OVERVIEW_BASE_VALID_PIXELS
+# let _ = items;
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p>Native WebP TIFF output supports pixel-interleaved Byte RGB and RGBA.
+<code>WEBP_LOSSLESS=YES</code> preserves all samples, including transparent colors;
+<code>WEBP_LEVEL=0..100</code> controls lossy quality (default 75). Lossy RGBA retains alpha
+losslessly, using an uncompressed ALPH chunk; files can be larger than libwebp's
+compressed-alpha output. Lossless RGBA preserves RGB under transparent pixels,
+which differs from libwebp/GDAL defaults that may discard hidden colors.
+Compressed TIFF/WebP bytes are not claimed identical across encoders.
+The same codecs and creation options are available in WebAssembly.</p>
+<p><code>write_vector(&amp;layers, path, &amp;VectorWriteOptions)</code> writes layers; GeoPackage holds several.
+<code>ops::vector_filter::write_vector_with_mode</code> appends to or overwrites the layers of an existing
+output; GeoPackages are updated keeping their other tables.</p>
+<p>Set <code>VectorWriteOptions::preserve_fid</code> to copy <code>Feature::fid</code> into a GeoPackage's
+<code>INTEGER PRIMARY KEY</code> column, as <code>ogr2ogr -preserve_fid</code> does for explicit IDs.</p>
+<p>```rust,no_run
+let points = terrio::open_vector("points.geojson", &amp;Default::default())?;
+let options = terrio::VectorWriteOptions { preserve_fid: true, ..Default::default() };
+terrio::write_vector(&amp;points.layers, "points.gpkg", &amp;options)?;</p>
+<h1 id="ok-terrioerror_2">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>IDs must be unique within each layer. Appends also reject IDs already in the
+destination layer and use its existing primary-key column name. `signed_fid`
+interprets the ID bits as a signed 64-bit SQLite integer, including zero, `-1`
+and both limits. GDAL reserves `-1` as its unset-ID sentinel, while Terrio can
+copy a stored GeoPackage row ID of `-1`.
+
+The feature ID supplies the key. A case-insensitive attribute with the same name
+as the key (`properties.fid` in a typical GeoJSON export) must be a single integer
+field. A matching value is represented by the key column. An absent or null value
+leaves the feature ID in effect. A different value, incompatible type or ambiguous
+field name is an error. Without the option, a newly written layer still uses an
+eligible integer `fid` attribute or assigns keys from one in feature order, and
+an append continues the existing sequence.
+
+A field named as the key column (ignoring case) that cannot supply the keys, because it is not
+an integer field or its values are not unique and non-null, is an error, as GDAL 3.12 refuses to
+create it; terrio no longer renames it. Name the key column otherwise with
+`VectorWriteOptions::fid_column`, GDAL's `FID` layer creation option (`--lco FID=gpkg_fid`), to
+keep such a field by its name and values. A field renamed because its name is taken (by the
+geometry column, or an earlier field that differs only in case) is written with a numeric suffix
+and reported by `warnings::take`.
+
+The write option uses the IDs present on the `Feature` values. `Feature::fid`
+always holds a number, so the writer cannot distinguish reader-generated IDs from
+explicit source IDs. The GeoJSON reader substitutes zero-based positions for missing, negative or
+non-integer IDs; if any feature has a string ID, every feature uses its position. This can differ
+from `ogr2ogr -preserve_fid`, lose explicit numeric IDs in a mixed collection, or produce a
+collision with another explicit ID. The writer does not recover those original IDs. To preserve
+original IDs, use a reader that exposes them numerically, or supply `Feature::fid` explicitly.
+Preservation buffers stream
+inputs so arbitrary ID order can be sorted and validated before writing.
+
+## Streams
+
+`terrio::stream` reads and writes vector layers a chunk of features at a time, for layers larger
+than memory: `open_layers` gives a `FeatureReader` per layer (an iterator of features, or chunks
+with `read_chunk`), `FeatureWriter` writes chunks, `ArrowStream` gives Arrow record batches (an
+`arrow_array::RecordBatchReader`), and `convert` combines them with the `ogr2ogr`-style options
+(`ops::vector_filter::Translator` applies them chunk by chunk), as `terrio convert` does.
+
+```rust,no_run
+use terrio::stream::{ConvertOptions, open_layers};
+
+let mut readers = open_layers("buildings.gpkg", &amp;Default::default(), 65536)?;
+while let Some(chunk) = readers[0].read_chunk(10_000)? {
+    println!("{} features", chunk.features.len());
+}
+terrio::stream::convert("buildings.gpkg", "buildings.fgb", &amp;ConvertOptions::default())?;
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p>Writers whose headers or column types depend on the values (CSV, Shapefile, GeoPackage,
+and GeoParquet with integer or date fields) take a <code>LayerProfile</code> of all the features, which <code>convert</code> computes in a first pass
+over the input, so that a streamed file is identical to the one <code>write_vector</code> writes.</p>
+<p>With the <code>sqlite</code> feature, <code>stream::GpkgLayersWriter::create(path, &amp;schemas)</code> writes
+multiple layers into one GeoPackage without collecting all features in memory.
+Call <code>write(layer_index, &amp;chunk)</code> in any interleaving, then <code>finish()</code> to complete
+tables, spatial indexes and metadata. Native builds spill feature rows, spatial-index
+entries and SQLite page directories to temporary files, using fixed-size sort buffers
+and tree-depth bookkeeping. Schemas with an integer <code>fid</code> field
+or neither a geometry type nor CRS must use <code>write_vector</code> instead. Creation
+truncates an existing output; dropping the writer before <code>finish</code> leaves it incomplete.</p>
+<h2 id="arrow">Arrow</h2>
+<p><code>terrio::arrow</code> converts layers to and from Arrow record batches with a GeoArrow geometry column
+(WKB or native encodings, the CRS as PROJJSON), and reads and writes Arrow IPC streams. The
+<code>arrow-array</code> and <code>arrow-schema</code> versions are re-exported as <code>terrio::arrow::arrow_array</code> and
+<code>terrio::arrow::arrow_schema</code>.</p>
+<p>```rust,no_run
+use terrio::arrow::{ArrowWriteOptions, GeometryEncoding, layer_from_arrow, layer_to_arrow};</p>
+<p>let layer = terrio::open_vector("countries.gpkg", &amp;Default::default())?.layers.remove(0);
+let options = ArrowWriteOptions { geometry_encoding: GeometryEncoding::GeoArrow, ..Default::default() };
+let table = layer_to_arrow(&amp;layer, &amp;options)?; // schema and record batches
+let back = layer_from_arrow(&amp;table.schema, &amp;table.batches, "countries")?;</p>
+<h1 id="ok-terrioerror_3">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>## ndarray
+
+With the `ndarray` feature (`features = ["ndarray"]`, off by default), raster pixels are
+[ndarray](https://docs.rs/ndarray) arrays, without copying them. A raster's buffer holds its bands
+one after the other, each row after row from the top: the standard layout of an array of shape
+`(bands, rows, cols)`. The crate is re-exported as `terrio::ndarray`.
+
+```rust,no_run
+use terrio::{RasterArrayExt, RasterDataset};
+
+let mut dem = terrio::open_raster("dem.tif")?;
+let pixels = dem.raster.view3::&lt;f32&gt;()?; // an ArrayView3 of the raster's buffer
+for mut band in dem.raster.split_bands_mut::&lt;f32&gt;()? {
+    band.mapv_inplace(|z| z * 3.28084); // with rayon: `.into_par_iter()` on the vector
+}
+let (array, header) = dem.into_array3::&lt;f32&gt;()?; // an owned Array3: the same buffer
+let dem = RasterDataset::from_array3(header, array)?; // and back, with the metadata
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<ul>
+<li><code>RasterArrayExt</code> views a raster's pixels (<code>view3</code>, <code>view3_mut</code>) or a band of them (<code>band_view2</code>,
+  <code>band_view2_mut</code>), borrowed or mutable, and splits the bands into mutable views that do not
+  overlap (<code>split_bands_mut</code>), for threads.</li>
+<li><code>RasterDataset::into_array3</code> (<code>into_array2</code> for one band) moves the pixel buffer into an owned
+  array and returns the rest of the dataset, a header without pixels; <code>RasterDataset::from_array3</code>
+  (<code>from_array2</code>) moves an array's buffer into a header.</li>
+<li><code>LazyRaster::read_window</code> returns a dataset, which <code>into_array3</code> moves into an array, and
+  <code>LazyRaster::read_mask_array2</code> reads a window's mask (255 for valid pixels, 0 for invalid ones)
+  as an <code>Array2&lt;u8&gt;</code>.</li>
+<li><code>LazyRaster::read_window_array3</code> and <code>RasterDataset::read_window_array3</code> read a window as an
+  owned array of <code>f32</code> or <code>f64</code> values (<code>FloatElement</code>), NaN where pixels are invalid (see
+  <a href="#floating-point-windows">Floating-point windows</a>), bands first or last (<code>BandLayout</code>):
+  <code>(bands, rows, cols)</code> or <code>(rows, cols, bands)</code>, written in that layout as the pixels are
+  converted. <code>read_window_array2</code> reads one band as <code>(rows, cols)</code>. Bands first, <code>Float32</code> pixels
+  read as <code>f32</code> (<code>Float64</code> as <code>f64</code>) are converted where they are read, without a second buffer.</li>
+</ul>
+<p>```rust,no_run
+use terrio::{BandLayout, FloatReadOptions, Window};</p>
+<p>let mut image = terrio::open_raster_lazy("https://example.com/cog.tif")?;
+let window = Window::new(0, 0, 256, 256);
+let pixels = image.read_window_array3::<f32>(window, &amp;FloatReadOptions::default(), BandLayout::BandsLast)?;
+assert_eq!(pixels.dim(), (256, 256, image.band_count())); // rows, columns, bands</p>
+<h1 id="ok-terrioerror_4">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>Apart from these floating-point reads, which convert pixels as they read them, nothing is copied,
+converted, reordered or reallocated, so what would need it fails instead,
+giving its input back exactly (`ArrayError`): the type asked for must be the pixels' (`f32` for
+`Float32`) and the raster's declared data type, and an owned array must be in standard layout
+and own exactly its elements. An array refused is given back with the same buffer, first element
+and strides; its axes of length 1 must therefore have strides it can be rebuilt with (those of
+construction, slicing, `insert_axis` or permuted axes), others being refused before the array is
+taken apart. Nodata pixels keep the nodata value (no NaN is substituted), masks stay separate
+arrays, and complex datasets are their stored component bands: each complex band's real parts,
+then its imaginary parts. Bands are numbered from 0, as along the arrays' first axis. Reading and
+decoding still allocate: the guarantee covers the buffers once read.
+
+## Reading windows lazily
+
+```rust,no_run
+let mut cog = terrio::open_raster_lazy("s3://bucket/image.tif")?;
+println!("{} x {}, overviews {:?}", cog.width(), cog.height(), cog.overviews());
+let options = terrio::WindowOptions { bands: vec![1], overview: Some(0) };
+let window = cog.read_window(terrio::Window::new(0, 0, 512, 512), &amp;options)?; // a RasterDataset
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p><code>terrio::validate_cog(path, strict)</code> checks a Cloud Optimized GeoTIFF, local or remote (read with
+range requests, headers and chunk offsets only), with the checks and messages of rio-cogeo's
+<code>cog_validate</code> (GDAL's <code>validate_cloud_optimized_geotiff.py</code>): tiled full resolution and overviews
+above 512 pixels, overviews sorted, IFDs first (the main one within 300 bytes), image data from
+the smallest overview to the full resolution, no <code>.ovr</code> sidecar, no
+<code>KNOWN_INCOMPATIBLE_EDITION=YES</code>, and a warning for a large image without overviews. Masks are
+also checked against GDAL's COG layout (<code>layout_notes</code>, which do not affect validity). <code>strict</code> makes warnings errors.</p>
+<p>```rust,no_run
+let v = terrio::validate_cog("https://example.com/dem.tif", false)?;
+assert!(v.is_valid, "{:?}", v.errors);</p>
+<h1 id="ok-terrioerror_5">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>### Floating-point windows
+
+`LazyRaster::read_window_f32` and `read_window_f64` read a window as `f32` or `f64` values, band
+after band (`(bands, rows, cols)`), NaN where pixels are invalid: the values of GDAL's
+`ReadAsArray` into a floating-point buffer, with the pixels its `GetMaskBand` masks set to NaN.
+`FloatReadOptions` selects the bands and the overview, as `WindowOptions` does, and with
+`unscale` applies each band's scale and offset (`value * scale + offset`, the band's properties or
+a netCDF variable's `scale_factor` and `add_offset`), which GDAL and rasterio leave to the caller.
+`RasterDataset::read_window_f32` and `read_window_f64` read a dataset in memory alike.
+
+```rust,no_run
+use terrio::{FloatReadOptions, Window};
+
+let mut sst = terrio::open_raster_lazy("sst.nc")?;
+let options = FloatReadOptions { bands: vec![1], unscale: true, ..Default::default() };
+let celsius = sst.read_window_f32(Window::new(0, 0, 360, 180), &amp;options)?; // NaN over land
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p>Pixels are invalid as GDAL's mask band decides, alpha bands aside (they are read as bands):</p>
+<ul>
+<li>where the per-dataset mask of the level read is 0 (<code>LazyRaster::read_mask</code>: an internal mask or
+  a <code>.msk</code> sidecar; an overview's own mask, else the full-resolution mask sampled by nearest
+  neighbour). Such a mask replaces the nodata values, as in GDAL and rasterio: a pixel holding the
+  nodata value that the mask marks valid is a number.</li>
+<li>otherwise where a pixel is its band's nodata value (<code>RasterDataset::band_nodata</code>), compared in
+  the band's own type before any conversion, as GDAL's <code>GDALNoDataMaskBand</code> compares it:
+  <code>Float32</code> and <code>Float64</code> values within GDAL's relative tolerance (<code>ARE_REAL_EQUAL</code>, a <code>Float32</code>
+  nodata value rounded to <code>f32</code>), NaN for a NaN nodata value, integers equal to the nodata value
+  cast to their type (truncated: 1.5 is 1 for a <code>Byte</code> band). A value the type cannot hold
+  (-9999 for <code>Byte</code>, 1e39 for <code>Float32</code>) masks nothing.</li>
+</ul>
+<p>Pixels already NaN stay NaN and infinities are kept. Valid pixels are rounded once to the nearest
+<code>f32</code> or <code>f64</code>, as GDAL converts them; <code>f32</code> holds integers exactly up to 2^24 and <code>f64</code> up to
+2^53, beyond which <code>UInt32</code>, <code>Int32</code>, <code>UInt64</code> and <code>Int64</code> values are rounded, but the nodata
+comparison happens before: an <code>Int32</code> -2147483646 stays valid next to a nodata value of
+-2147483647, although both read as -2147483648 in <code>f32</code>. Unscaled values are computed in <code>f64</code>,
+then rounded to <code>f32</code> once. Complex bands are refused.</p>
+<h3 id="resampled-windows">Resampled windows</h3>
+<p><code>LazyRaster::read_resampled</code> reads a window of some bands into an output of another size as GDAL's
+<code>RasterIO</code> reads it, which <code>gdal_translate -outsize</code> and rasterio's
+<code>read(window=..., out_shape=..., resampling=...)</code> do: from the overview GDAL would choose, the
+window rounded to it as GDAL rounds it, then sampled by nearest neighbour (reading only the blocks
+holding the sampled pixels) or resampled with the kernels of <code>RasterIOResampled</code>, a strip of the
+source at a time. <code>ResampledReadOptions</code> takes the bands, the window in full-resolution pixels
+(possibly fractional), the output size, the resampling (nearest neighbour, bilinear, cubic, cubic
+spline, Lanczos, average, RMS or mode) and the overview, as <code>gdal_translate -ovr</code> takes it.</p>
+<p>```rust,no_run
+use terrio::ResampledReadOptions;
+use terrio::ops::Resampling;</p>
+<p>let mut cog = terrio::open_raster_lazy("https://example.com/cog.tif")?;
+let options = ResampledReadOptions {
+    window: Some((1024.0, 2048.0, 8192.0, 8192.0)),
+    size: (512, 512),
+    resampling: Resampling::Average,
+    ..Default::default()
+};
+let small = cog.read_resampled(&amp;options)?; // the 512 x 512 overview's tiles, georeferenced</p>
+<h1 id="ok-terrioerror_6">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>Use `WindowSampling::Integer` to match GDAL's nearest-neighbour `RasterIO` with an integer
+window. It requires whole-pixel offsets and sizes within the raster and rounds the window
+at each overview, including an explicitly selected level. The output georeferencing uses
+the requested full-resolution window. `WindowSampling::Fractional` is the default, even
+when all four window coordinates are whole numbers.
+
+```rust,no_run
+use terrio::{ResampledReadOptions, WindowSampling};
+
+let mut raster = terrio::open_raster_lazy("terrain.tif")?;
+let options = ResampledReadOptions {
+    window: Some((3.0, 5.0, 61.0, 47.0)),
+    size: (17, 23),
+    ..Default::default()
+};
+let pixels = raster.read_resampled_with_sampling(&amp;options, WindowSampling::Integer)?;
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p>The mask methods also accept the mode through <code>read_resampled_masks_with_sampling</code> and
+<code>read_resampled_with_masks_and_sampling</code>.</p>
+<ul>
+<li><code>OverviewSelection::Auto</code> (the default) chooses as <code>GDALBandGetBestOverviewLevel2</code>: when the
+  output is smaller than the window, the least reduced axis sets the desired reduction, and full
+  resolution then each overview is a candidate below that times 1.2 for nearest neighbour or 1.0
+  otherwise (<code>GDAL_OVERVIEW_OVERSAMPLING_THRESHOLD</code>), plus 0.1, the search stopping within 0.1 of
+  it. Candidates marked <code>AVERAGE_BIT2*</code> are excluded individually, for both internal and
+  external overviews, following GDAL 3.13.3. Unmarked levels remain eligible. When that is the
+  first image of an external <code>.ovr</code>, it chooses again among the file's other images, as GDAL's
+  band of that image has them as overviews. <code>AutoOffset(0)</code> is <code>Auto</code> in every resampled read;
+  positive <code>AutoOffset(n)</code>, <code>None</code> and <code>Level(i)</code> read a level alone, as <code>gdal_translate -ovr</code> does.
+  A positive offset beyond the available finer levels, or on an image without overviews,
+  falls back to <code>Auto</code>.</li>
+<li>Invalid pixels carry no weight: those the level's mask band masks (the dataset's mask, an
+  overview's own; an overview without one is all valid, as in GDAL), their band's nodata value
+  (NaN for NaN, nothing outside the type's range) or the alpha band of a two- or four-band raster.
+  Bands sharing a mask are resampled together by the bilinear, cubic, cubic spline and Lanczos
+  kernels, as <code>GDALDataset::RasterIOResampled</code> does. Paletted bands are read by nearest neighbour
+  with those kernels at full resolution; their average and RMS reads there are refused (GDAL
+  averages their colors). Overviews, which GDAL's GeoTIFF reader reports without a color table,
+  are resampled like other bands.</li>
+<li><code>read_resampled_masks</code> reads the bands' mask bands the same way, as <code>GetMaskBand()-&gt;RasterIO()</code>:
+  0 for invalid pixels, 255 for valid ones, values between where a kernel resampled them;
+  <code>read_resampled_with_masks</code> reads both, the nodata masks computed from the pixels read.</li>
+<li>The output's geotransform covers the window at the output's size, its GCPs scaled with it. A
+  raster in memory (<code>LazyRaster::from(dataset)</code>) is read the same way, without overviews.</li>
+</ul>
+<p>Windows past the raster's edges are refused (but for less than an output pixel past its right or
+bottom edge, as GDAL's virtual datasets request), as are the methods only warps use (min, max,
+median, quartiles, sum), Gauss, and complex bands with methods other than nearest neighbour.</p>
+<h2 id="bytes-in-memory">Bytes in memory</h2>
+<p>```rust,no_run
+let bytes = std::fs::read("countries.geojson")?;
+let ds = terrio::memory::open_vector_bytes(bytes, "countries.geojson", &amp;Default::default())?;
+let fgb: Vec<u8> = terrio::memory::write_vector_bytes(&amp;ds.layers, "countries.fgb", &amp;Default::default())?;</p>
+<h1 id="ok-terrioerror_7">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>## Operations
+
+`terrio::ops` holds the operations behind the commands: `translate`, `warp`, `mosaic` and `vrt` for
+rasters; `vector_filter` (with the `sql` parser), `rasterize` and `polygonize`; `dem`, `calc`
+(with its expression parser and NumPy-typed evaluator), `proximity` and `sieve`. Each takes an
+options struct mirroring the command-line options.
+
+Other modules follow the matching sections of the [CLI reference](cli.md): `ops::{blend,
+compare, contour, coverage, coverage_clean, coverage_simplify, edit, fill_nodata, layer_algebra,
+lineref, overview, palette, pansharpen, pipeline, pixel_info, raster_retile, raster_tile, render,
+rpftoc, tile_index, topology, update, vector_clip, vector_geom, vector_grid, viewshed, xyz, zonal}`
+and the top-level `dataset_files`, `gpkg_maintenance`, `parquet_metadata`, `inspection`, `catalog`
+and `check`. `ops::render::{render_raster, render_vector}` draws a `LazyRaster` or vector
+`Layer`s into an RGBA `Image` (`width`, `height`, `rgba`, and `Image::to_png()` for PNG bytes)
+from `RenderOptions` (`width`, `height`, `max_size`, `bands`, `colormap`, `stretch`, `attribute`),
+reading a `LazyRaster` from the coarsest fitting overview.
+
+`ops::neighbors::{neighbors, neighbors_to_path}` computes focal statistics (`gdal raster
+neighbors`) from `NeighborsOptions` (kernels, `NeighborMethod`s, size, band, output type and
+`NeighborsNodata`); the `_to_path` form reads a `LazyRaster` and writes GeoTIFF/COG strips.
+`ops::nearblack::{nearblack, nearblack_in_place}` cleans collars (`nearblack`, `gdal raster
+clean-collar`) from `NearblackOptions` (colors, `white`, `near`, `max_non_black`, alpha, mask and
+`CollarAlgorithm`), returning a `Collar` (the Byte raster and its mask);
+`keep_alpha_or_mask` applies clean-collar's defaults. `ops::enhance` computes
+`equalization_luts` (or `_from_path`, with GDAL's stored histograms), reads and writes LUT
+files with `parse_luts`/`format_luts`, and applies `BandLut`s with `enhance` or
+`enhance_to_path` (`gdalenhance`).
+
+`ops::geometry::{centroids, singleparts, vertices}` transforms vector layers while preserving
+their CRS and attributes. `ops::footprint::footprint` extracts an exact raster valid-data
+footprint with `FootprintOptions` (bands, intersection, optional mask, `singlepart`, and
+`attributes: Vec&lt;(String, String)&gt;` for text fields copied to every feature). The Rust
+operation does not infer a source path from an in-memory raster; supply a `location`
+attribute explicitly when needed. Field names must be nonempty, have no surrounding whitespace, and be unique ignoring case.
+`ops::sample::sample` accepts a point layer and a slice of `SampleInput` values, each naming a
+raster, a band and an output field. It transforms points into each raster's CRS for sampling,
+retains their original geometries, and records missing samples as nulls.
+`sample_with_options` additionally accepts `SampleOptions { dst_srs, decimal_places }` to
+reproject output geometries after sampling and round only newly sampled numeric fields.
+`sample` keeps its existing behavior. These operations are
+available in the core crate, including WebAssembly builds, without additional features.
+
+`ops::contour::contour` accepts a raster and `ContourOptions` (interval, exponential or fixed
+levels, band, nodata override and optional Z coordinates), returning a line layer with IDs and
+elevations, or with `polygons` the multipolygons between consecutive levels with IDs and
+lower/upper levels, as `gdal_contour -p`. `ops::contour::contour_lazy` takes a `LazyRaster`
+instead and reads the band a strip of rows at a time, giving the same output without holding the
+raster (a raster in memory, or a source whose windows differ from its whole read, such as a VRT of
+resampled sources, is contoured whole). `terrio::open_raster_lazy_or_whole` opens a path as the
+CLI does: lazily, or whole when the lazy reader refuses it or the path is a `GDAL:` path
+(`OpenedRaster::into_lazy` gives a `LazyRaster` either way).
+`ops::zonal::zonal_stats` accepts a polygon layer, `ZonalSource`s (a `ZonalRaster` and its
+`ZonalBand`s) and `ZonalOptions`. A `ZonalRaster` is an open `LazyRaster` or a path
+(`ZonalRaster::Path`) opened only while it is read, so thousands of files stay within the
+open-file limit. A path is opened and read under the options set for the calling thread
+(`config::push_scope`), a driver allow-list among them, on whatever thread reads it.
+`ZonalOptions` holds the statistics, pixel inclusion, and optional `dst_srs`
+and `decimal_places`. The result retains the
+source features and adds statistic fields. Output reprojection occurs after analysis, and
+rounding (0–15 decimal places, ties away from zero after binary64 scaling) leaves source
+attributes and integer counts intact. `ZonalOptions::fractional` enables coverage fractions;
+`ZonalOptions::weights` accepts a `ZonalWeight` (`ZonalWeight::new(lazy_raster, band)`) for weighted statistics.
+Weight grids must match every value raster. Fractional counts are Real and are rounded
+when requested. See [the formulas and scope](cli.md#fractional-coverage-and-weighting-rasters).
+Zones are computed once per distinct grid and shared by every source on it; rasters are read
+lazily in strips of block rows, skipping strips without zones.
+`ops::sql::query` runs the [documented SQL subset](sql.md), including computed columns,
+DISTINCT, grouped summaries, attribute joins and the documented spatial functions,
+with strict input-layer lookup. These operations
+are also available in the core crate without extra features.
+
+`ops::topology` provides `buffer` (`BufferOptions`), `overlay` (`OverlayOperation`),
+`dissolve` (group field names), `validity`, `make_valid` and `clean` (`CleanOptions`). These
+pure-Rust operations are included in WebAssembly builds without extra features. Distances
+and snap grids use planar source CRS units, including degrees. Overlay and dissolve accept
+polygons only; overlay requires matching CRSs. Buffer/overlay/dissolve construct XY geometry;
+validity and repair of already-valid features preserve Z/M. See [Vector topology](cli.md#vector-topology)
+for null, attribute, ID and collapsed-part handling.
+
+```rust,no_run
+use terrio::ops::topology::{self, BufferOptions, CleanOptions, OverlayOperation};
+
+let ds = terrio::open_vector("parcels_utm.gpkg", &amp;Default::default())?;
+let layer = &amp;ds.layers[0];
+let repaired = topology::make_valid(layer)?;
+let buffers = topology::buffer(&amp;repaired, &amp;BufferOptions { distance: 100.0, ..Default::default() })?;
+let dissolved = topology::dissolve(&amp;buffers, &amp;["zone".into()])?;
+let overlaps = topology::overlay(&amp;repaired, &amp;dissolved, OverlayOperation::Intersection)?;
+let report = topology::validity(&amp;overlaps);
+let cleaned = topology::clean(&amp;repaired, &amp;CleanOptions { snap_grid: 0.01 })?;
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p>The commands are also available through the CLI and MCP. Python has <code>buffer</code>, <code>dissolve</code>,
+<code>make_valid</code>, <code>check_geometry</code> and <code>layer_algebra</code>; JavaScript has <code>buffer</code>, <code>dissolve</code>,
+<code>makeValid</code>, <code>checkGeometry</code> and <code>layerAlgebra</code>. <code>overlay</code> and <code>clean</code> have no dedicated binding.</p>
+<p><code>ops::vector_geom</code> holds the equivalents of GDAL 3.13's <code>gdal vector simplify</code>, <code>segmentize</code>,
+<code>convex-hull</code>, <code>concave-hull</code>, <code>swap-xy</code>, <code>set-geom-type</code>, <code>combine</code> and <code>sort</code> (see
+<a href="../cli/#vector-geometry-commands">Vector geometry commands</a>). The per-feature operations are
+<code>GeometryOp</code> values (<code>Simplify</code>, <code>Segmentize</code>, <code>ConvexHull</code>, <code>ConcaveHull(ConcaveHullOptions)</code>,
+<code>SwapXy</code>, <code>SetGeomType(SetGeomTypeOptions)</code>), applied to a layer with <code>vector_geom::apply</code>, or
+to layers read and written as streams through <code>VectorTranslateOptions::geometry_op</code> (which is
+also <code>ogr2ogr</code>'s <code>-simplify</code>/<code>-segmentize</code>). <code>vector_geom::combine</code> (<code>CombineOptions</code>) and
+<code>vector_geom::sort</code> (<code>SortMethod</code>) take whole layers; <code>vector_geom::force_to</code> is OGR's <code>forceTo</code>.
+The single-geometry algorithms are <code>ops::simplify::{simplify_preserve_topology, segmentize}</code>,
+<code>ops::simplify_dp::simplify_douglas_peucker</code> (<code>GeometryOp::SimplifyDouglasPeucker</code>) and
+<code>ops::hull::{convex_hull, concave_hull, concave_hull_of_polygons}</code>;
+<code>ops::simplify_dp::{simplify_wkb, simplify_wkb_many}</code> run Douglas-Peucker on WKB, the latter in
+parallel over features. They are pure Rust and included in WebAssembly builds.</p>
+<p>```rust,no_run
+use terrio::ops::vector_geom::{self, CombineOptions, ConcaveHullOptions, GeometryOp, SortMethod};</p>
+<p>let ds = terrio::open_vector("places.gpkg", &amp;Default::default())?;
+let groups = vector_geom::combine(&amp;ds.layers[0], &amp;CombineOptions { group_by: vec!["adm0_a3".into()], ..Default::default() })?;
+let hulls = vector_geom::apply(&amp;groups, &amp;GeometryOp::ConcaveHull(ConcaveHullOptions { ratio: 0.3, ..Default::default() }))?;
+let simple = vector_geom::apply(&amp;hulls, &amp;GeometryOp::Simplify { tolerance: 0.01 })?;
+terrio::write_vector(&amp;[vector_geom::sort(&amp;simple, SortMethod::Hilbert)], "hulls.gpkg", &amp;Default::default())?;</p>
+<h1 id="ok-terrioerror_8">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>```rust,no_run
+use terrio::ops::{Resampling, translate, warp};
+
+let dem = terrio::open_raster("dem.tif")?;
+let o = warp::WarpOptions {
+    dst_srs: Some(terrio::crs::SpatialRef::parse("EPSG:32613")?),
+    resampling: Resampling::Bilinear,
+    ..Default::default()
+};
+let utm = warp::warp(&amp;[&amp;dem], &amp;o)?;
+let o = translate::TranslateOptions { src_win: Some((0.0, 0.0, 512.0, 512.0)), ..Default::default() };
+let corner = translate::translate(&amp;utm, &amp;o)?;
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<h3 id="pansharpening">Pansharpening</h3>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">pansharpen</span><span class="p">::{</span><span class="n">pansharpen</span><span class="p">,</span><span class="w"> </span><span class="n">PansharpenOptions</span><span class="p">,</span><span class="w"> </span><span class="n">SpectralBand</span><span class="p">};</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">pan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster</span><span class="p">(</span><span class="s">"pan.tif"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">rgb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster</span><span class="p">(</span><span class="s">"rgb.tif"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">spectral</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">_</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="o">..=</span><span class="mi">3</span><span class="p">).</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="n">band</span><span class="o">|</span><span class="w"> </span><span class="n">SpectralBand</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">dataset</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">rgb</span><span class="p">,</span><span class="w"> </span><span class="n">band</span><span class="w"> </span><span class="p">}).</span><span class="n">collect</span><span class="p">();</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">sharp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pansharpen</span><span class="p">(</span><span class="o">&amp;</span><span class="n">pan</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">spectral</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">PansharpenOptions</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">pansharpen</span><span class="p">::</span><span class="n">vrt</span><span class="p">::</span><span class="n">PansharpenVrt</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">description</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PansharpenVrt</span><span class="p">::</span><span class="n">from_paths</span><span class="p">(</span><span class="s">"pan.tif"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[(</span><span class="s">"rgb.tif"</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">)],</span><span class="w"> </span><span class="o">&amp;</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="n">description</span><span class="p">.</span><span class="n">write</span><span class="p">(</span><span class="s">"sharp.vrt"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span><span class="w"> </span><span class="c1">// source headers only</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">virtual_raster</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster_lazy</span><span class="p">(</span><span class="s">"sharp.vrt"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="p">#</span><span class="w"> </span><span class="nb">Ok</span><span class="p">::</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;</span><span class="p">(())</span>
+</code></pre></div>
+<p>Each <code>SpectralBand</code> can reference a separate raster. See <a href="../cli/#pansharpen">pansharpen</a>
+for working types, interpolation, nodata, bit depth and extent handling.</p>
+<h3 id="viewshed">Viewshed</h3>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">viewshed</span><span class="p">::{</span><span class="n">viewshed</span><span class="p">,</span><span class="w"> </span><span class="n">ViewshedOptions</span><span class="p">};</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">dem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster</span><span class="p">(</span><span class="s">"dem_utm.tif"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">visible</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">viewshed</span><span class="p">(</span><span class="o">&amp;</span><span class="n">dem</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ViewshedOptions</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">observer_x</span><span class="p">:</span><span class="w"> </span><span class="mf">500000.0</span><span class="p">,</span><span class="w"> </span><span class="n">observer_y</span><span class="p">:</span><span class="w"> </span><span class="mf">4400000.0</span><span class="p">,</span><span class="w"> </span><span class="n">max_distance</span><span class="p">:</span><span class="w"> </span><span class="mf">5000.0</span><span class="p">,</span>
+<span class="w">    </span><span class="o">..</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+<span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<span class="p">#</span><span class="w"> </span><span class="nb">Ok</span><span class="p">::</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;</span><span class="p">(())</span>
+</code></pre></div>
+<p><code>ViewshedMode::Dem</code> and <code>Ground</code> return minimum visible elevation or height above the DEM.
+See <a href="../cli/#viewshed">viewshed</a> for units, curvature, radius cropping and nodata behavior.</p>
+<h3 id="vector-gridding-and-linear-referencing">Vector gridding and linear referencing</h3>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">vector_grid</span><span class="p">::{</span><span class="n">vector_grid</span><span class="p">,</span><span class="w"> </span><span class="n">GridAlgorithm</span><span class="p">,</span><span class="w"> </span><span class="n">VectorGridOptions</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">lineref</span><span class="p">::{</span><span class="n">create_reference</span><span class="p">,</span><span class="w"> </span><span class="n">position</span><span class="p">,</span><span class="w"> </span><span class="n">LineRefOptions</span><span class="p">};</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">points</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_vector</span><span class="p">(</span><span class="s">"stations.gpkg"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vector_grid</span><span class="p">(</span><span class="o">&amp;</span><span class="n">points</span><span class="p">.</span><span class="n">layers</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">VectorGridOptions</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">algorithm</span><span class="p">:</span><span class="w"> </span><span class="nc">GridAlgorithm</span><span class="p">::</span><span class="n">parse</span><span class="p">(</span><span class="s">"invdist:power=2:radius=50000:max_points=12"</span><span class="p">)</span><span class="o">?</span><span class="p">,</span>
+<span class="w">    </span><span class="n">z_field</span><span class="p">:</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="s">"temp"</span><span class="p">.</span><span class="n">into</span><span class="p">()),</span>
+<span class="w">    </span><span class="n">size</span><span class="p">:</span><span class="w"> </span><span class="nb">Some</span><span class="p">((</span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">)),</span>
+<span class="w">    </span><span class="o">..</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+<span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">route</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_vector</span><span class="p">(</span><span class="s">"path.shp"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">stones</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_vector</span><span class="p">(</span><span class="s">"mstones.shp"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">parts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">create_reference</span><span class="p">(</span><span class="o">&amp;</span><span class="n">route</span><span class="p">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">stones</span><span class="p">.</span><span class="n">layers</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">LineRefOptions</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">position_field</span><span class="p">:</span><span class="w"> </span><span class="s">"pos"</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span><span class="w"> </span><span class="n">step</span><span class="p">:</span><span class="w"> </span><span class="mf">1000.0</span><span class="p">,</span><span class="w"> </span><span class="o">..</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">()</span>
+<span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">position</span><span class="p">(</span><span class="o">&amp;</span><span class="n">parts</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="mf">1.4345</span><span class="p">,</span><span class="w"> </span><span class="mf">51.9497</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="p">#</span><span class="w"> </span><span class="nb">Ok</span><span class="p">::</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;</span><span class="p">(())</span>
+</code></pre></div>
+<p><code>grid_points</code> grids coordinate arrays directly; <code>coordinates</code> and <code>subline</code> are the other
+lookups. See <a href="../cli/#vector-grid">vector-grid</a> and <a href="../cli/#lineref">lineref</a>.</p>
+<h3 id="compare-pixel-info-and-xyz">Compare, pixel info and XYZ</h3>
+<p>```rust,no_run
+use terrio::ops::compare::{compare, CompareOptions};
+use terrio::ops::pixel_info::{pixel_info, PixelInfoOptions, Position, PositionCrs};
+use terrio::ops::xyz::{write_xyz, XyzOptions};</p>
+<p>let report = compare("reference.tif", "output.tif", &amp;CompareOptions { skip_binary: true, ..Default::default() })?;
+print!("{}", report.to_text()); // gdal raster compare's lines
+println!("{} difference(s)", report.difference_count());</p>
+<p>let mut dem = terrio::open_raster_lazy("dem.tif")?;
+let options = PixelInfoOptions { position_crs: Some(PositionCrs::parse("EPSG:4326")?), ..Default::default() };
+let info = pixel_info(&amp;mut dem, &amp;[Position::new(-105.5, 39.5)], &amp;options)?;
+print!("{}", info.to_text()); // gdallocationinfo's report
+write_xyz(&amp;mut dem, &amp;mut std::io::stdout(), &amp;XyzOptions::default())?;</p>
+<h1 id="ok-terrioerror_9">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>`compare_rasters` compares two open `LazyRaster`s (without the binary, RPC and subdataset
+comparisons), `pixel_info_layer` queries at a layer's points, and `PixelInfo` prints GeoJSON,
+CSV, text and `-valonly` output or builds a point layer. See [compare](cli.md#compare),
+[pixel-info](cli.md#pixel-info) and [xyz](cli.md#xyz).
+
+### Vector datasets
+
+```rust,no_run
+use terrio::ops::concat::{concat, ConcatMode, ConcatOptions, ConcatSource};
+use terrio::ops::partition::{partition_to_dir, PartitionOptions, PartitionWriteMode};
+use terrio::ops::vector_schema::{export_schema_path, set_field_type, FieldSelector, OgrType};
+
+let ds = terrio::open_vector("countries.gpkg", &amp;Default::default())?;
+let sources = vec![ConcatSource { name: "countries.gpkg".into(), layers: ds.layers.clone() }];
+let merged = concat(&amp;sources, &amp;ConcatOptions { mode: ConcatMode::Single, ..Default::default() })?;
+let typed = set_field_type(&amp;merged[0], &amp;FieldSelector::Name("POP_EST".into()), OgrType::parse("Integer64")?)?;
+let options = PartitionOptions { fields: vec!["CONTINENT".into()], ..Default::default() };
+let write = terrio::VectorWriteOptions { driver: Some(terrio::formats::VectorDriver::GPKG), ..Default::default() };
+partition_to_dir(&amp;[typed], "out", &amp;options, &amp;write, PartitionWriteMode::Create)?;
+println!("{}", export_schema_path("countries.gpkg", &amp;[])?.to_json()); // OGR_SCHEMA
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p><code>ops::concat</code>, <code>ops::partition</code> (<code>partition</code> plans the parts in memory, <code>partition_to_dir</code>
+writes them), <code>ops::vector_schema</code> (<code>set_field_type</code>, <code>export_schema</code>, <code>export_schema_path</code>,
+<code>layer_from_schema</code>, <code>create</code>, <code>parse_field_spec</code>, <code>parse_geometry_type</code>, <code>OgrSchema</code>) and
+<code>ops::make_point</code> are <code>terrio concat</code>, <code>partition</code>, <code>set-field-type</code>, <code>export-schema</code>,
+<code>create</code> and <code>make-point</code>; see <a href="../cli/#vector-datasets">Vector datasets</a>.</p>
+<h3 id="pixel-wise-operations">Pixel-wise operations</h3>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">as_features</span><span class="p">::{</span><span class="n">as_features</span><span class="p">,</span><span class="w"> </span><span class="n">AsFeaturesOptions</span><span class="p">,</span><span class="w"> </span><span class="n">PixelGeometry</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">ops</span><span class="p">::</span><span class="n">pixel</span><span class="p">::{</span><span class="n">nodata_to_alpha</span><span class="p">,</span><span class="w"> </span><span class="n">reclassify</span><span class="p">,</span><span class="w"> </span><span class="n">unscale</span><span class="p">,</span><span class="w"> </span><span class="n">ReclassifyOptions</span><span class="p">};</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">packed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster</span><span class="p">(</span><span class="s">"packed.tif"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">physical</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unscale</span><span class="p">(</span><span class="o">&amp;</span><span class="n">packed</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span><span class="w"> </span><span class="c1">// value * scale + offset, Float32</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">rgba</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nodata_to_alpha</span><span class="p">(</span><span class="o">&amp;</span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster</span><span class="p">(</span><span class="s">"landsat.tif"</span><span class="p">)</span><span class="o">?</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">nlcd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">open_raster</span><span class="p">(</span><span class="s">"nlcd.tif"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">groups</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reclassify</span><span class="p">(</span><span class="o">&amp;</span><span class="n">nlcd</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ReclassifyOptions</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">mapping</span><span class="p">:</span><span class="w"> </span><span class="s">"11=1;[21,25)=2;DEFAULT=0"</span><span class="p">.</span><span class="n">into</span><span class="p">(),</span><span class="w"> </span><span class="n">output_type</span><span class="p">:</span><span class="w"> </span><span class="nb">None</span><span class="w"> </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<span class="kd">let</span><span class="w"> </span><span class="n">pixels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">as_features</span><span class="p">(</span><span class="o">&amp;</span><span class="n">nlcd</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">AsFeaturesOptions</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">geometry</span><span class="p">:</span><span class="w"> </span><span class="nc">PixelGeometry</span><span class="p">::</span><span class="n">Polygon</span><span class="p">,</span><span class="w"> </span><span class="o">..</span><span class="nb">Default</span><span class="p">::</span><span class="n">default</span><span class="p">()</span><span class="w"> </span><span class="p">})</span><span class="o">?</span><span class="p">;</span>
+<span class="p">#</span><span class="w"> </span><span class="nb">Ok</span><span class="p">::</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">Error</span><span class="o">&gt;</span><span class="p">(())</span>
+</code></pre></div>
+<p><code>terrio::ops::pixel::Reclassifier</code> parses and applies GDAL's mapping syntax on its own, and
+<code>mapping_from_file_text</code> reads mapping files. See <a href="../cli/#unscale">unscale</a>,
+<a href="../cli/#nodata-to-alpha">nodata-to-alpha</a>, <a href="../cli/#reclassify">reclassify</a> and
+<a href="../cli/#as-features">as-features</a>.</p>
+<h3 id="indexed-color-conversion">Indexed color conversion</h3>
+<p><code>terrio::ops::palette</code> exposes <code>rgb_to_palette</code> with <code>PaletteOptions</code>,
+<code>palette_to_rgb</code>, <code>attach_palette</code> and their lazy-source variants. The lazy
+variants retain dataset validity masks, while the conversions materialize the
+pixels. <code>parse_color_table</code>, <code>color_table_from_bytes</code> and native
+<code>read_color_table</code> accept indexed text/QGIS tables or raster palettes. See
+<a href="../cli/#palette-conversion">Palette conversion</a> for channel selection,
+quantization settings, supported formats and GDAL differences.</p>
+<h2 id="file-management">File management</h2>
+<p>```rust,no_run
+use terrio::vsi::{self, CopyOptions, ListOptions, SyncOptions, SyncStrategy};</p>
+<p>for e in vsi::list("s3://bucket/prefix", &amp;ListOptions { recursive: true, ..Default::default() })? {
+    println!("{} {:?} {:?}", e.name, e.kind, e.size);
+}
+vsi::copy("data", "s3://bucket/prefix", &amp;CopyOptions { recursive: true, ..Default::default() })?;
+let report = vsi::sync("data/", "s3://bucket/prefix", &amp;SyncOptions { recursive: true, strategy: SyncStrategy::ETag })?;
+println!("{} copied, {} up to date", report.copied, report.unchanged);
+vsi::rename("s3://bucket/old", "s3://bucket/new")?;
+vsi::delete("s3://bucket/prefix", true)?;</p>
+<h1 id="ok-terrioerror_10">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>`terrio::vsi` lists, copies, deletes, moves and synchronizes files across local, `/vsimem/`,
+S3, Google Cloud Storage, Azure, HTTP and zip/tar locations (see [vsi](cli.md#vsi)).
+`vsi::RemoteLister` plans a remote listing without doing I/O, for hosts that send the requests
+themselves (WebAssembly's `fetch`).
+
+### Seek-optimized ZIP archives
+
+```rust,no_run
+use terrio::vsi::sozip::{self, SozipOptions};
+let options = SozipOptions { junk_paths: true, ..Default::default() };
+sozip::create(&amp;["roads.gpkg", "dem.tif"], "data.zip", &amp;options)?;
+let members = sozip::list("data.zip")?;
+let validation = sozip::validate("data.zip")?;
+sozip::optimize("plain.zip", "optimized.zip", &amp;SozipOptions::default())?;
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p>Native outputs use atomic replacement on success. Existing archives are appended to by
+<code>create</code>; <code>optimize</code> requires <code>overwrite</code> to replace an output. See the
+<a href="../cli/#vsi-sozip">supported options and limitations</a>.</p>
+<h2 id="coordinate-systems">Coordinate systems</h2>
+<p>```rust,no_run
+use terrio::crs::{SpatialRef, Transformer};</p>
+<p>let src = SpatialRef::parse("EPSG:4326")?;
+let dst = SpatialRef::parse("EPSG:32613")?;
+let (x, y) = Transformer::new(&amp;src, &amp;dst)?.transform(-105.5, 39.5)?;</p>
+<h1 id="ok-terrioerror_11">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>## Point clouds
+
+`terrio::pointcloud` reads LAS, LAZ and COPC into columns, writes them and grids them into
+rasters: see [Point Clouds](point-clouds.md).
+
+## Native multidimensional arrays
+
+See [Native multidimensional arrays](multidim.md) for scientific groups, named dimensions,
+lazy coordinate arrays, time/depth slicing, transposition and netCDF/Zarr numeric snapshots.
+
+## GeoPackage validation
+
+```rust,no_run
+use terrio::{GpkgValidationOptions, validate_gpkg, validate_gpkg_bytes};
+let options = GpkgValidationOptions { full_check: true, ..Default::default() };
+let report = validate_gpkg("data.gpkg", &amp;options)?;
+let from_bytes = validate_gpkg_bytes(&amp;std::fs::read("data.gpkg")?, &amp;options)?;
+assert!(report.is_complete &amp;&amp; from_bytes.is_complete);
+# Ok::&lt;(), terrio::Error&gt;(())
+</code></pre></div>
+<p><code>GpkgValidation</code> exposes validity, completeness, version, requirement-numbered
+errors, warnings and unsupported checks. It serializes validity/completeness as
+<code>valid</code>/<code>complete</code>. The <code>sqlite</code> feature is required. See the
+<a href="../cli/#geopackage-validation">supported checks and limitations</a>.</p>
+<h2 id="geopackage-stored-tables">GeoPackage stored tables</h2>
+<p>```rust,no_run
+use terrio::gpkg_tables::{GpkgTables, StoredTableLimits, StoredValue};
+let db = GpkgTables::open("data.gpkg", StoredTableLimits { max_rows: 1_000_000, ..Default::default() })?;
+for table in db.tables() {
+    println!("{} ({}): {} columns", table.name, table.kind.name(), table.columns.len());
+}
+let srs = db.table("gpkg_spatial_ref_sys").ok_or_else(|| terrio::Error::InvalidArgument("no SRS table".into()))?;
+let column = srs.columns.iter().position(|c| c.name.eq_ignore_ascii_case("srs_id")).unwrap_or(0);
+for row in db.rows(&amp;srs.name)? {
+    let row = row?;
+    if let Some(StoredValue::Integer(srs_id)) = row.values.get(column) {
+        println!("{srs_id}");
+    }
+}</p>
+<h1 id="ok-terrioerror_12">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>`terrio::gpkg_tables` reads the stored tables of a GeoPackage or any SQLite database apart from
+its vector layers and SQL: every table of the schema, and each table's rows as an iterator that
+reads them as it goes, their values in SQLite's storage classes (`StoredValue`). `GpkgTables::open`
+takes a local, `/vsimem/` or remote path and `GpkgTables::from_bytes` an image in memory;
+`StoredRows::new` holds the database through an `Arc` for an iterator that owns it.
+`StoredTableLimits` bounds every read. The `sqlite` feature is required. See [the policies and
+limits](cli.md#geopackage-stored-tables).
+
+## Features
+
+Every driver is on by default. A program that needs only part of terrio turns the default
+features off and names the ones it uses, for a smaller dependency tree, faster builds and a
+smaller WebAssembly module. A COG writer, say:
+
+```toml
+terrio = { version = "0.14", default-features = false, features = ["geotiff"] }
+</code></pre></div>
+<p>The core, always built, is GeoTIFF and COG (deflate, LZW, PackBits, ZSTD and JPEG), the
+raw and ASCII rasters (AAIGrid, EHdr, ENVI, ERS, HFA, RST, SAGA, GSBG, XYZ...), PNG, JPEG, VRT,
+STAC, GeoJSON, TopoJSON, Shapefile, KML/KMZ, GML, GPX, CSV, MapInfo, the CRS engine, the
+operations and the streams. The other drivers are features:</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Default</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>geotiff</code></td>
+<td>on</td>
+<td>GeoTIFF and COG: always built, the feature exists so that <code>features = ["geotiff"]</code> says what a build needs.</td>
+</tr>
+<tr>
+<td><code>parquet</code></td>
+<td>on</td>
+<td>GeoParquet, the <code>arrow</code> module and Arrow streams of vector layers (arrow, parquet).</td>
+</tr>
+<tr>
+<td><code>remote</code></td>
+<td>on</td>
+<td>URLs, <code>s3://</code>, <code>gs://</code> and <code>az://</code> objects, range reads of remote COGs, COPC, PMTiles and Zarr, and datum grids from the PROJ CDN (native builds only).</td>
+</tr>
+<tr>
+<td><code>netcdf-hdf5</code></td>
+<td>on</td>
+<td>NetCDF, HDF5 and HDF-EOS reading, netCDF writing.</td>
+</tr>
+<tr>
+<td><code>sqlite</code></td>
+<td>on</td>
+<td>GeoPackage (vector and raster tiles) and SQLite/SpatiaLite.</td>
+</tr>
+<tr>
+<td><code>tiles</code></td>
+<td>on</td>
+<td>MBTiles, PMTiles and MVT, raster and vector (the <code>tiles</code> module's archives; needs <code>sqlite</code>).</td>
+</tr>
+<tr>
+<td><code>avif</code></td>
+<td>on</td>
+<td>AVIF tiles of tile archives (needs <code>tiles</code>).</td>
+</tr>
+<tr>
+<td><code>zarr</code></td>
+<td>on</td>
+<td>Zarr v2 and v3.</td>
+</tr>
+<tr>
+<td><code>jp2</code></td>
+<td>on</td>
+<td>JPEG 2000.</td>
+</tr>
+<tr>
+<td><code>grib</code></td>
+<td>on</td>
+<td>GRIB1 and GRIB2 reading and GRIB2 writing (pure Rust, CCSDS packing with <code>rust-aec</code>; JPEG 2000 packing needs <code>jp2</code>).</td>
+</tr>
+<tr>
+<td><code>flatgeobuf</code></td>
+<td>on</td>
+<td>FlatGeobuf.</td>
+</tr>
+<tr>
+<td><code>xlsx</code></td>
+<td>on</td>
+<td>XLSX and XLSM workbooks as vector layers and the <code>terrio::xlsx</code> workbook model, in pure Rust.</td>
+</tr>
+<tr>
+<td><code>osm</code></td>
+<td>on</td>
+<td>OpenStreetMap PBF and XML.</td>
+</tr>
+<tr>
+<td><code>pointcloud</code></td>
+<td>on</td>
+<td>LAS, LAZ, COPC, EPT, PLY and E57 (the <code>pointcloud</code> module).</td>
+</tr>
+<tr>
+<td><code>lerc</code></td>
+<td>on</td>
+<td>LERC-compressed GeoTIFFs, read and written.</td>
+</tr>
+<tr>
+<td><code>jxl</code></td>
+<td>on</td>
+<td>JPEG XL-compressed GeoTIFFs, read (writing needs no feature).</td>
+</tr>
+<tr>
+<td><code>webp</code></td>
+<td>on</td>
+<td>WebP: the WebP raster driver, WebP tiles of GeoPackage, MBTiles, PMTiles and tile folders, and WebP-compressed GeoTIFFs, read and written (image-webp, webp-rust).</td>
+</tr>
+<tr>
+<td><code>crs-fallback</code></td>
+<td>on</td>
+<td>The CRS fallback (wbprojection): projection methods terrio-crs does not implement, GDAL-style WKT and netCDF CF grid mappings built from a CRS's parameters, and loose EPSG identification of WKT and PROJ strings. Without it, those use terrio-crs's EPSG registry alone: the stored WKT is written, and netCDF files carry CRSs other than rotated poles as WKT (<code>crs_wkt</code>, <code>spatial_ref</code>, beside <code>long_name</code>), without CF grid-mapping parameters. Strict EPSG identification (<code>CrsInfo::from_wkt_strict</code>) then takes only the code a WKT declares. <code>raster::CrsInfo::from_wkt_with_policy</code>, which takes wbprojection's <code>EpsgIdentifyPolicy</code>, exists only with it.</td>
+</tr>
+<tr>
+<td><code>lzma</code></td>
+<td>on</td>
+<td>LZMA-compressed GeoTIFFs.</td>
+</tr>
+<tr>
+<td><code>hecras</code></td>
+<td>on</td>
+<td>HEC-RAS geometry and plan HDF files as vector layers, read only (the <code>HECRAS</code> driver and the <code>hecras</code> module, through the <code>ras-commander-fast-hdf</code> engine; needs <code>netcdf-hdf5</code>). See <a href="../hecras/">HEC-RAS</a>.</td>
+</tr>
+<tr>
+<td><code>gdal</code></td>
+<td>off</td>
+<td>The optional GDAL backend: formats terrio has no driver for, through GDAL (needs GDAL installed). See <a href="../gdal/#the-optional-gdal-backend">the GDAL backend</a>.</td>
+</tr>
+<tr>
+<td><code>ndarray</code></td>
+<td>off</td>
+<td>Raster pixels as <code>ndarray</code> arrays, without copying them: views, owned transfers and the masks of lazy reads, with the crate re-exported as <code>terrio::ndarray</code>; floating-point windows as owned arrays, bands first or last. See <a href="#ndarray">ndarray</a>.</td>
+</tr>
+<tr>
+<td><code>cad</code></td>
+<td>on</td>
+<td>DWG and DXF, read and written, through acadrust. See <a href="../formats/#cad-drawings-dwg-and-dxf">CAD drawings</a>.</td>
+</tr>
+<tr>
+<td><code>libzstd</code></td>
+<td>off</td>
+<td>Zstandard through the zstd C library, natively, at levels above 4 (the default <code>zrip</code> writes them at level 4); GeoParquet <code>COMPRESSION=ZSTD</code>, written in every build, then goes through the C library too.</td>
+</tr>
+<tr>
+<td><code>ring-fallback</code></td>
+<td>off</td>
+<td>HTTPS with <code>ring</code> (needs a C compiler) on x86-64 and AArch64 CPUs without the features <code>rustls-graviola</code> needs; without it, HTTPS on such a CPU fails naming them. See <a href="../architecture/">the architecture notes</a>. Implies <code>remote</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The drivers stay in the API whatever the features (<code>formats::RasterDriver</code>,
+<code>formats::VectorDriver</code>): those a build leaves out are listed as neither read nor written, and
+opening or writing their files fails with "built without the <code>zarr</code> feature". Modules and types
+that belong to one feature (<code>terrio::arrow</code>, <code>terrio::pointcloud</code>, <code>terrio::http</code>,
+<code>terrio::s3</code>, <code>tiles::TileArchive</code>, <code>terrio::ndarray</code>, <code>RasterArrayExt</code>, <code>BandLayout</code>) exist
+only with it.</p>
+<h2 id="api-stability">API stability</h2>
+<p>terrio is heading for a stable 1.0 API. What to rely on, and the decisions behind it:</p>
+<ul>
+<li><strong>The data model is <code>terrio::Raster</code>, <code>terrio::Layer</code>, <code>terrio::Geometry</code>,
+  <code>terrio::crs::SpatialRef</code>, and <code>terrio::crs::Transformer</code>.</strong> Rasters are <code>terrio::Raster</code>s
+  (adapted from <code>wbraster</code>, owned in <code>terrio</code>), vector layers and geometries are <code>terrio::Layer</code> /
+  <code>terrio::Geometry</code> (adapted from <code>wbvector</code>, owned in <code>terrio</code>), and CRS definitions /
+  coordinate pipelines are <code>terrio::crs::SpatialRef</code> / <code>terrio::crs::Transformer</code>, re-exported by
+  terrio (<code>terrio::Raster</code>, <code>terrio::Layer</code>, <code>terrio::Geometry</code>, <code>terrio::raster::RasterData</code>,
+  <code>terrio::vector::Coord</code>, <code>terrio::vector::Curve</code>, <code>terrio::crs::TransformOptions</code>...). From 1.0
+  on, breaking changes to these types follow semver (major versions only); before 1.0, breaking
+  changes are kept minimal and noted in the changelog.</li>
+<li><strong>Options structs</strong> (<code>RasterWriteOptions</code>, <code>WarpOptions</code>, <code>PointReadOptions</code>...) all implement
+  <code>Default</code>: build them with <code>..Default::default()</code>. New options are added as new fields with a
+  default that keeps the old behaviour, which is not considered a breaking change.</li>
+<li><strong>Enums that grow</strong> (<code>Error</code>, <code>formats::RasterDriver</code>, <code>formats::VectorDriver</code>,
+  <code>formats::Kind</code>) are <code>#[non_exhaustive]</code>: match them with a wildcard arm.</li>
+<li><strong>Errors</strong> carry a message for display; <code>Error::Raster</code> and <code>Error::Vector</code> wrap the format
+  libraries' errors.</li>
+<li><strong>Minimum supported Rust version</strong>: 1.90, raised only when needed, never to a release less
+  than six months old (see <a href="../contributing/#minimum-supported-rust-version">Contributing</a>).</li>
+</ul>
+<h2 id="huge-pages">Huge pages</h2>
+<p>On Linux, terrio's Python package and its <code>terrio</code> command allocate through
+<code>terrio::HugePageAllocator</code>, which advises buffers of 4 MiB or more to use transparent huge pages,
+as NumPy does for its arrays. Under the kernel's THP <code>madvise</code> mode (the default of some
+distributions), a large raster buffer is otherwise backed by 4 KiB pages, with a page fault every
+4 KiB on its first write. The library does not choose a program's allocator; a Rust program opts
+in with:</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#[global_allocator]</span>
+<span class="k">static</span><span class="w"> </span><span class="n">ALLOCATOR</span><span class="p">:</span><span class="w"> </span><span class="nc">terrio</span><span class="p">::</span><span class="n">HugePageAllocator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">HugePageAllocator</span><span class="p">;</span>
+</code></pre></div>
+<p>Elsewhere than Linux it is the system allocator. Programs that read JPEG 2000 in WebAssembly need
+<code>terrio::NullSafeAllocator</code> (below) instead.</p>
+<h2 id="webassembly">WebAssembly</h2>
+<p>The library builds for <code>wasm32-unknown-unknown</code>, with any features; network access and
+temporary files are native only. No C compiler is needed: Zstandard is decoded in pure Rust. JPEG 2000 (the <code>jp2</code> feature) works there too, with two settings in the program that is built: the global
+allocator <code>terrio::NullSafeAllocator</code> (the OpenJPEG port releases null pointers, which the
+WebAssembly allocator does not tolerate), and the link flag <code>-C link-arg=--allow-undefined</code> for
+<code>wasm32-unknown-unknown</code>, as in the repository's <code>.cargo/config.toml</code> (the port is built as a C
+library too, whose C allocator calls terrio defines):</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#[global_allocator]</span>
+<span class="k">static</span><span class="w"> </span><span class="n">ALLOCATOR</span><span class="p">:</span><span class="w"> </span><span class="nc">terrio</span><span class="p">::</span><span class="n">NullSafeAllocator</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">NullSafeAllocator</span><span class="p">;</span>
+</code></pre></div>
+<p>API documentation: <a href="https://docs.rs/terrio">docs.rs/terrio</a>, or <code>cargo doc -p terrio --open</code> in
+the repository.</p>
+<h2 id="ogc-api-features">OGC API Features</h2>
+<p><code>open_vector("OAPIF:https://service/collections", &amp;options)</code> supports read-only
+OGC API Features with <code>VectorOpenOptions::oapif</code> (<code>OapifOpenOptions</code>).
+Collection selection, spatial_filter and max_features/skip_features are shared
+with other vector sources. The portable <code>oapif::Reader</code> exposes bounded
+<code>next_request</code> / <code>accept_response</code> steps; native HTTP and JavaScript fetch use
+the same state machine. GDAL 3.13.3 is the behavior reference. See the
+<a href="../cli/#ogc-api-features">CLI section</a> for scope, CRS/axis handling, schema inference and
+allocation limits.</p>
+<h2 id="xlsx-workbooks">XLSX workbooks</h2>
+<p>With the <code>xlsx</code> feature, <code>terrio::xlsx::Workbook</code> creates workbooks or opens
+<code>.xlsx</code> and <code>.xlsm</code> packages for editing. Cell addresses use Excel's A1 notation:</p>
+<div class="highlight"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">terrio</span><span class="p">::</span><span class="n">xlsx</span><span class="p">::{</span><span class="n">Format</span><span class="p">,</span><span class="w"> </span><span class="n">Workbook</span><span class="p">};</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">terrio</span><span class="p">::</span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">()</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">book</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Workbook</span><span class="p">::</span><span class="n">new</span><span class="p">();</span>
+<span class="w">    </span><span class="n">book</span><span class="p">.</span><span class="n">set_creation_time</span><span class="p">(</span><span class="s">"2024-01-02T03:04:05Z"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">sheet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">book</span><span class="p">.</span><span class="n">add_sheet</span><span class="p">(</span><span class="s">"Summary"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="n">sheet</span><span class="p">.</span><span class="n">write</span><span class="p">(</span><span class="s">"B1"</span><span class="p">,</span><span class="w"> </span><span class="s">"Quantity"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Format</span><span class="p">::</span><span class="n">new</span><span class="p">().</span><span class="n">bold</span><span class="p">())</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="n">sheet</span><span class="p">.</span><span class="n">write</span><span class="p">(</span><span class="s">"B2"</span><span class="p">,</span><span class="w"> </span><span class="mf">9.0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">Format</span><span class="p">::</span><span class="n">new</span><span class="p">().</span><span class="n">num_format</span><span class="p">(</span><span class="s">"#,##0"</span><span class="p">))</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="n">book</span><span class="p">.</span><span class="n">save</span><span class="p">(</span><span class="s">"report.xlsx"</span><span class="p">)</span><span class="o">?</span><span class="p">;</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>The model supports typed cells, formula expressions with supplied cached values,
+styles, merged ranges, row and column dimensions, sheet order and visibility,
+views, filters, list validation, hyperlinks, comments and print settings.
+<a href="https://github.com/opengeos/terrio/blob/main/crates/terrio/examples/xlsx_workbook.rs">The workbook example</a> demonstrates
+these controls. Formulas are stored rather than evaluated.</p>
+<p><code>Workbook::open</code> and <code>open_bytes</code> preserve unmodeled XML and package parts,
+including charts and macros, when saving edits. Unsupported shared-formula edits
+return an error. Opening holds the decompressed package in memory: compressed
+input and total decompressed parts are bounded at 8 GiB, each part at 2 GiB,
+with additional cell/model memory accounting. These are safety limits rather
+than recommended workbook sizes.</p>
+<p><code>layer(sheet, &amp;XlsxOptions)</code> projects a sheet into Terrio's vector model;
+<code>add_layer</code> imports a vector layer’s fields and features, applying only the
+<code>GEOMETRY</code> option. Layout options are ignored; arrange the returned sheet with
+its methods. The layer projection currently serializes and rereads the
+workbook, so it has additional memory and processing costs.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../cli/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Command Line">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Command Line
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../python/" class="md-footer__link md-footer__link--next" aria-label="Next: Python">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Python
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

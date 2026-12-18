@@ -1,0 +1,2869 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/contributing/">
+      
+      
+      
+      
+        <link rel="prev" href="../architecture/">
+      
+      
+        <link rel="next" href="../roadmap/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Contributing - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Contributing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Set up
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Set up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#smaller-faster-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Smaller, faster builds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#find-your-way-around" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Find your way around
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#everyday-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Everyday commands
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Everyday commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tests-on-real-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests on real data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#python-bindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python bindings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#javascript-and-webassembly" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        JavaScript and WebAssembly
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#r-bindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        R bindings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rust-you-will-meet-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rust you will meet here
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-something-goes-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When something goes wrong
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-opening-a-pull-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Before opening a pull request
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keep-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keep learning
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#minimum-supported-rust-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Minimum supported Rust version
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guidelines" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Guidelines
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#netcdf-and-hdf5-dependency-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NetCDF and HDF5 dependency updates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changelog" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Changelog
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#release-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Release notes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Documentation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Set up
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Set up">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#smaller-faster-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Smaller, faster builds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#find-your-way-around" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Find your way around
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#everyday-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Everyday commands
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Everyday commands">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tests-on-real-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tests on real data
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#python-bindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python bindings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#javascript-and-webassembly" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        JavaScript and WebAssembly
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#r-bindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        R bindings
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rust-you-will-meet-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rust you will meet here
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-something-goes-wrong" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When something goes wrong
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-opening-a-pull-request" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Before opening a pull request
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keep-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keep learning
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#minimum-supported-rust-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Minimum supported Rust version
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#guidelines" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Guidelines
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#netcdf-and-hdf5-dependency-updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        NetCDF and HDF5 dependency updates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#changelog" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Changelog
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#release-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Release notes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Documentation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="contributing">Contributing</h1>
+<p>Contributions are welcome, and you do not need to know Rust to make one. Bug reports with a file
+that terrio reads differently from GDAL are especially useful, and the documentation, the Python
+package's tests and the comparison scripts are mostly Markdown and Python.</p>
+<p>If you are new to Rust, this page takes you from installing it to opening a pull request. A
+first change can be small: look for
+<a href="https://github.com/opengeos/terrio/labels/good%20first%20issue">good first issues</a>, or open an
+issue to talk through what you have in mind before starting anything large.</p>
+<h2 id="set-up">Set up</h2>
+<ol>
+<li>
+<p>Install Rust with <a href="https://rustup.rs">rustup</a>, which also installs Cargo (Rust's build tool
+   and package manager), <code>rustfmt</code> (the formatter) and Clippy (the linter). terrio's default build
+   compiles no C code, but Rust links with your system's linker:</p>
+<ul>
+<li>Linux: a C compiler package, such as <code>build-essential</code> on Debian and Ubuntu</li>
+<li>macOS: <code>xcode-select --install</code></li>
+<li>Windows: the Visual Studio build tools, which the rustup installer offers</li>
+</ul>
+</li>
+<li>
+<p>Get the code and check that it builds. To open a pull request later, fork the repository on
+   GitHub and clone your fork in place of the URL below.</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/opengeos/terrio
+<span class="nb">cd</span><span class="w"> </span>terrio
+cargo<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span>terrio-cli<span class="w"> </span>--<span class="w"> </span>info<span class="w"> </span>crates/terrio/tests/data/float_reads/byte.tif
+</code></pre></div>
+<p>The first build downloads and compiles every dependency, so expect it to take several minutes.
+Later builds only recompile what changed. If it prints the file's driver, size and bands, your
+setup works.</p>
+</li>
+<li>
+<p>Optionally, install <a href="https://rust-analyzer.github.io">rust-analyzer</a> for your editor. It shows
+   types and errors as you type and jumps to definitions, which helps when reading unfamiliar code.</p>
+</li>
+</ol>
+<h3 id="smaller-faster-builds">Smaller, faster builds</h3>
+<p>terrio has many format codecs, so its build directory, <code>target/</code>, takes gigabytes. These settings
+make it smaller by leaving out debug symbols, and limit the CPU cores a build uses. They are worth
+adding to your shell's profile:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">CARGO_PROFILE_DEV_DEBUG</span><span class="o">=</span><span class="m">0</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">CARGO_PROFILE_TEST_DEBUG</span><span class="o">=</span><span class="m">0</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">CARGO_BUILD_JOBS</span><span class="o">=</span><span class="m">2</span><span class="w">  </span><span class="c1"># raise this if your machine has cores and memory to spare</span>
+</code></pre></div>
+<p>Remove the first two when you want to step through the code in a debugger.</p>
+<h2 id="find-your-way-around">Find your way around</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/terrio/src</code></td>
+<td>The library, where most changes belong</td>
+</tr>
+<tr>
+<td><code>crates/terrio/src/drivers</code></td>
+<td>File formats, with vector formats in <code>drivers/vector</code></td>
+</tr>
+<tr>
+<td><code>crates/terrio/src/ops</code></td>
+<td>Operations such as mosaic, contour and DEM analysis</td>
+</tr>
+<tr>
+<td><code>crates/terrio/tests</code></td>
+<td>Integration tests, with small test files in <code>tests/data</code></td>
+</tr>
+<tr>
+<td><code>crates/terrio-crs</code></td>
+<td>Coordinate systems, transformations and datum grids</td>
+</tr>
+<tr>
+<td><code>crates/terrio-cli</code></td>
+<td>The <code>terrio</code> command, with one file per command group in <code>src/cmd</code></td>
+</tr>
+<tr>
+<td><code>python</code></td>
+<td>Python bindings (PyO3) and the Python package</td>
+</tr>
+<tr>
+<td><code>js</code></td>
+<td>WebAssembly bindings (wasm-bindgen) and the npm package</td>
+</tr>
+<tr>
+<td><code>scripts</code></td>
+<td>Test data downloads and comparisons with GDAL</td>
+</tr>
+</tbody>
+</table>
+<p>The repository is a Cargo <em>workspace</em>: several <em>crates</em> (Rust packages) that build together. Most
+commands below take <code>-p NAME</code> to work on one crate, which is much faster than the whole workspace.</p>
+<p>Algorithms go in <code>crates/terrio</code>; the command line and the language bindings stay thin wrappers
+around them. A new operation should be available from each of them where it applies.</p>
+<h2 id="everyday-commands">Everyday commands</h2>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find compile errors quickly, without building</td>
+<td><code>cargo check -p terrio</code></td>
+</tr>
+<tr>
+<td>Run the command-line tool</td>
+<td><code>cargo run -p terrio-cli -- info FILE</code></td>
+</tr>
+<tr>
+<td>Run one integration test file</td>
+<td><code>cargo test -p terrio --test merged stac_geozarr::</code></td>
+</tr>
+<tr>
+<td>Run tests whose names contain a word</td>
+<td><code>cargo test -p terrio --test merged stac_geozarr::stac_items</code></td>
+</tr>
+<tr>
+<td>Show what passing tests print</td>
+<td><code>cargo test -p terrio --test merged stac_geozarr:: -- --nocapture</code></td>
+</tr>
+<tr>
+<td>Format the code</td>
+<td><code>cargo fmt --all</code></td>
+</tr>
+<tr>
+<td>Lint, treating warnings as errors</td>
+<td><code>cargo clippy --workspace --all-targets -- -D warnings</code></td>
+</tr>
+<tr>
+<td>Open the API documentation</td>
+<td><code>cargo doc -p terrio --no-deps --open</code></td>
+</tr>
+</tbody>
+</table>
+<p>Arguments after a lone <code>--</code> go to your program or test runner rather than to Cargo. Debug builds
+are slow to run: add <code>--release</code> when you time something or process a large file.</p>
+<p>While editing, repeat <code>cargo check</code> and the tests closest to your change. Leave the whole workspace
+for the end.</p>
+<p>terrio's integration tests (<code>crates/terrio/tests/*.rs</code>) are modules of one test binary, <code>merged</code>
+(<code>tests/merged/main.rs</code>): run one file's tests with <code>--test merged &lt;file&gt;::</code>. A file that sets driver
+allow-lists, environment variables, configuration or CRS settings (grid paths, network), reads
+process-wide counters, installs a global allocator, measures the process's memory, runs its own test
+binary again, or is run by name (CI, docs, scripts) is a binary of its own instead (a
+<code>[[test]]</code> of <code>crates/terrio/Cargo.toml</code>, run with <code>--test &lt;file&gt;</code>). Add a new file to one of the
+two; a test checks that each file is built once.</p>
+<h3 id="tests-on-real-data">Tests on real data</h3>
+<p>Tests that read files too large for the repository look for them in the directory named by
+<code>TERRIO_TEST_DATA</code>, and <strong>pass without checking anything when it is not set</strong>. So a passing
+<code>cargo test</code> does not cover them. To run them, download the data once, outside the repository, and
+point the tests at it. The download is large, and GDAL's command-line tools are needed to derive
+the copies in other formats (see <a href="../testing/">Testing Against GDAL</a>).</p>
+<div class="highlight"><pre><span></span><code>scripts/fetch_test_data.sh<span class="w"> </span>../terrio-data
+<span class="nv">TERRIO_TEST_DATA</span><span class="o">=</span>../terrio-data<span class="w"> </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>--test<span class="w"> </span>merged<span class="w"> </span>geopackage::
+</code></pre></div>
+<h3 id="python-bindings">Python bindings</h3>
+<p>Use a virtual environment, and run <code>maturin develop</code> again after every change to Rust code. Python
+does not see your change until you do.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate
+pip<span class="w"> </span>install<span class="w"> </span>maturin<span class="w"> </span>pytest
+<span class="nb">cd</span><span class="w"> </span>python
+maturin<span class="w"> </span>develop
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_blend.py
+</code></pre></div>
+<p>On Windows, activate the environment with <code>.venv\Scripts\activate.bat</code> in cmd or
+<code>.venv\Scripts\Activate.ps1</code> in PowerShell.</p>
+<p>If maturin reports that both <code>VIRTUAL_ENV</code> and <code>CONDA_PREFIX</code> are set, run <code>conda deactivate</code> until
+no conda environment is active, then activate the virtual environment again. Some test files
+compare with other libraries such as rasterio and xarray; the <code>python</code> job of
+<code>.github/workflows/ci.yml</code> lists what to install to run them all.</p>
+<h3 id="javascript-and-webassembly">JavaScript and WebAssembly</h3>
+<div class="highlight"><pre><span></span><code>rustup<span class="w"> </span>target<span class="w"> </span>add<span class="w"> </span>wasm32-unknown-unknown
+cargo<span class="w"> </span>install<span class="w"> </span>wasm-pack
+wasm-pack<span class="w"> </span>build<span class="w"> </span>js<span class="w"> </span>--target<span class="w"> </span>nodejs<span class="w"> </span>--out-dir<span class="w"> </span>pkg-node<span class="w"> </span>--out-name<span class="w"> </span>terrio<span class="w"> </span>--no-opt
+node<span class="w"> </span>--test<span class="w"> </span>js/tests/node.test.mjs
+</code></pre></div>
+<h3 id="r-bindings">R bindings</h3>
+<p>The R package lives in <code>r/</code>; its Rust crate, <code>r/src/rust</code>, is a separate Cargo workspace.</p>
+<div class="highlight"><pre><span></span><code>R<span class="w"> </span>CMD<span class="w"> </span>INSTALL<span class="w"> </span>r
+Rscript<span class="w"> </span>-e<span class="w"> </span><span class="s1">'testthat::test_local("r")'</span>
+</code></pre></div>
+<p>The crate's <code>Cargo.lock</code> is generated from the root one by <code>r/tools/sync-lock.sh</code>, which
+<code>R CMD INSTALL</code> runs; it is not committed. <code>r/tools/vendor.R</code> builds the CRAN tarball, with
+the crate's dependencies vendored. The R workflow is not a required check: if a core change
+breaks it, mention it in the pull request and the R maintainers will follow up.</p>
+<h2 id="rust-you-will-meet-here">Rust you will meet here</h2>
+<p>You can get a long way with chapters 1 to 10 of <a href="https://doc.rust-lang.org/book/">the Rust Book</a>.
+A few things come up constantly in terrio:</p>
+<ul>
+<li><strong>Errors are values.</strong> Functions that can fail return <code>terrio::Result&lt;T&gt;</code>, which holds either a
+  <code>T</code> or a <a href="https://docs.rs/terrio/latest/terrio/enum.Error.html"><code>terrio::Error</code></a>, and <code>?</code> returns
+  the error to the caller. Files can be malformed, so library code should return an error rather
+  than panic on bad input, which means no <code>unwrap()</code> or indexing that input can make fail. Tests
+  may use <code>unwrap()</code> freely.</li>
+<li><strong>Ownership and borrowing.</strong> A value has one owner, and <code>&amp;value</code> lends it without copying. Most
+  beginner compile errors are about this. When the compiler says a value was moved, try lending it
+  before you reach for <code>.clone()</code>: rasters can be large.</li>
+<li><strong>Features.</strong> Cargo features switch parts of the library on and off, as in
+  <code>#[cfg(feature = "parquet")]</code>. A plain <code>cargo build</code> turns on the default ones; use
+  <code>--features ndarray</code> to add another, and <code>--no-default-features</code> to start from none.</li>
+<li><strong>Doc comments.</strong> <code>///</code> documents the item below it and <code>//!</code> the enclosing file. Their Markdown
+  becomes the API documentation, and code blocks in them are compiled and run as tests.</li>
+<li><strong>Where tests live.</strong> A test is a function marked <code>#[test]</code>. Tests of private code sit next to it
+  in a <code>#[cfg(test)] mod tests</code> block; those in <code>crates/*/tests</code> use the public API as a user would.
+  Each file in <code>tests/</code> is compiled separately, and copying the shape of a neighboring test is a
+  good way to start.</li>
+</ul>
+<h2 id="when-something-goes-wrong">When something goes wrong</h2>
+<p>Read the compiler's errors from the top, because later ones are often caused by the first. They
+usually say what to change, and <code>rustc --explain E0382</code> expands on any error code.</p>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means and what to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A warning fails CI or pre-commit</td>
+<td><code>-D warnings</code> makes every warning an error. Fix it; <code>cargo clippy --fix --allow-dirty</code> applies the suggestions it is sure of. Read the resulting diff.</td>
+</tr>
+<tr>
+<td><code>missing documentation for ...</code></td>
+<td>Every public item needs a <code>///</code> comment.</td>
+</tr>
+<tr>
+<td><code>use of a disallowed method</code>, about rayon</td>
+<td>Rayon's own thread pool hangs in forked processes. Use the functions of <code>crates/terrio/src/par.rs</code>, as the message says.</td>
+</tr>
+<tr>
+<td>A dependency fails to build for <code>wasm32</code>, or asks for a C compiler</td>
+<td>It needs C or something the browser does not have. Find a pure Rust crate, or put the code that needs it behind a feature or <code>#[cfg(not(target_arch = "wasm32"))]</code>.</td>
+</tr>
+<tr>
+<td>An error only with <code>cargo +1.90</code></td>
+<td>You used something newer than the <a href="#minimum-supported-rust-version">minimum supported Rust version</a>. Rewrite it for Rust 1.90.</td>
+</tr>
+<tr>
+<td><code>Blocking waiting for file lock on build directory</code></td>
+<td>Another Cargo command, often your editor's rust-analyzer, is running. Wait for it.</td>
+</tr>
+<tr>
+<td>The disk fills up</td>
+<td><code>cargo clean</code> deletes <code>target/</code>. The next build starts again from the beginning.</td>
+</tr>
+</tbody>
+</table>
+<p>Stuck? Open your pull request anyway and ask in it. Saying what you tried is enough, and nobody
+expects a first Rust change to be perfect.</p>
+<h2 id="before-opening-a-pull-request">Before opening a pull request</h2>
+<p>Work on a branch, and run this for every change. It checks whitespace, TOML, YAML and JSON, and
+Rust formatting and lints when Rust files changed. Install it once with <code>pip install pre-commit</code>.</p>
+<div class="highlight"><pre><span></span><code>pre-commit<span class="w"> </span>run<span class="w"> </span>--all-files
+</code></pre></div>
+<p>Add these for every Rust change:</p>
+<div class="highlight"><pre><span></span><code>cargo<span class="w"> </span>fmt<span class="w"> </span>--all
+cargo<span class="w"> </span>clippy<span class="w"> </span>--workspace<span class="w"> </span>--all-targets<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
+cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--workspace
+</code></pre></div>
+<p>Then run what applies to your change:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">TERRIO_TEST_DATA</span><span class="o">=</span>../terrio-data<span class="w"> </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--workspace<span class="w">    </span><span class="c1"># drivers and operations, on real data</span>
+cargo<span class="w"> </span>build<span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>--target<span class="w"> </span>wasm32-unknown-unknown<span class="w">     </span><span class="c1"># library changes: it must build for the web</span>
+<span class="nv">RUSTDOCFLAGS</span><span class="o">=</span><span class="s2">"-D warnings"</span><span class="w"> </span>cargo<span class="w"> </span>doc<span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>--no-deps<span class="w">  </span><span class="c1"># new or changed public items</span>
+cargo<span class="w"> </span>audit<span class="w">                                               </span><span class="c1"># dependency changes (cargo install cargo-audit)</span>
+cargo<span class="w"> </span>+1.90<span class="w"> </span>check<span class="w"> </span>--workspace<span class="w"> </span>--all-targets<span class="w">               </span><span class="c1"># new language features or dependencies</span>
+</code></pre></div>
+<p>The last one needs a one-time install: <code>rustup toolchain install 1.90</code>.</p>
+<p><code>cargo audit</code> reads <code>.cargo/audit.toml</code> and fails on any known vulnerability in <code>Cargo.lock</code> or
+<code>fuzz/Cargo.lock</code>.</p>
+<p>Continuous integration runs the cargo commands on Linux for pull requests. When a pull request
+changes only documentation, it skips them and checks only the site build, license headers and
+advisories (see the CI table in <a href="../testing/">testing</a>). If you cannot run one locally, say so in
+the description; a red check on your pull request is a normal way to find out what to fix. The job's log shows the
+exact command that failed, so you can repeat it locally.</p>
+<p>Changes to the optional GDAL backend need GDAL installed (<code>pkg-config gdal</code> must find it):</p>
+<div class="highlight"><pre><span></span><code>cargo<span class="w"> </span>clippy<span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>-p<span class="w"> </span>terrio-cli<span class="w"> </span>--all-targets<span class="w"> </span>--features<span class="w"> </span>gdal<span class="w"> </span>--<span class="w"> </span>-D<span class="w"> </span>warnings
+<span class="nv">TERRIO_TEST_DATA</span><span class="o">=</span>../terrio-data<span class="w"> </span>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>-p<span class="w"> </span>terrio-cli<span class="w"> </span>--features<span class="w"> </span>gdal
+</code></pre></div>
+<p>In the description, say what now behaves differently, how you checked it and any limits you know
+about. The pull request template has a section for each.</p>
+<h2 id="keep-learning">Keep learning</h2>
+<ul>
+<li><a href="https://doc.rust-lang.org/book/">The Rust Book</a>, the standard introduction</li>
+<li><a href="https://doc.rust-lang.org/rust-by-example/">Rust by Example</a>, the same ground through short
+  programs</li>
+<li><a href="https://rustlings.rust-lang.org">Rustlings</a>, small exercises to fix</li>
+<li><a href="https://doc.rust-lang.org/cargo/">The Cargo Book</a>, for workspaces, features and profiles</li>
+<li><a href="https://rust-lang.github.io/rust-clippy/master/">The Clippy lint list</a>, which explains each lint</li>
+</ul>
+<h2 id="minimum-supported-rust-version">Minimum supported Rust version</h2>
+<p>terrio builds with Rust 1.90 and later: the <code>rust-version</code> of <code>Cargo.toml</code>, checked by the
+<code>msrv</code> CI job. The minimum is raised only when a dependency or a language feature needs it, never
+to a Rust release less than six months old, and from 1.0 on only in a minor release. The CI job,
+<code>Cargo.toml</code>, the crate documentation and this page change together.</p>
+<h2 id="guidelines">Guidelines</h2>
+<ul>
+<li>Compare with GDAL. A driver or operation change should come with a comparison on real files
+  (see <a href="../testing/">Testing Against GDAL</a>) and tests holding GDAL's values.</li>
+<li>Stay pure Rust. New dependencies must not need a C toolchain, and the library must keep building
+  for WebAssembly. The optional <code>gdal</code> feature is the one exception.</li>
+<li>Document every public item (<code>#![warn(missing_docs)]</code>), with a <code>no_run</code> example on entry points.</li>
+<li>Name things as GDAL does: driver short names, option names in kebab case.</li>
+<li>Credit what you port. terrio follows the <a href="https://reuse.software">REUSE specification</a>, checked
+  in CI with <code>reuse lint</code>. A file translated or adapted from another project's source files
+  starts with SPDX headers: those files' copyright lines, copied verbatim, then the copyright
+  line of terrio's <code>LICENSE</code>, the <code>SPDX-License-Identifier</code> of the licenses that apply, and the
+  source files it derives from, with the version. A file written to match another program's
+  behavior without translating its code says so in a comment instead.
+  Add the project to every applicable <code>NOTICE</code> file (the root <code>NOTICE</code> and any crate-local
+  <code>NOTICE</code>, such as <code>crates/terrio-crs/NOTICE</code>) and <a href="../acknowledgements/">Acknowledgements</a>, and
+  data files from elsewhere to <code>REUSE.toml</code>.
+  Use published algorithms, independently recorded executable behavior, or source whose license
+  permits the intended adaptation. Do not copy or translate GPL, LGPL or other incompatibly
+  licensed source into Terrio's MIT files. Separately licensed adaptations, such as the existing
+  MPL-2.0 Eigen file, retain their own license; adding one requires maintainer agreement on its
+  scope and distribution obligations. Check the actual source file and its antecedents, even
+  within a permissively licensed project.</li>
+</ul>
+<h2 id="netcdf-and-hdf5-dependency-updates">NetCDF and HDF5 dependency updates</h2>
+<p>Upgrade <code>netcdf-reader</code> and Terrio's direct <code>hdf5-reader</code> together on compatible release lines.
+<code>multidim::netcdf</code> passes shared storage between them, so incompatible reader versions fail to
+compile even if each crate builds on its own. Dependabot groups this pair, including major
+updates, separately from the general Cargo group.</p>
+<p>The optional <code>hecras</code> feature remains enabled by default. Its <code>ras-commander-fast-hdf</code> engine
+owns its HDF5 reader and may pin an older version. Temporary duplicate HDF5 dependencies are
+allowed: do not hold the direct reader updates for an engine release or pass reader-specific
+types across the engine boundary. Reunify versions when upstream supports the newer reader.
+Check both the default build and NetCDF/HDF5 without HEC-RAS, as described in
+<a href="../testing/#netcdf-and-hdf5-reader-compatibility">Testing</a>.</p>
+<h2 id="changelog">Changelog</h2>
+<p>Pull requests do not edit <code>CHANGELOG.md</code>. Each one would add its entry at the top of the
+<code>Unreleased</code> section, so every merge left the other open pull requests in conflict there. Instead,
+open the pull request description with a paragraph stating the change a user sees, written the way
+a changelog entry reads: what behaves differently now, and what it did before when that was a bug.</p>
+<p>The release pull request (titled <code>Release X.Y.Z</code>) writes the version's section. Draft it from the
+pull requests merged since the last release, then edit the entries into the changelog's style:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts/draft_changelog.py<span class="w"> </span>--version<span class="w"> </span>X.Y.Z
+</code></pre></div>
+<p>The script reads the pull request numbers from the commit subjects since the last <code>v*</code> tag, takes
+the first paragraph of each description, leaves out <code>ci</code>, <code>chore</code>, <code>build</code> and <code>test</code> pull
+requests, and groups the rest by the type of their title. It needs an authenticated <code>gh</code> and a
+clone with full history and tags. Rename <code>Unreleased</code> to the version's heading, merge the draft
+into it, and drop drafted entries that an entry already there covers: pull requests merged before
+this rule still wrote their own entries. The <code>Changelog</code> CI check fails a pull request that changes
+<code>CHANGELOG.md</code> unless its title is <code>Release X.Y.Z</code>.</p>
+<p>The release pull request also brings <code>fuzz/Cargo.lock</code>, the fuzz targets' lockfile, to the versions
+of <code>Cargo.lock</code>, so that the targets fuzz the dependencies the release ships:</p>
+<div class="highlight"><pre><span></span><code>cp<span class="w"> </span>Cargo.lock<span class="w"> </span>fuzz/Cargo.lock
+cargo<span class="w"> </span>update<span class="w"> </span>--manifest-path<span class="w"> </span>fuzz/Cargo.toml<span class="w"> </span>--workspace
+</code></pre></div>
+<p>Dependency updates can leave it at older versions in between: CI fails it only when it no longer
+matches the manifests or pins a vulnerable version.</p>
+<h2 id="release-notes">Release notes</h2>
+<p>The release workflow publishes notes generated from the merged pull requests. Edit the release
+after it is published to end its notes with a <strong>Credits</strong> section naming the projects whose code
+that release ports or adapts (GDAL, PROJ, PDAL, JTS and others), the features that came from
+each, a link to <code>NOTICE</code>, and a link to
+<a href="https://gdal.org/en/stable/sponsors/index.html">sponsoring GDAL</a>; release announcements carry
+the same credits. Describe terrio as running without installing GDAL, not as being free of GDAL:
+its commands follow GDAL's and many of its algorithms are ports of GDAL code.</p>
+<h2 id="documentation">Documentation</h2>
+<p>The site is built with <a href="https://zensical.org">Zensical</a>:</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>venv<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12
+uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements_docs.txt
+.venv/bin/zensical<span class="w"> </span>serve
+</code></pre></div>
+<p>On Windows, use <code>.venv\Scripts\zensical.exe serve</code> for the last command.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../architecture/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Architecture">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Architecture
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../roadmap/" class="md-footer__link md-footer__link--next" aria-label="Next: Roadmap">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Roadmap
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

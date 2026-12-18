@@ -1,0 +1,3118 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/point-clouds/">
+      
+      
+      
+      
+        <link rel="prev" href="../multidim/">
+      
+      
+        <link rel="next" href="../hecras/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Point Clouds - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Point Clouds
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ept-local-or-remote" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        EPT, local or remote
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="EPT, local or remote">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#appending-to-an-ept-dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Appending to an EPT dataset
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ply-and-e57" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PLY and E57
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#larger-than-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Larger than memory
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waveforms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Waveforms
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-inputs-and-directories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        File inputs and directories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#filters" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Filters
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Filters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#csf-directory-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CSF directory input
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#copc-local-or-remote" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        COPC, local or remote
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Command line
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#library" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Library
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../jts-provenance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#ept-local-or-remote" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        EPT, local or remote
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="EPT, local or remote">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#appending-to-an-ept-dataset" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Appending to an EPT dataset
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ply-and-e57" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PLY and E57
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#larger-than-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Larger than memory
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#waveforms" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Waveforms
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#file-inputs-and-directories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        File inputs and directories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#filters" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Filters
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Filters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#csf-directory-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CSF directory input
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#copc-local-or-remote" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        COPC, local or remote
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Command line
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#library" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Library
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="point-clouds">Point Clouds</h1>
+<p>terrio reads and writes lidar and laser scan point clouds in pure Rust:</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Format</th>
+<th>Read</th>
+<th>Write</th>
+<th>Extensions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAS</td>
+<td>ASPRS LAS 1.0 to 1.4, point formats 0 to 10, full waveforms</td>
+<td>✓</td>
+<td>✓</td>
+<td>las</td>
+</tr>
+<tr>
+<td>LAZ</td>
+<td>LASzip-compressed LAS (chunked, layered, and LASzip 1.x's unchunked compressor)</td>
+<td>✓</td>
+<td>✓</td>
+<td>laz</td>
+</tr>
+<tr>
+<td>COPC</td>
+<td>Cloud Optimized Point Cloud</td>
+<td>✓</td>
+<td>✓</td>
+<td>copc.laz</td>
+</tr>
+<tr>
+<td>EPT</td>
+<td>Entwine Point Tile (LASzip, binary and Zstandard tiles), local or remote</td>
+<td>✓</td>
+<td>✓</td>
+<td>ept.json</td>
+</tr>
+<tr>
+<td>PLY</td>
+<td>Polygon File Format, ASCII and binary (the vertices)</td>
+<td>✓</td>
+<td>✓</td>
+<td>ply</td>
+</tr>
+<tr>
+<td>E57</td>
+<td>ASTM E2807 laser scans (every scan, posed)</td>
+<td>✓</td>
+<td>✓</td>
+<td>e57</td>
+</tr>
+</tbody>
+</table>
+<p>Every dimension is read, extra bytes included (every type, scaled, arrays, several extra-bytes
+records), with the VLRs and EVLRs and the CRS from the OGC WKT record or the GeoTIFF GeoKeys
+(compound CRSs are split into their horizontal and vertical parts). Points are held in columns,
+one typed array per dimension, named as laspy names them: <code>x</code>, <code>y</code>, <code>z</code> (with the scale and
+offset applied), <code>intensity</code>, <code>return_number</code>, <code>number_of_returns</code>, <code>classification</code>,
+<code>scan_angle_rank</code> or <code>scan_angle</code>, <code>gps_time</code>, <code>red</code>, <code>green</code>, <code>blue</code>, <code>nir</code>...</p>
+<p>LASzip comes from the pure-Rust <a href="https://crates.io/crates/laz"><code>laz</code></a> crate, the codec of laspy's
+<code>lazrs</code> backend; terrio reads and writes the LAS container and the COPC structures itself. E57
+files are read and written with the pure-Rust <a href="https://crates.io/crates/e57"><code>e57</code></a> crate, and
+triangulations come from <a href="https://crates.io/crates/delaunator"><code>delaunator</code></a>.</p>
+<p>Dimensions that are not LAS's are named as PDAL names them, in snake case: <code>normal_x</code>,
+<code>spherical_range</code>, <code>origin_id</code>. PLY properties named like PDAL's dimensions, in any case (<code>red</code>,
+<code>Intensity</code>, <code>returnnumber</code>, <code>nx</code>), take terrio's names; others keep theirs.</p>
+<h2 id="ept-local-or-remote">EPT, local or remote</h2>
+<p>An EPT dataset is an octree of tiles with its hierarchy in JSON pages. terrio reads it as PDAL's
+<code>readers.ept</code> does: a read walks the hierarchy through the nodes that overlap <code>--bounds</code>, down
+to the depth <code>--resolution</code> needs (or <code>--max-level</code>), and fetches the tiles it selects in
+parallel. Remote datasets (<code>https://</code>, <code>s3://</code>) are read in place:</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span>s3://usgs-lidar-public/WI_8County_Columbia_2020/ept.json<span class="w">   </span><span class="c1"># 11.5 billion points</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>https://s3-us-west-2.amazonaws.com/usgs-lidar-public/WI_8County_Columbia_2020/ept.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>sub.laz<span class="w"> </span>--bounds<span class="w"> </span>-9951440.5<span class="w"> </span><span class="m">5382600</span><span class="w"> </span>-9951140.5<span class="w"> </span><span class="m">5382900</span><span class="w"> </span>--resolution<span class="w"> </span><span class="m">2</span>
+<span class="c1"># the same 347 376 points as PDAL's readers.ept, in 10 s</span>
+</code></pre></div>
+<p>Writing an EPT dataset (an output named <code>ept.json</code>, or an <code>ept://</code> path) builds the same octree
+as a COPC file's (a cube around the points, each node an even sample of one point per cell of a
+128³ grid, down to nodes of at most 100 000 points), in bounded memory, and writes each node as a
+LASzip file (Entwine's default), binary records in the schema's order or Zstandard-compressed
+records (<code>--ept-data-type laszip|binary|zstandard</code>), the hierarchy as a JSON page and <code>ept.json</code>
+with PDAL's dimension names:</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>convert<span class="w"> </span>madison.copc.laz<span class="w"> </span>madison-ept/ept.json<span class="w">        </span><span class="c1"># 4.07 million points, 12 s</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>tile-ept/ept.json<span class="w"> </span>--ept-data-type<span class="w"> </span>binary
+</code></pre></div>
+<p>PDAL's <code>readers.ept</code> reads the result as it reads the source, every dimension of every point
+(binary tiles: x, y and z as PDAL 2.9 rounds them; Zstandard tiles need a PDAL built with
+Zstandard).</p>
+<h3 id="appending-to-an-ept-dataset">Appending to an EPT dataset</h3>
+<p><code>--append</code> adds the points of a file to an existing EPT dataset, in place, as Entwine does when
+it builds into an existing output (terrio's datasets, Entwine's and others', in any data type):</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># A dataset built from the first tile, its cube the bounds of all the tiles</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile-1.laz<span class="w"> </span>tiles-ept/ept.json<span class="w"> </span>--ept-bounds<span class="w"> </span><span class="m">635577</span><span class="w"> </span><span class="m">848882</span><span class="w"> </span><span class="m">406</span><span class="w"> </span><span class="m">639004</span><span class="w"> </span><span class="m">853538</span><span class="w"> </span><span class="m">616</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile-2.laz<span class="w"> </span>tiles-ept/ept.json<span class="w"> </span>--append
+terrio<span class="w"> </span>convert<span class="w"> </span>tile-3.laz<span class="w"> </span>tiles-ept/ept.json<span class="w"> </span>--append<span class="w"> </span>--t-srs<span class="w"> </span>EPSG:2992<span class="w">   </span><span class="c1"># reprojected first</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>other-ept/ept.json<span class="w"> </span>tiles-ept/ept.json<span class="w"> </span>--append<span class="w">            </span><span class="c1"># a merge</span>
+</code></pre></div>
+<p>The dataset's cube (<code>bounds</code> in <code>ept.json</code>) does not change: points outside it are refused and
+the dataset is left as it was, which is why a dataset that will take more files is written with
+<code>--ept-bounds</code> covering them all (Entwine's <code>--bounds</code>; the cube is the cube around those
+bounds). The new points go down the octree as the writer's do: each node keeps the first new
+point to land in each free cell of its <code>span</code>³ grid and passes the others to its children; a leaf
+(a node without children) takes all the points that reach it until it holds more than 100 000,
+and is then split, its points placed again as a node and children of their own. Every node keeps
+the points it had, so reads by bounds return the same points as a dataset built from all the
+files at once; reads by resolution return as many points per level, but not the same sample.</p>
+<p>The points take the dataset's schema, as when an EPT dataset is written: dimensions the dataset
+has and the points do not are written as zeros, and those the points have and the dataset does
+not are dropped, with a warning. <code>ept.json</code>'s <code>points</code> and <code>boundsConforming</code> are updated, and the
+schema's statistics (<code>count</code>, <code>minimum</code>, <code>maximum</code>, <code>mean</code>, <code>variance</code>, <code>stddev</code>, <code>counts</code>) when
+it has them. Each file appended is an entry of the source list, <code>ept-sources/manifest.json</code> (or
+Entwine 1's <code>list.json</code>), with its own metadata file, and its points' <code>OriginId</code> (when the schema
+has one) is its position in the list. A dataset without a source list gets one, starting with an
+entry for the points already there (one per <code>OriginId</code> of theirs).</p>
+<p>An append writes the tiles it changes or adds, the hierarchy pages it changes, the source list
+and <code>ept.json</code> in a directory of their own in the dataset's (<code>.terrio-ept-append-N</code>), each synced
+to disk, then a <code>COMMITTED</code> marker, then moves them into place: the tiles first, then the source
+metadata and list, the hierarchy pages (the root page last) and <code>ept.json</code> last. An append
+interrupted before the marker leaves the dataset as it was; one interrupted while the files are
+moved is completed by the next append, which moves the remaining ones in. Readers that open the
+dataset while the files move may see the new tiles with the previous hierarchy. A lock on the file
+<code>.terrio-ept-append.lock</code> keeps to one append at a time; the system releases it when the process
+ends, so an interrupted append leaves none held. The options that shape a new dataset
+(<code>--ept-bounds</code>, <code>--ept-data-type</code>, <code>--point-format</code>, <code>--scale</code>, <code>--offset</code>) are refused with <code>--append</code>. The points are spilled to a temporary file (in <code>TMPDIR</code>) and placed one node at a time,
+the points of each child in memory or in a temporary file of their own, so memory stays bounded
+whatever the number of points appended (the hierarchy is held whole). In Rust, <code>append_points</code>
+and <code>EptAppender</code> (chunks of points written as they come); in Python, <code>terrio.append_points</code> and
+<code>convert_points(..., append=True)</code>.</p>
+<h2 id="ply-and-e57">PLY and E57</h2>
+<p>PLY files are read and written as PDAL's <code>readers.ply</code> and <code>writers.ply</code> do: <code>x</code>, <code>y</code> and <code>z</code> as
+float64, other properties with their PLY type; terrio writes PDAL's names (<code>returnnumber</code>,
+<code>gpstime</code>) and sized types (<code>uint8</code>), in ASCII by default (<code>--ply-encoding
+binary_little_endian</code> for binary). Unlike PDAL's ASCII writer, which keeps 6 significant digits
+by default, terrio writes as many digits as needed to read the same values back
+(<code>--ply-precision N</code> for N decimals).</p>
+<p>E57 files are read as PDAL's <code>readers.e57</code> reads them: the points of every scan with its pose
+applied, <code>x</code>, <code>y</code> and <code>z</code> from spherical coordinates when needed, colours and intensities scaled
+to 16 bits by <code>65535 / (limit max - limit min)</code> (colours of 0 to 255 become 0 to 65535). Written
+E57 files have one scan, intensities and colours of 0 to 65535, normals in the <code>nor</code> extension
+and the other dimensions in terrio's own.</p>
+<h2 id="larger-than-memory">Larger than memory</h2>
+<p><code>terrio convert</code> (to every point cloud format: LAS, LAZ, COPC, PLY, E57 and EPT), <code>terrio info
+--stats</code>, <code>terrio grid</code> (the statistics), <code>terrio filter range</code> and <code>terrio filter expression</code> read
+and write points in chunks (<code>--chunk-points</code>, a million by default), so their memory does not grow
+with the file. <code>terrio filter hexbin</code> also reads points in chunks (<code>--chunk-points</code>), keeping a
+count per occupied hexagon, so its memory grows with the number of occupied hexagons rather than
+the point count. On a 3.05 GB LAS file of 101.7 million points:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th style="text-align: right;">Time</th>
+<th style="text-align: right;">Peak memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>terrio info big.las --stats</code></td>
+<td style="text-align: right;">18.5 s</td>
+<td style="text-align: right;">66 MB</td>
+</tr>
+<tr>
+<td><code>terrio convert big.las big.laz</code></td>
+<td style="text-align: right;">139 s</td>
+<td style="text-align: right;">117 MB</td>
+</tr>
+<tr>
+<td><code>terrio convert big.laz big.copc.laz</code></td>
+<td style="text-align: right;">267 s</td>
+<td style="text-align: right;">251 MB</td>
+</tr>
+<tr>
+<td><code>terrio grid big.las dsm.tif --tr 5 --stat max</code></td>
+<td style="text-align: right;">25 s</td>
+<td style="text-align: right;">769 MB (the 5001 × 5001 grid)</td>
+</tr>
+<tr>
+<td><code>terrio filter range big.laz ground.laz --limits "Classification[2:2]"</code></td>
+<td style="text-align: right;">73 s</td>
+<td style="text-align: right;">120 MB</td>
+</tr>
+<tr>
+<td>PDAL <code>writers.gdal</code>, the same grid (identical)</td>
+<td style="text-align: right;">52 s</td>
+<td style="text-align: right;">6.3 GB</td>
+</tr>
+</tbody>
+</table>
+<p>COPC files and EPT datasets written in chunks spill the points to a temporary file (in <code>TMPDIR</code>),
+then build the octree one node of a coarse level at a time: the octree is the one built in
+memory. E57 files are written packet by packet as the points come (converting the 4.07 million
+points of USGS 3DEP Madison to E57 takes 59 MB, against 207 MB when held whole). In Rust,
+<code>PointCloudReader::chunks</code> and <code>PointWriter</code> do the same; in Python, <code>PointCloudFile.chunks()</code>
+and <code>PointCloudWriter</code>.</p>
+<h2 id="waveforms">Waveforms</h2>
+<p>LAS point formats 4, 5, 9 and 10 locate each point's waveform in the waveform data packets, in
+the file or in a <code>.wdp</code> file next to it. terrio reads the wave packet descriptors and a point's
+samples (<code>PointCloudReader::waveform</code>, <code>PointCloudFile.waveform</code> in Python), and keeps the
+packets when the points are written to LAS or LAZ (and the <code>.wdp</code> file next to a converted file).</p>
+<h2 id="file-inputs-and-directories">File inputs and directories</h2>
+<p>Point-cloud operations that take an individual file reject local directories with
+an explicit message: select a point-cloud file, or an EPT dataset's <code>ept.json</code>.
+This validation is shared by the CLI and Python readers across LAS, LAZ, COPC,
+PLY and E57. A directory-input error does not imply that its drive is inaccessible.
+Missing files and genuine file-access errors retain their existing I/O errors.
+For directory batching with CSF, see <a href="#csf-directory-input">CSF directory input</a>.</p>
+<h2 id="filters">Filters</h2>
+<p><code>terrio filter</code> (and the library's <code>pointcloud::filters</code>, Python's and JavaScript's
+<code>PointCloud</code> methods) runs PDAL's filters, with PDAL's options and defaults:</p>
+<table>
+<thead>
+<tr>
+<th>terrio</th>
+<th>PDAL</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>filter smrf</code></td>
+<td><code>filters.smrf</code></td>
+<td>ground classification (Simple Morphological Filter): last and only returns become 2 (ground) or 1</td>
+</tr>
+<tr>
+<td><code>filter pmf</code></td>
+<td><code>filters.pmf</code></td>
+<td>ground classification (Progressive Morphological Filter)</td>
+</tr>
+<tr>
+<td><code>filter csf</code></td>
+<td><code>filters.csf</code></td>
+<td>ground classification (Cloth Simulation Filter)</td>
+</tr>
+<tr>
+<td><code>filter elm</code></td>
+<td><code>filters.elm</code></td>
+<td>low noise (Extended Local Minimum) becomes 7</td>
+</tr>
+<tr>
+<td><code>filter outlier</code></td>
+<td><code>filters.outlier</code></td>
+<td>statistical or radius outliers become 7 (noise); <code>--remove</code> drops them</td>
+</tr>
+<tr>
+<td><code>filter hag_nn</code></td>
+<td><code>filters.hag_nn</code></td>
+<td>heights above the nearest ground points (<code>HeightAboveGround</code>)</td>
+</tr>
+<tr>
+<td><code>filter hag_delaunay</code></td>
+<td><code>filters.hag_delaunay</code></td>
+<td>heights above a triangulation of the nearest ground points</td>
+</tr>
+<tr>
+<td><code>filter range</code></td>
+<td><code>filters.range</code></td>
+<td>the points within ranges, such as <code>Classification[2:2],Z[0:100)</code></td>
+</tr>
+<tr>
+<td><code>filter expression</code></td>
+<td><code>filters.expression</code></td>
+<td>the points for which an expression holds, such as <code>Classification == 2 &amp;&amp; Z &gt; 100</code></td>
+</tr>
+<tr>
+<td><code>filter assign</code></td>
+<td><code>filters.assign</code></td>
+<td>values assigned by range (<code>Classification[1:1]=2</code>) or expression (<code>Z = Z * 0.3048 WHERE Classification == 2</code>)</td>
+</tr>
+<tr>
+<td><code>filter crop</code></td>
+<td><code>filters.crop</code></td>
+<td>the points in boxes, polygons (WKT or GeoJSON), circles or spheres, or outside them</td>
+</tr>
+<tr>
+<td><code>filter decimation</code></td>
+<td><code>filters.decimation</code></td>
+<td>every n-th point</td>
+</tr>
+<tr>
+<td><code>filter merge</code></td>
+<td><code>filters.merge</code></td>
+<td>several point clouds as one</td>
+</tr>
+<tr>
+<td><code>filter splitter</code></td>
+<td><code>filters.splitter</code></td>
+<td>squares of a grid (a file each with <code>#</code> in the output name)</td>
+</tr>
+<tr>
+<td><code>filter chipper</code></td>
+<td><code>filters.chipper</code></td>
+<td>squarish chips of at most <code>--capacity</code> points</td>
+</tr>
+<tr>
+<td><code>filter sample</code></td>
+<td><code>filters.sample</code></td>
+<td>Poisson sampling: no two points closer than <code>--radius</code></td>
+</tr>
+<tr>
+<td><code>filter voxeldownsize</code></td>
+<td><code>filters.voxeldownsize</code></td>
+<td>the first point of each voxel (moved to its centre in <code>center</code> mode)</td>
+</tr>
+<tr>
+<td><code>filter voxelcenternearestneighbor</code></td>
+<td><code>filters.voxelcenternearestneighbor</code></td>
+<td>the point nearest each voxel's centre</td>
+</tr>
+<tr>
+<td><code>filter normal</code></td>
+<td><code>filters.normal</code></td>
+<td>normals and curvature (<code>NormalX</code>, <code>NormalY</code>, <code>NormalZ</code>, <code>Curvature</code>)</td>
+</tr>
+<tr>
+<td><code>filter cluster</code></td>
+<td><code>filters.cluster</code></td>
+<td>Euclidean clusters (<code>ClusterID</code>)</td>
+</tr>
+<tr>
+<td><code>filter dbscan</code></td>
+<td><code>filters.dbscan</code></td>
+<td>density-based clusters (<code>ClusterID</code>, from 0, -1 for noise), in any dimensions</td>
+</tr>
+<tr>
+<td><code>filter covariancefeatures</code></td>
+<td><code>filters.covariancefeatures</code></td>
+<td>features of the neighbours' covariance (<code>Linearity</code>, <code>Planarity</code>, <code>Scattering</code>, <code>Verticality</code>, <code>Omnivariance</code>, <code>Anisotropy</code>, <code>Eigenentropy</code>, <code>EigenvalueSum</code>, <code>SurfaceVariation</code>, <code>DemantkeVerticality</code>, <code>Density</code>)</td>
+</tr>
+<tr>
+<td><code>filter eigenvalues</code></td>
+<td><code>filters.eigenvalues</code></td>
+<td>the neighbours' covariance eigenvalues (<code>Eigenvalue0</code> to <code>Eigenvalue2</code>)</td>
+</tr>
+<tr>
+<td><code>filter approximatecoplanar</code></td>
+<td><code>filters.approximatecoplanar</code></td>
+<td>approximately coplanar points (<code>Coplanar</code>)</td>
+</tr>
+<tr>
+<td><code>filter estimaterank</code></td>
+<td><code>filters.estimaterank</code></td>
+<td>the rank of the neighbourhood (<code>Rank</code>)</td>
+</tr>
+<tr>
+<td><code>filter lof</code></td>
+<td><code>filters.lof</code></td>
+<td>local outlier factors (<code>NNDistance</code>, <code>LocalReachabilityDistance</code>, <code>LocalOutlierFactor</code>)</td>
+</tr>
+<tr>
+<td><code>filter nndistance</code></td>
+<td><code>filters.nndistance</code></td>
+<td>the distance to the k-th nearest neighbour, or the mean distance (<code>NNDistance</code>)</td>
+</tr>
+<tr>
+<td><code>filter radialdensity</code></td>
+<td><code>filters.radialdensity</code></td>
+<td>the density of points within a radius (<code>RadialDensity</code>)</td>
+</tr>
+<tr>
+<td><code>filter reciprocity</code></td>
+<td><code>filters.reciprocity</code></td>
+<td>the share of neighbours that do not have the point as theirs (<code>Reciprocity</code>)</td>
+</tr>
+<tr>
+<td><code>filter miniball</code></td>
+<td><code>filters.miniball</code></td>
+<td>the distance to the centre of the smallest ball around the neighbours (<code>Miniball</code>)</td>
+</tr>
+<tr>
+<td><code>filter zsmooth</code></td>
+<td><code>filters.zsmooth</code></td>
+<td>a percentile of the neighbours' Z, in x and y, in a dimension</td>
+</tr>
+<tr>
+<td><code>filter skewnessbalancing</code></td>
+<td><code>filters.skewnessbalancing</code></td>
+<td>ground classification by skewness balancing (the points come out sorted by Z)</td>
+</tr>
+<tr>
+<td><code>filter head</code>, <code>filter tail</code></td>
+<td><code>filters.head</code>, <code>filters.tail</code></td>
+<td>the first or last points (or all but them)</td>
+</tr>
+<tr>
+<td><code>filter sort</code></td>
+<td><code>filters.sort</code></td>
+<td>the points sorted by dimensions</td>
+</tr>
+<tr>
+<td><code>filter locate</code></td>
+<td><code>filters.locate</code></td>
+<td>the point of the largest or smallest value of a dimension</td>
+</tr>
+<tr>
+<td><code>filter iqr</code>, <code>filter mad</code></td>
+<td><code>filters.iqr</code>, <code>filters.mad</code></td>
+<td>the points within the interquartile fences, or median absolute deviations, of a dimension</td>
+</tr>
+<tr>
+<td><code>filter dem</code></td>
+<td><code>filters.dem</code></td>
+<td>the points within a range of a raster's values, such as <code>Z[20:20]</code></td>
+</tr>
+<tr>
+<td><code>filter colorization</code></td>
+<td><code>filters.colorization</code></td>
+<td>dimensions from raster bands (<code>Red:1:1.0, Green:2, Blue:3</code>)</td>
+</tr>
+<tr>
+<td><code>filter overlay</code></td>
+<td><code>filters.overlay</code></td>
+<td>a dimension from an attribute of the polygons of a vector layer the points are in</td>
+</tr>
+<tr>
+<td><code>filter hexbin</code></td>
+<td><code>filters.hexbin</code></td>
+<td>the boundary of the points: the hexagons with at least <code>--threshold</code> points, as polygons with holes (a vector dataset), and those hexagons with their counts (<code>--density</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>They give PDAL's results exactly, PDAL's quirks included (<code>filters.sample</code> takes the first
+point's <code>y</code> as the origin's <code>z</code>; SMRF fills empty cells with the mean of the 8 nearest as
+nanoflann orders them; PMF and ELM find a point's cell from the floor of its offset before
+dividing by the cell size; <code>filters.decimation</code> keeps the points it keeps when streaming, as
+<code>pdal translate</code> runs it; <code>filters.normal</code>'s <code>refine</code> changes nothing in PDAL 2.9 and is left
+out). Reprojection (<code>filters.reprojection</code>) is <code>terrio convert --t-srs</code>.</p>
+<p>Reprojection transforms <code>z</code> too when the points' CRS and the target CRS both have heights:
+compound CRSs (<code>EPSG:6588+6360</code>, a horizontal CRS with NAVD88 height in US survey feet) and
+geographic 3D CRSs (<code>EPSG:4979</code>). Vertical units, geoid models and vertical datum transformations
+apply as in <a href="../crs/#heights-and-vertical-datums">CRS transformations</a>, and the vertical CRS a
+LAS file declares (in its WKT or its <code>VerticalCSTypeGeoKey</code>) counts as part of the points' CRS,
+unless <code>--a-srs</code> assigns another CRS, which replaces it.
+When only one of the CRSs has heights, <code>z</code> is kept as it is, as PDAL keeps it. If the target has
+heights and the points have none, terrio issues a warning. LAS files written with GeoKeys record
+the vertical CRS of a compound CRS in <code>VerticalCSTypeGeoKey</code>.</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>metres.laz<span class="w"> </span>--t-srs<span class="w"> </span>EPSG:6588+5703<span class="w">   </span><span class="c1"># NAVD88 height (ftUS) to metres</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>utm.laz<span class="w"> </span>itrf.laz<span class="w"> </span>--t-srs<span class="w"> </span>EPSG:7912<span class="w">           </span><span class="c1"># EPSG:6343+5703 through GEOID18</span>
+</code></pre></div>
+<p>The neighbourhood filters find neighbours as PDAL does: nanoflann's k-d tree and its order of
+neighbours as far as each other, radius searches sorted by distance with a stable sort (as
+libstdc++'s <code>std::sort</code> orders up to 16 points; larger results may order points at exactly the
+same distance differently, which on regular grids moves covariance features by about 1e-15,
+relative), covariances with PDAL's running means and offsets rounded to floats, and eigenvalues
+and eigenvectors as Eigen's <code>SelfAdjointEigenSolver</code> computes them, operation for operation, so
+that, short of such ties, their features are PDAL's to the bit. Two differ by rounding:
+<code>Omnivariance</code> takes the cube root of Rust rather than of the C library (within an ulp), and
+<code>filters.miniball</code> finds the smallest enclosing ball exactly (Welzl's algorithm), where PDAL's Seb
+stops within its tolerance (within 1e-9). PDAL's quirks are kept: <code>filters.colorization</code> makes its
+dimensions doubles (it asks for the bands' types before opening the raster); <code>filters.dem</code> keeps
+no point when the range has no lower or upper bound; <code>filters.overlay</code> takes the second attribute
+when no column is named; <code>filters.sort</code> orders by the last dimension, the others breaking its ties
+(and keeps the order of points as large, which PDAL's default algorithm leaves to <code>std::sort</code>);
+<code>filters.skewnessbalancing</code> returns the points sorted by Z. Two are not: PDAL 2.9's
+<code>filters.colorization</code> reads the n-th band for the n-th dimension, whatever band the dimension
+names (<code>Infrared:4</code> alone gets band 1), where terrio reads the band named; and <code>filters.overlay</code>
+takes a layer without a CRS to be in the points' CRS, where PDAL refuses it. <code>filters.dem</code> and
+<code>filters.colorization</code> take the raster to be in the points' CRS, as PDAL does; <code>filters.overlay</code>
+reprojects the polygons to it. <code>covariancefeatures</code>'s <code>threads</code> (terrio uses every core) and
+<code>overlay</code>'s <code>query</code> and <code>bounds</code> are left out.
+Every filter takes <code>--a-srs</code> to assign a CRS to points that have none or a wrong one, as
+<code>terrio grid</code> and <code>terrio convert</code> do (PDAL's <code>readers.las.override_srs</code>).</p>
+<p><code>filter hexbin</code> writes a vector dataset rather than points: one multipolygon feature, the union
+of the hexagons (flat-topped, of edge <code>--edge-length</code>, PDAL's <code>edge_length</code> or <code>edge_size</code>) with
+at least <code>--threshold</code> points, with its <code>area</code>, <code>density</code>, <code>avg_pt_spacing</code>, <code>point_count</code>,
+<code>hex_count</code>, <code>edge_length</code> and <code>threshold</code> as attributes; <code>--density</code> writes the hexagons with
+their counts too. Python's <code>PointCloud.hexbin</code> returns PDAL's metadata as a dictionary
+(<code>boundary</code> as WKT, <code>boundary_json</code>, <code>area</code>, <code>density</code>, <code>estimated_edge</code>...) with both layers;
+JavaScript's returns a vector dataset of both. They are PDAL's: the grid anchored at the first
+point, points assigned to hexagons as hexer assigns them (in the strips where columns of
+hexagons interlock, below the first point, hexer counts some points in the hexagon next to the
+one around them), the edge length estimated as hexer estimates it when it is not given (from
+<code>--sample-size</code> points), the boundary's coordinates rounded to <code>--precision</code> decimals and, by
+default, smoothed (simplified preserving topology, with PDAL's tolerance; its small polygons and
+holes dropped), and the area and density those of the hexagons before smoothing. Since the
+first point anchors the grid, the boundary depends on the order points are read in: COPC files
+read by PDAL's <code>readers.copc</code> and by terrio come in different orders, so give <code>--origin</code> (the
+first point PDAL reads) to get PDAL's hexagons. The boundary is always a multipolygon (PDAL's
+smoothed boundary of one polygon is a polygon); holes run clockwise (hexer's run
+counter-clockwise, as its exteriors); H3 grids (<code>h3_grid</code>) are not implemented.</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>filter<span class="w"> </span>smrf<span class="w"> </span>tile.laz<span class="w"> </span>classified.laz
+terrio<span class="w"> </span>filter<span class="w"> </span>outlier<span class="w"> </span>tile.laz<span class="w"> </span>clean.laz<span class="w"> </span>--method<span class="w"> </span>statistical<span class="w"> </span>--mean-k<span class="w"> </span><span class="m">8</span><span class="w"> </span>--multiplier<span class="w"> </span><span class="m">2</span><span class="w"> </span>--remove
+terrio<span class="w"> </span>filter<span class="w"> </span>voxeldownsize<span class="w"> </span>tile.laz<span class="w"> </span>thin.laz<span class="w"> </span>--cell<span class="w"> </span><span class="m">1</span><span class="w"> </span>--mode<span class="w"> </span>first
+terrio<span class="w"> </span>filter<span class="w"> </span>csf<span class="w"> </span>tile.laz<span class="w"> </span>classified.laz<span class="w"> </span>--cloth-resolution<span class="w"> </span><span class="m">0</span>.5
+terrio<span class="w"> </span>filter<span class="w"> </span>hag_delaunay<span class="w"> </span>classified.laz<span class="w"> </span>hag.laz
+terrio<span class="w"> </span>filter<span class="w"> </span>expression<span class="w"> </span>tile.laz<span class="w"> </span>high.laz<span class="w"> </span>--expression<span class="w"> </span><span class="s2">"Classification == 2 &amp;&amp; Z &gt; 100"</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>assign<span class="w"> </span>tile.laz<span class="w"> </span>fixed.laz<span class="w"> </span>--value<span class="w"> </span><span class="s2">"Classification = 7 WHERE Z &lt; -10"</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>crop<span class="w"> </span>tile.laz<span class="w"> </span>part.laz<span class="w"> </span>--polygon<span class="w"> </span><span class="s2">"POLYGON((0 0, 100 0, 50 80, 0 0))"</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>splitter<span class="w"> </span>tile.laz<span class="w"> </span><span class="s2">"tiles/tile_#.laz"</span><span class="w"> </span>--length<span class="w"> </span><span class="m">500</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>merge<span class="w"> </span>a.laz<span class="w"> </span>b.laz<span class="w"> </span>merged.laz
+terrio<span class="w"> </span>filter<span class="w"> </span>merge<span class="w"> </span>@tiles.txt<span class="w"> </span>merged.laz<span class="w">        </span><span class="c1"># the inputs listed in a file, one per line</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>smrf<span class="w"> </span>tile.las.zip<span class="w"> </span>ground.laz<span class="w"> </span>--a-srs<span class="w"> </span>EPSG:2056<span class="w">   </span><span class="c1"># a zipped LAS without a CRS</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>covariancefeatures<span class="w"> </span>tile.laz<span class="w"> </span>features.laz<span class="w"> </span>--feature-set<span class="w"> </span>Dimensionality,Omnivariance<span class="w"> </span>--knn<span class="w"> </span><span class="m">16</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>dbscan<span class="w"> </span>tile.laz<span class="w"> </span>clusters.laz<span class="w"> </span>--eps<span class="w"> </span><span class="m">2</span><span class="w"> </span>--min-cluster-points<span class="w"> </span><span class="m">10</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>colorization<span class="w"> </span>tile.laz<span class="w"> </span>rgb.laz<span class="w"> </span>--raster<span class="w"> </span>ortho.tif<span class="w"> </span>--dimensions<span class="w"> </span><span class="s2">"Red:1, Green:2, Blue:3"</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>overlay<span class="w"> </span>tile.laz<span class="w"> </span>zoned.laz<span class="w"> </span>--datasource<span class="w"> </span>zones.gpkg<span class="w"> </span>--dimension<span class="w"> </span>Classification<span class="w"> </span>--column<span class="w"> </span>class
+terrio<span class="w"> </span>filter<span class="w"> </span>dem<span class="w"> </span>tile.laz<span class="w"> </span>near.laz<span class="w"> </span>--raster<span class="w"> </span>dem.tif<span class="w"> </span>--limits<span class="w"> </span><span class="s2">"Z[2:2]"</span>
+terrio<span class="w"> </span>filter<span class="w"> </span>hexbin<span class="w"> </span>bridge.copc.laz<span class="w"> </span>footprint.geojson<span class="w"> </span>--edge-size<span class="w"> </span><span class="m">1</span>.4<span class="w"> </span>--threshold<span class="w"> </span><span class="m">3</span><span class="w"> </span>--no-smooth<span class="w"> </span>--density<span class="w"> </span>hexagons.geojson
+</code></pre></div>
+<h3 id="csf-directory-input">CSF directory input</h3>
+<p><code>filter csf</code> also accepts a local directory of LAS/LAZ files, including COPC.
+It classifies each regular file separately, sorted by platform path ordering
+(not natural numeric ordering), and keeps its filename in the output directory.
+The output format follows its extension, except that detected COPC content remains
+COPC even with an ordinary <code>.laz</code> filename; a <code>.las</code> tile is written as LAS.
+This preservation is specific to batch
+mode: single-file CSF chooses the format from the requested output extension, so
+a COPC input written to <code>output.laz</code> becomes ordinary LAZ.
+Extension matching is case-insensitive.
+Subdirectories, symbolic links, macOS AppleDouble sidecars (<code>._*</code>) and other file
+types are skipped; other dot-prefixed LAS/LAZ filenames are included. The scan is
+not recursive. The output directory is created when needed and may be a child of the
+input directory. For example, on Windows:</p>
+<div class="highlight"><pre><span></span><code><span class="n">terrio</span> <span class="k">filter</span> <span class="n">csf</span> <span class="p">-</span><span class="n">-cloth-resolution</span><span class="p">=</span><span class="n">2</span> <span class="s1">'D:\Downloads'</span> <span class="s1">'D:\Downloads\Nova pasta'</span>
+</code></pre></div>
+<p>An empty input directory, an output path that is a file, an output directory
+that resolves to the input directory, or any existing output filename is refused
+before processing. Planned filenames that collide under the output filesystem's
+case or Unicode rules are also refused. The output directory may have been created
+before a refusal, including when resolving directory aliases. Input files are
+preserved. Each tile is staged in the output directory and published without
+replacing an existing file. A failed read, classification or write stops the batch
+and removes the incomplete tile; earlier completed outputs remain. CSF processes one
+whole tile at a time, so memory use depends on the largest tile. The directory
+batch input is a CLI convenience specific to CSF; other filters still take file
+paths or URLs. The library and Python CSF methods operate on individual point-cloud
+values. Selected filenames that are not UTF-8 are rejected before processing.</p>
+<h2 id="copc-local-or-remote">COPC, local or remote</h2>
+<p>A COPC file is a LAZ file whose points are organized in an octree, each node a separately
+compressed chunk, with the hierarchy of nodes in pages. terrio reads COPC files in place:
+opening one fetches its header and root hierarchy page, and a read fetches only the nodes that
+intersect the bounds asked for, down to the level asked for, with HTTP range requests (in as few
+requests as possible).</p>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span>https://s3.amazonaws.com/hobu-lidar/autzen-classified.copc.laz
+<span class="c1"># 2 requests, 120 kB of an 81 MB file: header, CRS, dimensions, and the octree's depth and</span>
+<span class="c1"># points per level</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>https://s3.amazonaws.com/hobu-lidar/autzen-classified.copc.laz<span class="w"> </span>sub.laz<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--bounds<span class="w"> </span><span class="m">637000</span><span class="w"> </span><span class="m">851000</span><span class="w"> </span><span class="m">637500</span><span class="w"> </span><span class="m">851500</span><span class="w"> </span>--resolution<span class="w"> </span><span class="m">7</span>.27
+<span class="c1"># 8 requests, 3.7 MB: the same 18901 points as PDAL's readers.copc</span>
+</code></pre></div>
+<p>The levels read are chosen with <code>--max-level</code> (0 is the root), <code>--resolution</code> (the levels needed
+for a point spacing, as PDAL's <code>readers.copc</code> chooses them) or <code>--max-points</code> (the deepest level
+that keeps the count within it). Points come in file order.</p>
+<p>Writing COPC builds the octree: each node keeps an even sample of its points (one per cell of a
+128³ grid), down to nodes of at most 100 000 points, which keep all theirs. Within a node, points
+are in GPS time order, which LASzip compresses best.</p>
+<h2 id="command-line">Command line</h2>
+<div class="highlight"><pre><span></span><code>terrio<span class="w"> </span>info<span class="w"> </span>tile.laz<span class="w">                      </span><span class="c1"># header, CRS, dimensions, VLRs, points by return</span>
+terrio<span class="w"> </span>info<span class="w"> </span>tile.laz<span class="w"> </span>--stats<span class="w">              </span><span class="c1"># and classification counts, each dimension's range</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.las<span class="w"> </span>tile.laz<span class="w">          </span><span class="c1"># LAS &lt;-&gt; LAZ &lt;-&gt; COPC</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>tile.copc.laz
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>ground.laz<span class="w"> </span>--class<span class="w"> </span><span class="m">2</span><span class="w"> </span>--returns<span class="w"> </span>last,only
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>sub.las<span class="w"> </span>--bounds<span class="w"> </span><span class="m">637000</span><span class="w"> </span><span class="m">851000</span><span class="w"> </span><span class="m">637500</span><span class="w"> </span><span class="m">851500</span><span class="w"> </span>--z-range<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">500</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>wgs84.laz<span class="w"> </span>--t-srs<span class="w"> </span>EPSG:4326
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.las<span class="w"> </span>tile14.las<span class="w"> </span>--point-format<span class="w"> </span><span class="m">6</span><span class="w"> </span>--las-version<span class="w"> </span><span class="m">1</span>.4<span class="w"> </span>--scale<span class="w"> </span><span class="m">0</span>.001<span class="w"> </span><span class="m">0</span>.001<span class="w"> </span><span class="m">0</span>.001
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>points.gpkg<span class="w"> </span>--dims<span class="w"> </span>z,intensity,classification<span class="w">  </span><span class="c1"># a layer of 3D points</span>
+terrio<span class="w"> </span>grid<span class="w"> </span>tile.laz<span class="w"> </span>dsm.tif<span class="w"> </span>--tr<span class="w"> </span><span class="m">1</span><span class="w"> </span>--stat<span class="w"> </span>max
+terrio<span class="w"> </span>grid<span class="w"> </span>tile.laz<span class="w"> </span>dtm.tif<span class="w"> </span>--tr<span class="w"> </span><span class="m">1</span><span class="w"> </span>--stat<span class="w"> </span>idw<span class="w"> </span>--class<span class="w"> </span><span class="m">2</span><span class="w"> </span>--window-size<span class="w"> </span><span class="m">3</span>
+terrio<span class="w"> </span>grid<span class="w"> </span>tile.laz<span class="w"> </span>density.tif<span class="w"> </span>--tr<span class="w"> </span><span class="m">5</span><span class="w"> </span>--stat<span class="w"> </span>count<span class="w"> </span>--bin
+terrio<span class="w"> </span>grid<span class="w"> </span>tile.laz<span class="w"> </span>dtm.tif<span class="w"> </span>--tr<span class="w"> </span><span class="m">1</span><span class="w"> </span>--class<span class="w"> </span><span class="m">2</span><span class="w"> </span>--method<span class="w"> </span>linear<span class="w">   </span><span class="c1"># a TIN, as gdal_grid -a linear</span>
+terrio<span class="w"> </span>grid<span class="w"> </span>tile.laz<span class="w"> </span>nn.tif<span class="w"> </span>--tr<span class="w"> </span><span class="m">1</span><span class="w"> </span>--method<span class="w"> </span>nearest<span class="w">             </span><span class="c1"># as gdal_grid -a nearest</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>scan.e57<span class="w"> </span>scan.laz<span class="w">                                </span><span class="c1"># E57, PLY, EPT to LAS and back</span>
+terrio<span class="w"> </span>convert<span class="w"> </span>tile.laz<span class="w"> </span>tile.ply<span class="w"> </span>--ply-encoding<span class="w"> </span>binary_little_endian
+</code></pre></div>
+<p><code>terrio grid</code> grids points into a raster as PDAL's <code>writers.gdal</code> does: each point counts towards
+every cell whose centre is closer than <code>--radius</code> (by default the cell diagonal), or with <code>--bin</code>
+towards its own cell only; the statistics (<code>--stat</code>, one band each) are <code>min</code>, <code>max</code>, <code>mean</code>,
+<code>idw</code> (inverse distance weighted, power <code>--power</code>), <code>count</code> and <code>stdev</code>. Empty cells are nodata,
+or are filled from their neighbours within <code>--window-size</code> cells. The grid starts at the points'
+minimum (or <code>--te</code>), as PDAL's does.</p>
+<p><code>--method linear</code> interpolates linearly in the triangles of the points' Delaunay triangulation (a
+TIN), as <code>gdal_grid -a linear</code>; cells outside it take a near point's value as GDAL finds it (the
+nearest of the points in the smallest square around the cell that has some), within <code>--radius</code>,
+or nodata with <code>--radius 0</code>. <code>--method nearest</code> takes the nearest point's value, as
+<code>gdal_grid -a nearest</code> (within the square of half-side <code>--radius</code> with one).</p>
+<h2 id="library">Library</h2>
+<p>```rust,no_run
+use terrio::pointcloud::{self, PointFilter, PointReadOptions};</p>
+<p>let mut f = pointcloud::open_points("lidar.copc.laz")?;
+let options = PointReadOptions {
+    filter: PointFilter { classes: vec![2], ..Default::default() },
+    max_level: Some(4),
+    ..Default::default()
+};
+let ground = f.read(&amp;options)?;
+let z: &amp;[f64] = ground.coords("z").unwrap();
+pointcloud::write_points(&amp;ground, "ground.laz", &amp;Default::default())?;
+let grid = pointcloud::grid::GridOptions { resolution: 1.0, ..Default::default() };
+let dtm = pointcloud::grid::grid(&amp;ground, &amp;grid)?; // a RasterDataset
+terrio::write_raster_dataset(&amp;dtm, "dtm.tif", &amp;Default::default())?;</p>
+<h1 id="ok-terrioerror">Ok::&lt;(), terrio::Error&gt;(())</h1>
+<div class="highlight"><pre><span></span><code>`pointcloud::vector::to_layer` and `from_layer` turn points into vector layers and back, and
+`from_raster` turns raster cells into points.
+
+## Python
+
+```python
+import terrio
+
+f = terrio.open_points("https://host/lidar.copc.laz")
+f.format, f.point_count, f.crs, f.bounds, f.dimensions
+points = f.read(bounds=(x0, y0, x1, y1), max_level=4, classes=[2])
+points["z"]            # numpy float64; points["intensity"] is uint16...
+points.to_numpy()      # a structured array
+points.write("ground.copc.laz")
+dem = points.grid(1.0, stat="idw")       # a Raster
+tin = points.grid(1.0, method="linear")  # a TIN, as gdal_grid
+gdf = points.to_layer().to_geopandas()   # points with attributes
+ground = points.smrf()                   # PDAL's filters.smrf
+clean = points.outlier().range("Classification![7:7]")
+hag = points.csf().hag_nn()["height_above_ground"]
+high = points.expression("Classification == 2 &amp;&amp; Z &gt; 100")
+tiles = points.splitter(500.0)           # a list of PointClouds
+both = terrio.merge_points([points, other])
+feats = points.covariance_features(feature_set=["Linearity", "Planarity"])  # filters.covariancefeatures
+rgb = points.colorization("ortho.tif")   # filters.colorization: Red, Green, Blue
+hexbin = points.hexbin(1.4, threshold=3, smooth=False)  # filters.hexbin
+hexbin["boundary"]                       # 'MULTIPOLYGON (((...)))', as PDAL's metadata
+hexbin["hexagons"].to_geopandas()        # the hexagons with their point counts
+zoned = points.overlay("zones.gpkg", "Classification", column="class")
+points.write("tile-ept/ept.json")        # an EPT dataset
+terrio.append_points("tile-ept/ept.json", ["tile-2.laz", "tile-3.laz"])  # added in place
+
+# Larger than memory: chunks in, chunks out.
+f = terrio.open_points("huge.laz")
+with terrio.PointCloudWriter("huge.copc.laz", f.template()) as w:
+    for chunk in f.chunks(1_000_000):
+        w.write(chunk)
+dsm = terrio.grid_points("huge.laz", 1.0, stat="max")  # in bounded memory
+</code></pre></div>
+<h2 id="javascript">JavaScript</h2>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">pc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">readPoints</span><span class="p">(</span><span class="nx">lazBytes</span><span class="p">,</span><span class="w"> </span><span class="s2">"tile.laz"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">classes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="mf">2</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"z"</span><span class="p">);</span><span class="w">                     </span><span class="c1">// Float64Array</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">toBytes</span><span class="p">(</span><span class="s2">"tile.copc.laz"</span><span class="p">);</span><span class="w">     </span><span class="c1">// LAS, LAZ or COPC bytes</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">grid</span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">stat</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"max"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// a raster Dataset</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">grid</span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"linear"</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// a TIN</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">smrf</span><span class="p">().</span><span class="nx">range</span><span class="p">(</span><span class="s2">"Classification[2:2]"</span><span class="p">);</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">lof</span><span class="p">(</span><span class="mf">10</span><span class="p">).</span><span class="nx">get</span><span class="p">(</span><span class="s2">"local_outlier_factor"</span><span class="p">);</span><span class="w"> </span><span class="c1">// filters.lof, dbscan, covarianceFeatures...</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">colorization</span><span class="p">(</span><span class="nx">rasterDataset</span><span class="p">,</span><span class="w"> </span><span class="s2">"Red:1, Green:2, Blue:3"</span><span class="p">);</span>
+<span class="nx">pc</span><span class="p">.</span><span class="nx">hexbin</span><span class="p">(</span><span class="mf">1.4</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">threshold</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">smooth</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}).</span><span class="nx">toGeoJSON</span><span class="p">(</span><span class="s2">"boundary"</span><span class="p">);</span><span class="w"> </span><span class="c1">// filters.hexbin</span>
+<span class="nx">readPoints</span><span class="p">(</span><span class="nx">plyBytes</span><span class="p">,</span><span class="w"> </span><span class="s2">"scan.ply"</span><span class="p">);</span><span class="w"> </span><span class="c1">// PLY and E57 bytes too</span>
+</code></pre></div>
+<h2 id="compared-with-laspy-and-pdal">Compared with laspy and PDAL</h2>
+<p><code>scripts/compare_pointclouds.py</code> reads every test file (the PDAL and laspy test suites, USGS 3DEP
+lidar over Madison as COPC, and laspy-written files of every point format with every extra-bytes
+type) with terrio and compares:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Reference</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every value of every dimension, 55 files</td>
+<td>laspy 2.7</td>
+<td>identical</td>
+</tr>
+<tr>
+<td>Header fields, counts by return, VLR and EVLR counts</td>
+<td>laspy</td>
+<td>identical</td>
+</tr>
+<tr>
+<td>Count, version, format, scale, offset, bounds, EPSG code, COPC</td>
+<td><code>pdal info --metadata</code></td>
+<td>identical</td>
+</tr>
+<tr>
+<td>LAS, LAZ and COPC written by terrio, read back</td>
+<td>laspy, PDAL <code>readers.las</code>, <code>readers.copc</code></td>
+<td>identical values, 294 checks</td>
+</tr>
+<tr>
+<td>COPC reads by bounds, resolution and both</td>
+<td>PDAL <code>readers.copc</code></td>
+<td>the same points</td>
+</tr>
+<tr>
+<td>Gridding: min, max, mean, IDW, count, stdev; radius, power, bin mode, window filling</td>
+<td>PDAL <code>writers.gdal</code></td>
+<td>identical to 1e-9</td>
+</tr>
+<tr>
+<td>Reprojection (same datum: NAD83 to NAD83 geographic and Albers, RGF93 to WGS 84)</td>
+<td>PDAL <code>filters.reprojection</code></td>
+<td>within 2e-7 degrees, 1 mm</td>
+</tr>
+<tr>
+<td>PLY (7 files), E57 (13 files), EPT (LASzip, binary, Zstandard): every value</td>
+<td>PDAL <code>readers.ply</code>, <code>readers.e57</code>, <code>readers.ept</code></td>
+<td>identical</td>
+</tr>
+<tr>
+<td>EPT reads by bounds and resolution, local and USGS 3DEP (11.5 billion points)</td>
+<td>PDAL <code>readers.ept</code></td>
+<td>the same points</td>
+</tr>
+<tr>
+<td>PLY and E57 written by terrio</td>
+<td>PDAL <code>readers.ply</code>, <code>readers.e57</code></td>
+<td>identical</td>
+</tr>
+<tr>
+<td>EPT datasets written by terrio (LASzip and binary tiles; 4.07 million points of USGS 3DEP Madison)</td>
+<td>PDAL <code>readers.ept</code></td>
+<td>identical</td>
+</tr>
+<tr>
+<td>EPT datasets appended to (autzen, 10.65 million points in three parts, LASzip, binary and Zstandard tiles; Entwine's lone-star, 1.2-with-color and ellipsoid datasets merged with themselves)</td>
+<td>PDAL <code>readers.ept</code>; the source; a dataset built from all the points</td>
+<td>every point once (twice when merged), reads by bounds identical</td>
+</tr>
+<tr>
+<td>Waveform samples; packets kept through LAS and LAZ</td>
+<td>the file's bytes (LASlib's offsets)</td>
+<td>identical</td>
+</tr>
+<tr>
+<td>SMRF, outliers (statistical, radius), range, sample, voxels, on autzen and USGS 3DEP Madison (4.07 million points)</td>
+<td>PDAL's filters</td>
+<td>identical classes and points</td>
+</tr>
+<tr>
+<td>PMF, CSF, ELM, HAG (nearest, Delaunay), crop, decimation, expression, assign, merge, splitter, chipper, normals, clusters, on autzen and half a million points of USGS 3DEP Madison</td>
+<td>PDAL's filters</td>
+<td>identical classes, heights, tiles, cluster ids and points; normals within 1e-6</td>
+</tr>
+<tr>
+<td>Hexbin on autzen and a 300 x 300 ft crop of it (given and estimated edge lengths, thresholds 1 to 15, smoothed and not)</td>
+<td>PDAL's <code>filters.hexbin</code></td>
+<td>identical hexagons and counts; the same polygons, holes and vertices (to PDAL's 8 decimals), a symmetric difference of 0 and areas within 1.2e-10 (PDAL prints 10 digits)</td>
+</tr>
+<tr>
+<td>DBSCAN, covariance features, eigenvalues, approximate coplanarity, rank, LOF, nearest-neighbour distances, radial density, reciprocity, miniball, z smoothing, skewness balancing, head, tail, sort, locate, IQR, MAD, on autzen</td>
+<td>PDAL's filters</td>
+<td>every value identical to the bit (PDAL's doubles read back from LAS extra bytes) but omnivariance (within 1e-15) and miniball (within 1e-9)</td>
+</tr>
+<tr>
+<td>DEM, colorization and overlay, on autzen, with rasters and polygons made from it (and a NAIP orthophoto, a USGS 3DEP DEM)</td>
+<td>PDAL's filters</td>
+<td>the same points; identical values</td>
+</tr>
+<tr>
+<td>TIN (linear) grids</td>
+<td><code>gdal_grid -a linear</code></td>
+<td>99.91% of cells identical (see below)</td>
+</tr>
+<tr>
+<td>Nearest-neighbour grids</td>
+<td><code>gdal_grid -a nearest</code></td>
+<td>identical but for ties</td>
+</tr>
+<tr>
+<td>A grid of 101.7 million points, read in chunks</td>
+<td>PDAL <code>writers.gdal</code></td>
+<td>identical</td>
+</tr>
+</tbody>
+</table>
+<p>PDAL 2.9 rounds the coordinates of binary EPT tiles to integers (it writes the scaled values
+back into their integer fields); terrio keeps them (and matches PDAL once rounded the same way).
+TIN grids differ from <code>gdal_grid</code>'s where several points share an x and y (qhull and terrio's
+triangulation keep different ones), and, at large coordinates, where qhull's triangulation loses
+precision and is not Delaunay: on 568 119 points of USGS 3DEP lidar in state plane feet, 98.8% of
+the cells are identical, and 99.996% once the coordinates are moved near the origin.</p>
+<p>terrio also reads LASzip 1.2's first, unchunked compressor, which laspy's <code>lazrs</code> and PDAL's
+<code>lazperf</code> cannot read. PDAL does not read point formats 4, 5, 9 and 10 (waveforms); those files are
+compared with laspy only. terrio is faster than PDAL on these filters (SMRF on 4.07 million
+points: 48 s, PDAL 164 s; statistical outliers: 0.8 s, PDAL 21 s; CSF on autzen: 11.5 s, PDAL
+22 s).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../multidim/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Multidimensional Arrays">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Multidimensional Arrays
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../hecras/" class="md-footer__link md-footer__link--next" aria-label="Next: HEC-RAS">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                HEC-RAS
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>

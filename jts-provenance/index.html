@@ -1,0 +1,2577 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Rust geospatial raster, vector and point cloud data I&#x2f;O: read, write, convert and reproject geospatial formats without C dependencies">
+      
+      
+        <meta name="author" content="opengeos">
+      
+      
+        <link rel="canonical" href="https://terrio.dev/jts-provenance/">
+      
+      
+      
+      
+        <link rel="prev" href="../geos-retirement-audit/">
+      
+      
+        <link rel="next" href="../make-valid-implementation/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>JTS Provenance - terrio</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/playground.css">
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="terrio" class="md-header__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            terrio
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              JTS Provenance
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="terrio" class="md-nav__button md-logo" aria-label="terrio" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="terrio">
+
+    </a>
+    terrio
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/opengeos/terrio" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M216.5 362.5c-66-8-112.5-55.5-112.5-117 0-25 9-52 24-70-6.5-16.5-5.5-51.5 2-66 20-2.5 47 8 63 22.5 19-6 39-9 63.5-9s44.5 3 62.5 8.5c15.5-14 43-24.5 63-22 7 13.5 8 48.5 1.5 65.5 16 19 24.5 44.5 24.5 70.5 0 61.5-46.5 108-113.5 116.5 17 11 28.5 35 28.5 62.5v52c0 15 12.5 23.5 27.5 17.5C441 459.5 512 369 512 257 512 115.5 397 0 255.5 0S0 115.5 0 257c0 111 70.5 203 165.5 237.5 13.5 5 26.5-4 26.5-17.5v-40c-7 3-16 5-24 5-33 0-52.5-18-66.5-51.5-5.5-13.5-11.5-21.5-23-23-6-.5-8-3-8-6 0-6 10-10.5 20-10.5 14.5 0 27 9 40 27.5 10 14.5 20.5 21 33 21s20.5-4.5 32-16c8.5-8.5 15-16 21-21"/></svg>
+  </div>
+  <div class="md-source__repository">
+    opengeos/terrio
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-terrio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Why terrio?
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting Started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../playground/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Playground
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Web App
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../notebooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Notebooks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rasterio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coming from rasterio
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../formats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Formats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Remote Data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Coordinate Systems
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Vector SQL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multidim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multidimensional Arrays
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../point-clouds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Point Clouds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hecras/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  HEC-RAS
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Interfaces
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Interfaces
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rust/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Rust Library
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../xarray/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  xarray
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../javascript/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JavaScript
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  AI Agents (MCP)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Quality
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Quality
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Testing Against GDAL
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Conformance
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmarks
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bench/index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark History
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Parity
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Project
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Contributing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Roadmap
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../acknowledgements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Acknowledgements
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  How to Cite
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Engineering Records
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Engineering Records
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gdal-parity-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GDAL Parity Recommendations
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scientific-wasm-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Scientific WASM Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Footprint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../crs-benchmark-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  CRS Benchmark Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tiff-metadata-cache-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  TIFF Metadata Cache Validation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-current/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Mismatches (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark-253-rerun/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark Rerun (#253)
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../geos-retirement-audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  GEOS Retirement Audit
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  JTS Provenance
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#boundary-of-this-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boundary of this change
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#behavioral-references-and-replay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Behavioral references and replay
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-of-this-replacement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation of this replacement
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#polygon-coverage-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Polygon coverage validation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#coverage-simplification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Coverage simplification
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#polygon-coverage-cleaning" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Polygon coverage cleaning
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Implementation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../make-valid-clean-room-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  MakeValid Clean-Room Specification
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/opengeos/terrio/issues" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Report Issues
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#boundary-of-this-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Boundary of this change
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#behavioral-references-and-replay" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Behavioral references and replay
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validation-of-this-replacement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Validation of this replacement
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#polygon-coverage-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Polygon coverage validation
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#coverage-simplification" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Coverage simplification
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#polygon-coverage-cleaning" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Polygon coverage cleaning
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="geometry-implementation-provenance">Geometry implementation provenance</h1>
+<p>The geometry replacements in the table below were written from the JTS Topology
+Suite <strong>1.20.0</strong>, tag commit
+<a href="https://github.com/locationtech/jts/tree/6e95fe82feb986a7aa657f4ffa406d8c290af509"><code>6e95fe82feb986a7aa657f4ffa406d8c290af509</code></a>.
+The polygon coverage validation, simplification and cleaning ports described at the
+end of this page were written from a later, untagged JTS commit,
+<a href="https://github.com/locationtech/jts/tree/3460207216f3091cd7f72d48d6ddd1b561b2b8fd"><code>3460207216f3091cd7f72d48d6ddd1b561b2b8fd</code></a>
+(1.20.0 plus 226 commits), as their source headers state.
+They use its Eclipse Distribution License 1.0 (EDL-1.0), reproduced with copyright
+notices in the root and crate <code>NOTICE</code>. This changes implementation provenance;
+it is not a renaming of the previous GEOS-based implementations.</p>
+<p>All JTS paths below are relative to <code>modules/core/src/main/java/org/locationtech/jts/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Terrio implementation</th>
+<th>JTS sources</th>
+<th>Adaptations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ops/simplify.rs</code></td>
+<td><code>simplify/TopologyPreservingSimplifier.java</code>, <code>TaggedLineString.java</code>, <code>TaggedLineStringSimplifier.java</code>, <code>ComponentJumpChecker.java</code>; <code>algorithm/Distance.java</code>, <code>RayCrossingCounter.java</code>, <code>RobustLineIntersector.java</code></td>
+<td>Explicit work stack, tagged coordinate indices, robust <code>geo</code> predicates and separate <code>rstar</code> input/output segment indexes with inactive-entry flags. Terrio geometry conversion preserves Z and drops M.</td>
+</tr>
+<tr>
+<td><code>ops/simplify_dp.rs</code></td>
+<td><code>simplify/DouglasPeuckerSimplifier.java</code>, <code>DouglasPeuckerLineSimplifier.java</code>; <code>geom/util/GeometryTransformer.java</code>, <code>geom/CoordinateArrays.java</code> (<code>isRing</code>), <code>geom/CoordinateList.java</code> (<code>closeRing</code>)</td>
+<td>Runs on WKB, copying the kept coordinates (Z and M included) and each geometry's header; sections are simplified from an explicit work stack instead of by recursion, with each segment's terms computed once; distances are <code>ops/simplify.rs</code>'s <code>Distance.pointToSegment</code> (square root of the sum of squares, where JTS's <code>Coordinate.distance</code> uses <code>Math.hypot</code>). If finite coordinates overflow that arithmetic to a NaN distance, the entire section is kept; JTS can instead remove its interior vertices when every distance is NaN. Native geometries reuse retained coordinate indices directly, preserving missing Z while dropping M. Both native and WKB collection nesting are limited to 64 levels, with an iterative native preflight. No repair step (<code>setEnsureValid(false)</code>). Collapsed rings keep their vertices by default; <code>RingCollapse::Drop</code> removes them as JTS does, and empties a polygon whose shell collapses, as JTS's repair step makes of the holes it is left with. Every geometry keeps its type code: a multi geometry left with one part stays a multi geometry, where <code>buildGeometry</code> returns the part.</td>
+</tr>
+<tr>
+<td><code>ops/hull.rs</code></td>
+<td><code>algorithm/ConvexHull.java</code>; <code>algorithm/hull/ConcaveHull.java</code>, <code>ConcaveHullOfPolygons.java</code>, <code>HullTri.java</code>; <code>triangulate/tri/Tri.java</code></td>
+<td>JTS quad-edge point triangulation and traversal; JTS hole joining, ear clipping and constrained Delaunay flips within the finite frame; directed-edge cancellation and boundary tracing in Terrio's coordinate model. The optional convex-hull interior-point reduction is omitted; the two-site result retains input order, matching observed GEOS behavior.</td>
+</tr>
+<tr>
+<td><code>tiles/overlay_envelope.rs</code>, called by <code>tiles/vector.rs</code></td>
+<td><code>operation/overlayng/OverlayUtil.java</code>, <code>RobustClipEnvelopeComputer.java</code></td>
+<td>Floating-precision intersection envelopes only: buffered input overlap, full segment endpoint expansion against the fixed target, then the final safe buffer. Rectangle and ring adapters use Terrio coordinates.</td>
+</tr>
+<tr>
+<td><code>ops/strtree.rs</code>, called by <code>ops/vector_geom.rs</code></td>
+<td><code>index/strtree/STRtree.java</code></td>
+<td>Only the first packed leaf level is needed for feature ordering. Capacity is 10; equal centres retain input order. No query tree is constructed.</td>
+</tr>
+<tr>
+<td><code>tiles/validity.rs</code></td>
+<td><code>operation/valid/IsValidOp.java</code>, <code>PolygonIntersectionAnalyzer.java</code>, <code>PolygonTopologyAnalyzer.java</code>, <code>PolygonRing.java</code>; <code>algorithm/PolygonNodeTopology.java</code>, <code>RayCrossingCounter.java</code></td>
+<td>Integer-grid specialization with exact i128 orientation, doubled-coordinate midpoint probes, an R-tree for segment candidates, and a bipartite ring/contact graph for interior connectivity. Default OGC rules, without inverted-ring permission.</td>
+</tr>
+</tbody>
+</table>
+<p>The Rust sources retain their existing public entry points. Geometry traversal,
+ring closure and rebuilding adapters, and GDAL-derived segmentization are retained.
+The separate MakeValid implementation and its helpers formerly in
+<code>tiles/valid.rs</code> were excluded from the JTS replacement, including its private
+STR ordering helper. They have since been removed by the
+<a href="../make-valid-implementation/">independent repair replacement</a>. No MakeValid
+source was used to write the JTS-derived validity checker.</p>
+<p><code>ops/jts_delaunay.rs</code> additionally derives from JTS's
+<code>triangulate/DelaunayTriangulationBuilder.java</code>,
+<code>IncrementalDelaunayTriangulator.java</code> and
+<code>triangulate/quadedge/{QuadEdge,QuadEdgeSubdivision,LastFoundQuadEdgeLocator,Vertex,TrianglePredicate}.java</code>.
+Arena indices replace object links, and topology walks are bounded. The polygon
+frame expansion (four times the envelope diameter) is retained because it affects
+boundary triangulation even for an edge-length ratio of one.</p>
+<p>The simplifier keeps the bulk-loaded input index immutable and inserts replacement
+segments into an initially empty output index. A generated 387-vertex polygon
+reproduced an <code>rstar</code> panic when insertion was mixed with bulk loading; its captured
+GEOS simplification is replayed by a dedicated regression.</p>
+<p>If all point-to-segment distances are uncomparable after floating-point overflow,
+the simplifier subdivides the section rather than interpreting its initial
+distance sentinel as within tolerance. A three-coordinate line around 1e155
+records the executable GEOS behavior.</p>
+<p>A real multipart contact case minimized to a triangle and quadrilateral. Cyclic
+ring starts, reflections and component-order probes establish a behavioral
+adaptation to JTS: once a component is complete, its first retained coordinate
+replaces its original second coordinate as the jump-check representative. The
+unprocessed components retain their original second-coordinate probes.</p>
+<p>The component jump check retains JTS 1.20's linear scan of component
+representatives. The R-tree substitution applies to segment-conflict queries,
+not to this check. For a candidate span of S segments and C components, the
+current caller allocates O(S) window storage and computes its envelope in O(S).
+It scans C representatives; each of the R representatives inside that envelope
+can require another O(S) crossing-count walk. The cost is O(S + C + RS), up to
+O(CS) per candidate, and no near-linear overall simplification bound is claimed.
+C counts components within one geometry; layer operations simplify separate
+features separately.</p>
+<h2 id="boundary-of-this-change">Boundary of this change</h2>
+<p><strong>This is not a claim that Terrio is fully license-compliant.</strong> Linework MakeValid
+was deferred by the JTS change and has since been replaced independently; its
+<a href="../make-valid-implementation/">separate provenance record</a> describes that work.
+Its earlier inclusion under the JTS notice was inaccurate. The repair API in
+<code>ops/topology.rs</code> (which uses the <code>geo</code> crate) remains a separate implementation.</p>
+<p>The MVT failure predictor in <code>tiles/vector.rs</code> remains a compatibility heuristic,
+not a full overlay implementation. Its clipping-envelope calculation is now a
+separate, explicitly attributed JTS port. The crossing and omission policy retains
+its documented limitation: the original random probes agreed with GEOS 3.14 on
+97% of self-crossing and overlapping inputs. This patch does not claim universal
+equivalence for that policy. The later independent replacement addresses only the
+post-quantization repair. Tile output comparisons exercise
+the production writer separately from the geometry-kernel corpus.</p>
+<p>For a feature with recorded crossings, the envelope predictor scans its S total
+ring segments for each candidate tile. Across K tiles this adds O(KS) work,
+plus the crossing checks. With no crossings it returns before the envelope scan.
+The result depends on the tile rectangle, so it cannot be cached once per
+feature. No dense-input speed or indexed-envelope-query claim is made.</p>
+<p>The <code>pointcloud/filters/hexbin.rs</code> call site uses the replaced simplifier.
+Other references to GEOS in shapefile normalization and linear referencing describe
+compatibility behavior. This change does not certify every other algorithm or
+transitive dependency.
+The <a href="../geos-retirement-audit/">retirement inventory</a> records the combined JTS and
+independent-repair scope, remaining references and release follow-through.</p>
+<h2 id="behavioral-references-and-replay">Behavioral references and replay</h2>
+<p>GEOS and GDAL are executable oracles only: their implementation source is not an
+implementation reference for these replacements. JTS is both the permitted source
+reference and an executable cross-check. The small Java adapter under
+<code>scripts/reference/JtsOracle.java</code> calls JTS APIs; it embeds no reference
+implementation. Reference libraries and build products are not committed.</p>
+<p><code>scripts/compare_jts_behavior.py</code> deterministically generates adversarial cases,
+compares the geometry probe against GEOS, and can refresh the recorded WKB
+observations in <code>crates/terrio/tests/data/jts/</code>. Its fixed seed is <code>0x4A5453</code>.
+The six corpora are deterministic gzip-compressed JSON (<code>*.json.gz</code>, timestamp
+zero). They retain all 1,645 observations and every original JSON byte while
+reducing the tracked data from 2,521,571 to 177,440 bytes (93%). Rust replays use
+the existing pure-Rust gzip dependency; no external decompressor is needed.
+For inspection, use <code>gzip -dc crates/terrio/tests/data/jts/concave.json.gz</code>.
+The Maven Central <code>jts-core-1.20.0.jar</code> used for executable checks has SHA256
+<code>6a783d8f9dba3d3cf7265435f134402f63c05838aa6cbcc4297ad3a5b2842baf</code>.
+The adapter checks the loaded JTS version before refreshing observations.
+The fixtures record the reference versions and retain differing JTS observations
+rather than silently treating JTS/GEOS differences as identical.</p>
+<div class="highlight"><pre><span></span><code><span class="nv">CARGO_TARGET_DIR</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>cargo<span class="w"> </span>metadata<span class="w"> </span>--locked<span class="w"> </span>--format-version<span class="w"> </span><span class="m">1</span><span class="w"> </span>--no-deps<span class="w"> </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import json,sys; print(json.load(sys.stdin)["target_directory"])'</span><span class="k">)</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span>CARGO_TARGET_DIR
+cargo<span class="w"> </span>build<span class="w"> </span>-p<span class="w"> </span>terrio<span class="w"> </span>--example<span class="w"> </span>geometry_probe
+python<span class="w"> </span>scripts/compare_jts_behavior.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--probe<span class="w"> </span><span class="s2">"</span><span class="nv">$CARGO_TARGET_DIR</span><span class="s2">/debug/examples/geometry_probe"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>/path/to/comparison.json
+<span class="c1"># Optional JTS observations: compile the Java adapter against jts-core 1.20.0,</span>
+<span class="c1"># then pass --java /path/to/java --jts-classpath classes:jts-core-1.20.0.jar.</span>
+</code></pre></div>
+<p>Simplification compares coordinates and component structure exactly. Hull checks
+first compare undirected edges (ignoring ring start and orientation), then require
+valid outputs, relative symmetric-difference area at most <strong>1e-10</strong> and Hausdorff
+distance at most <strong>1e-10 times max(1, absolute reference ordinate)</strong>. STR ordering
+compares exact IDs, allowing only the documented ambiguity for tied sort centres.
+Validity booleans must agree exactly. Recorded invalid reference hulls require
+exact normalized component/ring coordinates, multiplicities and shell/hole
+grouping; no area tolerance applies to them. They are reported separately from
+valid output matches. These checks make no equivalence claim for
+MakeValid, invalid polygon hull input, or every possible floating-point input.</p>
+<p>Polygon hulls require valid, non-overlapping polygonal input. For a square mixed
+with a two-distinct-vertex shell, Terrio returns an argument error while GEOS
+3.14.1 retains an invalid degenerate component; other collinear components can
+be ignored. Crossing rectangle parts return bounded errors in both observed
+implementations. Repeated directed edges or more than two faces on an edge are
+rejected when building the hull mesh. This consistency check is not a general
+polygon validation or repair operation.</p>
+<p>Point triangulation retains JTS's subdivision traversal order. Equal-size,
+equal-area erosion candidates also require the observed Linux heap order.
+Hole seeds are sorted by increasing size with an independently written introsort
+reproducing the observed Linux/libstdc++ <code>std::sort</code> tie behavior. This is a
+compatibility requirement, not a claim of a new sorting algorithm. The helper
+was written from executable observations, without GEOS or libstdc++ implementation
+source; its provenance is separate from the attributed JTS ports. It is checked
+against executable reference results;
+a stable seed sort produced materially different holes on regular grids.
+This compatibility code does not use GEOS or C++ library implementation source.
+The 2026-10-30 reference check used Linux GEOS 3.14.1 with the conda-forge
+<code>libstdcxx</code> 16.2.0 runtime (<code>libstdc++.so.6.0.36</code>, SHA256
+<code>10f0d3c46c070acd4abea2ccf2500ff0ec77e9b90154b82ea2720dba05510cb9</code>).
+The standalone <code>std::sort</code> observation probe used Debian g++ 14.2.0-19. Runtime
+identity does not establish which compiler built GEOS or its inlined sort.
+Revisit this compatibility sort if a supported reference build changes the
+recorded equal-edge hull results, or if the public contract deliberately adopts
+a different tie policy; a stable replacement requires checking those fixtures.
+The recorded reference is Linux GEOS 3.14.1, not a claim about every platform or
+future library version.</p>
+<p>For the recorded 20-item all-equal-key probe, input IDs <code>0..20</code> are emitted as
+<code>[10, 19, 18, 17, 16, 15, 14, 13, 12, 11, 0, 9, 8, 7, 6, 5, 4, 3, 2, 1]</code>.
+The <code>hole_seed_ties_match_the_recorded_sort_observation</code> regression pins this
+list with both equal areas and distinct areas in reverse ID order. The seed
+comparison intentionally uses size alone; area remains a tie-break in the
+erosion heap, which is a separate ordering. The unequal-area executable probe
+produces the same permutation. The polygon/point hull fixtures additionally
+check its geometric effects.</p>
+<p>Boundary hole assignment requires the candidate shell's envelope to contain the
+entire hole envelope. An envelope intersection alone admits an island touching
+one hole vertex, and the parity test can then assign the hole to that island.
+A valid slanted-hole/point-contact-island regression checks that the larger
+outer shell retains the hole, matching executable GEOS 3.14.1.</p>
+<p>Ring-endpoint simplification removes both replaced segments from the input and
+output indexes, including original leaf segments, as JTS's
+<code>TaggedLineStringSimplifier.simplifyRingEndpoint</code> specifies. The replacement
+segment remains indexed. A regression checks that a later component's shortcut
+still sees this boundary and cannot cross it.</p>
+<p>The on-edge insertion regression inserts <code>(4, 0)</code> after <code>(0, 0)</code>, <code>(8, 0)</code> and
+<code>(0, 8)</code> in an existing subdivision. Both the native port and executable JTS
+1.20 return the two non-degenerate triangles covering area 32. Native area-mesh
+extraction ignores zero-area faces; this fixture does not show the hypothesized
+gap or extra hole. It does not establish that JTS omits every possible
+collinear face.</p>
+<p>The polygon path also preserves JTS's hole-join, ear-creation and Delaunay-flip
+sequence (<code>triangulate/polygon/{ConstrainedDelaunayTriangulator,PolygonHoleJoiner,
+PolygonNoder,PolygonEarClipper,TriDelaunayImprover}.java</code>, with <code>Tri</code> and
+<code>TriangulationBuilder</code>), implemented in <code>ops/jts_cdt.rs</code>. Observed GEOS polygon
+erosion uses the frame triangle sequence, a stack and first-exposed edges. Four
+Natural Earth hull differences and a two-triangle regression isolated this order
+requirement: an equivalent constrained triangle set with another construction
+sequence can retain materially different fill.</p>
+<p>The polygon triangulator shares its immutable coordinate copy and vertex R-tree
+across the frame and all original polygons. Its Delaunay improvement deliberately
+retains JTS 1.20.0's <code>size - 1</code> source-triangle scan and 200-pass limit; the final
+triangle remains eligible as a neighbor. Reaching that limit retains the last
+mesh, as JTS does, without guaranteeing convergence for every floating-point
+input. Polygon hole-seed scans advance monotonically because triangle degrees
+only decrease and edge lengths stay fixed. Ring-envelope indexes prune frame
+containment and integer-validity candidates. Polygon hole joining sorts only the
+current polygon's candidate vertices once and maintains active sorted ranks as
+holes join the ring. A boundary-segment R-tree prunes visibility tests without
+changing the exact conflict predicate or descending candidate order. Ring
+splices, join-position scans and ear clipping can still take quadratic work.
+For H holes and up to N vertices in the growing joined ring, splices cost
+O(HN), and candidate traversal can examine O(HN) sites in addition to the
+indexed conflict queries. These indexes do not promise linear overall
+triangulation. An unclosed mesh
+boundary returns an error instead of silently discarding that component.
+Boundary hole assignment caches shell areas and queries a shell-envelope index
+before running the original point-in-ring test. Candidate IDs are restored to
+shell order so equal-area owners keep the existing tie behavior. Overlapping
+envelopes can still require a containment walk for every candidate.
+Tight erosion intersects per-vertex
+shell memberships, retaining every owner of a shared contact vertex. Boundary walks are
+split at every repeated vertex so a hole touching its shell remains a separate simple ring.
+Observed zero-area polygon inputs, including both zero and nonzero extents,
+return an empty polygon before triangulation.</p>
+<p>Executable GEOS frame selection can depend on a touching component's first
+vertex. When its envelope is covered, a first vertex on another shell counts as
+contained. The port records this behavior rather than assuming cyclic invariance.
+The contact corpus includes both component orders and all three triangle starts.
+Some non-tight reference outputs overlap and are invalid; only exact normalized
+component/ring agreement is accepted for those observations.</p>
+<p>Numeric limits are tested explicitly. A triangle of sites around 1e-200 makes
+both executable GEOS 3.14.1 and this point triangulator report a locate failure;
+Terrio returns a bounded error. Rescaling only one orientation test would not
+provide scale-independent incircle, frame, distance and area calculations. The
+polygon API returns the observed empty result when area underflows to zero,
+before the frame calculation. STR centres use overflow-safe binary64 midpoints,
+with multi-slice regressions near the largest finite coordinate and across
+opposite-sign extreme bounds.</p>
+<p>Both circle predicates use JTS 1.20's normalized binary64 determinant:
+<code>jts_delaunay::Subdivision::in_circle</code> resolves point IDs for incremental site
+insertion, while <code>jts_cdt::in_circle</code> receives coordinates for constrained-mesh
+flips. Their arithmetic has the same precision and product order; the separate
+callers preserve their own construction/flip ordering. Neither is an exact or
+double-double predicate.</p>
+<p>The polygon circle predicate deliberately retains JTS 1.20 arithmetic. At
+1e90, its degree-four products can overflow and miss a circle inclusion. The
+JTS executable reproduces this limit; rescaling changed six of eight captured
+large-coordinate hull results away from executable GEOS. Those observations
+remain regression cases; this API does not promise scale-independent predicates.</p>
+<p>A mixed NaN/finite-distance simplification section can still flatten at extreme
+coordinate magnitudes. Executable GEOS 3.14.1 does the same for the captured
+four-coordinate 1e155 example. This compatibility behavior is tested explicitly;
+the API does not promise a mathematical distance bound when its arithmetic
+overflows.</p>
+<p>An earlier paired performance run for shell-membership and validity indexing
+retained identical normalized geometry hashes
+for 32/128/512-shell tight hulls and 1,024/4,096/16,384-island tile features.
+The 512-shell debug hull took 1.758s before and 1.404s after; the 16,384-island
+release tile write took 1.382s before and 0.808s after. At 1,024 islands it took
+0.043s before and 0.063s after, so this is evidence for pruning at larger sizes,
+not a claim of universal speedup or linear overall complexity.</p>
+<p>The subsequent hole-joining run retained identical geometry hashes for
+128, 512 and 1,024 shells. At 1,024 shells the debug probe took 4.393s before
+and 1.309s after; the 10,000-shell case exceeded a 20-second limit in both runs.
+The sorting/visibility indexes improve the completed cases while vector splices,
+join-position walks and the rest of triangulation retain scale limits.</p>
+<p>The Python and Rust STR comparators also use overflow-safe center keys on both
+axes. Negative controls reject reversed X slices and Y order near 1e308 without
+collapsing distinct subnormal centers. One retained JTS ordering is consequently
+classified as a difference instead of a legal tie; native GEOS comparison
+classifications are unchanged.</p>
+<h2 id="validation-of-this-replacement">Validation of this replacement</h2>
+<p>The final Linux reference run used GEOS 3.14.1, GDAL 3.13.3 and JTS 1.20.0.
+The fixed-seed corpus contains <strong>1,645 observations</strong>: 1,327 native
+geometry/ordering results match exactly, 4 invalid reference hulls match exact
+normalized component/ring structure, 3 STR results differ only in legal equal-key
+ordering, and 311 integer validity decisions are replayed by Rust unit tests.
+The separate index-panic regression adds one captured simplification observation.
+Differing JTS observations remain in the fixtures; JTS itself is not assumed to
+produce every GEOS compatibility outcome.</p>
+<p>The MVT writer also passed <strong>15 zoom comparisons</strong> against GDAL: Natural Earth
+countries at zooms 0–6 (excluding Antarctica, outside Mercator), US counties at
+zooms 0–3, and synthetic invalid polygons at zooms 0–3. Feature counts agree and
+per-key relative area differences were at most 1e-10 in that JTS validation run.
+At that stage the deferred MakeValid code remained unchanged. The later
+<a href="../make-valid-implementation/">independent replacement record</a> reports current
+feature-by-feature comparisons and retained pre-existing differences.</p>
+<p>The strict public-CLI real-data run passed <strong>66 comparisons</strong> on Tennessee
+and US counties, Las Vegas roads, Natural Earth countries and populated places.
+All simplification coordinates match the GDAL reference. Hull comparisons use
+the validity, area and distance requirements above. Natural Earth's mixed polygon
+features are promoted to a MultiPolygon layer before comparison, preserving their
+geometry instead of coercing disconnected components into holes. Group fields
+are resolved case-insensitively, as GDAL resolves them.</p>
+<p>Validation also passed workspace Clippy with warnings denied, workspace Rust
+tests, the affected Python geometry/tile checks and Node geometry/tile checks,
+and a fresh WASM build. The release Python wheel and source archive contain the
+license notices. Changed-file pre-commit checks run before the local commit.</p>
+<h2 id="polygon-coverage-validation">Polygon coverage validation</h2>
+<p><code>ops/coverage.rs</code> ports the coverage validation classes from JTS commit
+<a href="https://github.com/locationtech/jts/tree/3460207216f3091cd7f72d48d6ddd1b561b2b8fd"><code>3460207216f3091cd7f72d48d6ddd1b561b2b8fd</code></a>:
+<code>coverage/CoverageValidator.java</code>, <code>CoveragePolygonValidator.java</code>, <code>CoverageRing.java</code>,
+<code>InvalidSegmentDetector.java</code>, <code>CoveragePolygon.java</code>, plus
+<code>algorithm/PolygonNodeTopology.java</code>, <code>geom/LineSegment.java</code> and <code>geom/Quadrant.java</code>
+helpers. Its options and output (<code>invalid_edge</code> layers, <code>include-valid</code>,
+<code>maximum-gap-width</code>) follow GDAL 3.13.3's <code>gdal vector check-coverage</code>.
+The Eclipse Distribution License 1.0 is selected. File headers and both <code>NOTICE</code>
+files retain the source copyright notices.</p>
+<p>Rust edge IDs replace mutable Java ring references. Canonical edge groups classify
+same/opposite polygon-interior sides before further interaction tests; <code>rstar</code>
+indexes replace the segment mutual intersector and point-in-area indexes. Source
+ring coordinates supply the invalid-edge output without constructing new vertices.</p>
+<h2 id="coverage-simplification">Coverage simplification</h2>
+<p><code>ops/coverage_simplify.rs</code> ports <code>CoverageSimplifier</code>, <code>CoverageRingEdges</code>,
+<code>CoverageEdge</code>, <code>CoverageBoundarySegmentFinder</code>, <code>VertexRingCounter</code>,
+<code>TPVWSimplifier</code>, <code>Corner</code>, and the default area calculation from <code>CornerArea</code>,
+plus <code>simplify/LinkedLine</code> and <code>geom/Triangle</code> helpers, from the same pinned JTS
+commit <code>3460207216f3091cd7f72d48d6ddd1b561b2b8fd</code>. The source header names all paths
+and retains the copyright notices under the selected EDL/BSD license.</p>
+<p>Rust ring/edge IDs replace Java object references. A global static vertex R-tree
+with live-vertex flags replaces per-edge removable packed vertex indexes; the
+queried coordinate sets are the same. A separate edge-envelope index preserves
+the two-vertex baseline constraint. Binary heaps retain JTS's area/index ordering,
+and stored neighbor IDs discard obsolete corners. The API exposes one distance
+tolerance and boundary preservation, using the default unweighted triangle area
+with ring retention matching the GDAL/GEOS reference.</p>
+<p>GDAL 3.13.3 with GEOS 3.14.1 differs from the pinned JTS implementation in three
+observed details: simplified rings can reach three distinct vertices (four with
+closure), single-part MultiPolygons retain their geometry type, and small holes
+and polygon parts are retained. The port follows those independently tested
+GDAL behaviors.</p>
+<h2 id="polygon-coverage-cleaning">Polygon coverage cleaning</h2>
+<p><code>ops/coverage_clean.rs</code> adapts <code>coverage/CoverageCleaner.java</code>,
+<code>coverage/CleanCoverage.java</code>, <code>noding/snap/SnappingNoder.java</code>,
+<code>SnappingIntersectionAdder.java</code>, <code>SnappingPointIndex.java</code>,
+<code>operation/polygonize/Polygonizer.java</code>, <code>dissolve/LineDissolver.java</code>,
+<code>edgegraph/EdgeGraph.java</code>, <code>edgegraph/HalfEdge.java</code>,
+<code>algorithm/construct/MaximumInscribedCircle.java</code> and
+<code>ExactMaxInscribedCircle.java</code>, with the helpers <code>noding/NodedSegmentString.java</code>,
+<code>SegmentNodeList.java</code>, <code>SegmentPointComparator.java</code>,
+<code>algorithm/RobustLineIntersector.java</code>, <code>Angle.java</code>, <code>geom/Triangle.java</code> and
+<code>math/MathUtil.java</code>, from JTS commit
+<code>3460207216f3091cd7f72d48d6ddd1b561b2b8fd</code>, under EDL-1.0 (BSD-3-Clause).
+It retains the snapping/noding, resultant-face classification, progressive overlap
+assignment and enclosed-gap merging stages. Rust R-trees replace the source's
+KD-tree/STRtree; indexed line intersections feed a directed planar graph.
+The line-dissolving stage merges degree-two chains using an origin-edge stack
+before polygonization. Vertex iteration uses a fixed insertion order rather than
+a randomized hash table. Progressive overlap assignment can consequently choose
+a different valid ownership from a particular reference hash traversal.
+The maximum-inscribed-circle radius predicate uses the source branch-and-bound
+search with relative radius tolerance 1e-4 and its iteration bound, plus direct
+triangle/convex-quadrilateral evaluation. The reference
+runtime is GDAL 3.13.3 / GEOS 3.14.1. Topology is XY; retained vertices keep Z and generated intersection Z is interpolated. Cleaned layers drop M.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../geos-retirement-audit/" class="md-footer__link md-footer__link--prev" aria-label="Previous: GEOS Retirement Audit">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                GEOS Retirement Audit
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../make-valid-implementation/" class="md-footer__link md-footer__link--next" aria-label="Next: MakeValid Implementation">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                MakeValid Implementation
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      terrio is released under the MIT License. The copyright in the code and data it adapts from GDAL, PROJ, PDAL and other projects remains with their authors; see <a href="https://github.com/opengeos/terrio/blob/main/NOTICE">NOTICE</a>.
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.indexes","navigation.footer","navigation.instant","navigation.top","navigation.tracking","search.highlight","search.share"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+        <script src="../javascripts/playground.js"></script>
+      
+    
+  </body>
+</html>
