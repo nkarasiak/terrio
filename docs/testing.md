@@ -1795,6 +1795,20 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
 
+## Peak memory of Python operations at two sizes
+
+`python/tests/test_memory_scaling.py` runs Python operations (`convert` to a COG, `warp`, `mosaic`,
+`polygonize`, `open_vector` of a GeoJSON file, an xarray array written to Zarr) each in a child
+process, on inputs of 1,024 and 4,096 pixels on a side, and compares the peak resident memory of
+each with `python/tests/data/memory_scaling.txt`. The child runs on one thread, with a 4 MiB block
+cache and no transparent huge pages, and counts from what it holds after a first run. A peak that
+moves by more than 10% and 2 MiB fails the test; a pull request that changes one writes the table
+again:
+
+```sh
+TERRIO_UPDATE_MEMORY_SCALING=1 pytest python/tests/test_memory_scaling.py
+```
+
 ## Benchmark history on main
 
 The daily `bench` run on main also keeps its results, so main can be compared with an earlier
