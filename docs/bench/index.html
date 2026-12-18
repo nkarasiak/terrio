@@ -172,7 +172,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   <h1>Benchmark history</h1>
   <p class="sub">CPU instructions, estimated cycles (speed) and peak heap of terrio's benchmarks on <code>main</code>, under
     Valgrind, one point per benchmarked commit. A step is the change from the previous run in the same environment
-    (toolchain, Valgrind, CPU features); 2% or more is flagged, and for memory 64 KiB as well. Changes over a range are
+    (toolchain, Valgrind, CPU features); it is flagged from 2% for CPU and 5% for speed and memory (and 64 KiB for memory). Changes over a range are
     carried across an environment change only through a commit recorded in both; otherwise the line starts again at 0.</p>
   <p class="sub" id="source"></p>
 
@@ -195,7 +195,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   const params = new URLSearchParams(location.search);
   const repo = params.get("repo") || "opengeos/terrio";
   const dataUrl = params.get("data") || `https://raw.githubusercontent.com/${repo}/bench-data/history.json`;
-  const THRESHOLD = 2, MEMORY_THRESHOLD = 2, MEMORY_FLOOR = 64 * 1024; // scripts/bench_history.py
+  const THRESHOLDS = [2, 5, 5], MEMORY_FLOOR = 64 * 1024; // percent for CPU, speed, memory: scripts/bench_history.py
   const MEASURES = ["CPU", "Speed", "Memory"];
   const LONG = ["CPU (instructions)", "speed (est. cycles)", "memory (peak heap)"];
   const VIEWS = [["list", "List"], ["heatmap", "Heatmap"], ["chart", "Chart"]];
@@ -238,7 +238,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   function flagged(m, a, b) {
     if (a == null || b == null || a === 0) return 0;
     const p = (b - a) / a * 100;
-    const hit = m === 2 ? Math.abs(p) >= MEMORY_THRESHOLD && Math.abs(b - a) >= MEMORY_FLOOR : Math.abs(p) >= THRESHOLD;
+    const hit = Math.abs(p) >= THRESHOLDS[m] && (m !== 2 || Math.abs(b - a) >= MEMORY_FLOOR);
     return hit ? (b > a ? 1 : -1) : 0;
   }
   const short = (sha) => sha.slice(0, 7);
@@ -492,7 +492,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   }
 
   function summary(runs, counts, what) {
-    const drift = counts.drift ? ` (${counts.drift} by slow drift, no step over 2%)` : "";
+    const drift = counts.drift ? ` (${counts.drift} by slow drift, no step over the threshold)` : "";
     $("summary").replaceChildren(`Since ${startLabel(runs)} (${runs.length} runs, ${short(runs[0].sha)} → ${short(runs[runs.length - 1].sha)}), ${what}: `,
       h("span", { class: counts.worse ? "worse" : "" }, `${counts.worse} worse`), drift,
       `, `, h("span", { class: counts.better ? "better" : "" }, `${counts.better} better`), `, ${counts.recovered} regressed then recovered, ${counts.same} unchanged.`);
@@ -517,7 +517,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     controls(counts);
     summary(runs, counts, `${items.length} benchmarks, any measure`);
     const shown = items.filter((it) => keep(it.v)).sort((p, q) => ORDER[p.v] - ORDER[q.v] || p.key - q.key || p.i - q.i);
-    const list = h("div", { class: "panel" }, h("div", { class: "row head" }, h("div", {}, "benchmark"), ...MEASURES.map((l) => h("div", {}, `${l}, change`)), h("div", {}, "where it moved (steps of 2% or more)")));
+    const list = h("div", { class: "panel" }, h("div", { class: "row head" }, h("div", {}, "benchmark"), ...MEASURES.map((l) => h("div", {}, `${l}, change`)), h("div", {}, "where it moved (steps from 2% for CPU, 5% for speed and memory)")));
     for (const it of shown) {
       const toggle = () => { state.open.has(it.i) ? state.open.delete(it.i) : state.open.add(it.i); render(); const again = document.querySelector(`.row[data-i="${it.i}"]`); if (again) again.focus(); };
       const row = h("div", { class: "row", tabindex: 0, role: "button", "data-i": it.i, "aria-expanded": String(state.open.has(it.i)), onclick: toggle,
@@ -546,7 +546,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
           title: `${LONG[m]} ${pct(p.step)} from ${short(p.prev.run.sha)} to ${short(p.run.sha)}${p.run.subject ? ": " + p.run.subject : ""}`, onclick: (e) => e.stopPropagation() },
           `${p.flag > 0 ? "▲" : "▼"} ${MEASURES[m]} ${pct(p.step)} · ${short(p.run.sha)}`));
       }
-      for (const s of a.series) if (s.status === "drift") out.push(h("span", { class: "chip worse" }, `${MEASURES[m]} drift: ${pct(s.net)}, no step of 2%`));
+      for (const s of a.series) if (s.status === "drift") out.push(h("span", { class: "chip worse" }, `${MEASURES[m]} drift: ${pct(s.net)}, no step of ${THRESHOLDS[m]}%`));
     });
     return out;
   }
@@ -619,7 +619,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     const legend = h("div", { class: "legend" },
       h("span", {}, h("span", { class: "sw", style: "background:var(--warning)" }), "worse, darker = larger"),
       h("span", {}, h("span", { class: "sw", style: "background:var(--good)" }), "better"),
-      h("span", {}, h("span", { class: "sw", style: "opacity:.8" }), "moved under 2%"),
+      h("span", {}, h("span", { class: "sw", style: "opacity:.8" }), `moved under ${THRESHOLDS[m]}%`),
       h("span", {}, h("span", { class: "sw", style: "opacity:.35" }), "no change"),
       h("span", {}, h("span", { class: "sw", style: "opacity:.35;box-shadow:inset 2px 0 0 var(--ink-2)" }), "environment change: no step"));
     return h("div", { class: "panel hmwrap" }, legend, grid.length ? t : h("div", { class: "rest" }, "No benchmark matches."),
@@ -666,12 +666,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
       bars.append(n, track);
     }
     const from = startLabel(runs);
-    const left = h("div", { class: "panel" }, h("h2", {}, `${LONG[m]}: change since ${from}`), movers.length ? bars : h("div", { class: "note" }, "Nothing moved by 2% or more."),
+    const left = h("div", { class: "panel" }, h("h2", {}, `${LONG[m]}: change since ${from}`), movers.length ? bars : h("div", { class: "note" }, `Nothing moved by ${THRESHOLDS[m]}% or more.`),
       h("div", { class: "note" }, `${all.length - movers.length} benchmarks not listed. Click one to open it in the list.`));
 
     const W = 760, H = 360, P = { l: 44, r: 160, t: 16, b: 24 };
     const vals = all.flatMap((r) => r.a.pts.map((p) => p.rel));
-    let lo = Math.min(-2, ...vals), hi = Math.max(2, ...vals);
+    let lo = Math.min(-THRESHOLDS[m], ...vals), hi = Math.max(THRESHOLDS[m], ...vals);
     const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
     const x = (pos) => P.l + (xs.max === xs.min ? (W - P.l - P.r) / 2 : (pos - xs.min) / (xs.max - xs.min) * (W - P.l - P.r));
     const y = (v) => P.t + (hi - v) / (hi - lo) * (H - P.t - P.b);
@@ -681,7 +681,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
       svgEl("line", { x1: P.l, x2: W - P.r, y1: y(t), y2: y(t), stroke: Math.abs(t) < 1e-9 ? "var(--axis)" : "var(--grid)" }, svg);
       svgEl("text", { x: P.l - 6, y: y(t) + 3, "text-anchor": "end", "font-size": 10, fill: "var(--ink-2)" }, svg).textContent = pct(t);
     }
-    svgEl("rect", { x: P.l, y: y(THRESHOLD), width: W - P.l - P.r, height: y(-THRESHOLD) - y(THRESHOLD), fill: "var(--wash)" }, svg);
+    svgEl("rect", { x: P.l, y: y(THRESHOLDS[m]), width: W - P.l - P.r, height: y(-THRESHOLDS[m]) - y(THRESHOLDS[m]), fill: "var(--wash)" }, svg);
     for (const t of D.tags) if (t.position >= xs.min && t.position <= xs.max) {
       svgEl("line", { x1: x(t.position), x2: x(t.position), y1: P.t, y2: H - P.b, stroke: "var(--ref)", "stroke-dasharray": "3 2" }, svg);
       svgEl("text", { x: x(t.position) + 3, y: H - P.b + 14, "font-size": 10, fill: "var(--ink-2)" }, svg).textContent = t.name;
@@ -732,7 +732,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     hit.addEventListener("click", (e) => { const n = nearest(e); if (n) open(commitUrl(n.p.run.sha)); });
     highlight(null);
     const right = h("div", { class: "panel big" }, h("h2", {}, `${LONG[m]}, % since ${from}, ${runs.length} runs`), svg,
-      h("div", { class: "note" }, "Grey: benchmarks under the threshold; shaded band: ±2%. Dashed lines are releases, dotted ones environment changes. Hover a line or a bar to pick one out."));
+      h("div", { class: "note" }, `Grey: benchmarks under the threshold; shaded band: ±${THRESHOLDS[m]}%. Dashed lines are releases, dotted ones environment changes. Hover a line or a bar to pick one out.`));
     return h("div", { class: "layout" }, left, right);
   }
 
