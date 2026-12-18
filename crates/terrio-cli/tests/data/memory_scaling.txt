@@ -1,5 +1,5 @@
 # case peak_small_MiB peak_large_MiB: written by tests/memory_scaling.rs
-cog 14.1 155.7
+cog 14.1 156.4
 warp 16.4 187.8
 zarr 4.8 70.4
 polygonize 13.0 208.2

@@ -3,8 +3,8 @@
 //! Each command runs in this process, through `terrio_cli::run`, on one thread, on an input of
 //! `SMALL` and of `LARGE` pixels on a side (16 times the pixels). The peak is the most heap held at
 //! once beyond what was held when the command started, counted on every thread. A command that
-//! writes its output piece by piece holds about as much at both sizes; one that holds its input
-//! grows with it. A peak that moves by more than 5% (and 1 MiB) from the table fails the test; a
+//! holds its input grows with it; one that works piece by piece would hold about as much at both
+//! sizes. A peak that moves by more than 5% (and 0.25 MiB) from the table fails the test; a
 //! pull request that changes one writes the table again and shows the change in its diff:
 //!
 //! `TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release`
@@ -113,6 +113,8 @@ fn inputs(dir: &Path, side: usize) {
 fn peak(command: &str, inputs: &Path, out: &Path) -> usize {
     let line = command.replace("{in}", inputs.to_str().unwrap()).replace("{out}", out.to_str().unwrap());
     let args: Vec<OsString> = std::iter::once("terrio").chain(line.split_whitespace()).map(OsString::from).collect();
+    // Each run starts with an empty cache, so that a case does not depend on the one before.
+    terrio::block_cache::clear();
     let start = HELD.load(Ordering::Relaxed);
     PEAK.store(start, Ordering::Relaxed);
     assert_eq!(terrio_cli::run(args), 0, "{line}");
@@ -157,7 +159,7 @@ fn commands_take_the_peak_memory_of_the_table() {
     let (got, want) = (parse(&table), parse(&expected));
     let names = |t: &[(String, f64, f64)]| t.iter().map(|c| c.0.clone()).collect::<Vec<_>>();
     assert_eq!(names(&got), names(&want), "the cases of the table:\n{table}");
-    let moved = |a: f64, b: f64| (a - b).abs() > (0.05 * b).max(1.0);
+    let moved = |a: f64, b: f64| (a - b).abs() > (0.05 * b).max(0.25);
     let changed: Vec<String> = got
         .iter()
         .zip(&want)
