@@ -1,19 +1,19 @@
-# case requests bytes: written by tests/remote_budget.rs
-cog_open 1 16384
-cog_tile 2 212992
-cog_tile_4_bands 2 212992
-cog_window_9_tiles 5 2113536
-cog_overview_whole 2 606208
-zarr_open 6 34449
-zarr_chunk 7 165521
-zarr_window_9_chunks 22 2131601
-zarr_sharded_chunk 8 166248
-zarr_sharded_window_9_chunks 9 2132328
-zarr_sharded_overlapping_windows 11 1345896
-zarr_sharded_clone 11 1345896
-parquet_layers 2 531972
-parquet_bbox 4 728580
-parquet_all 10 2350596
-fgb_layers 2 13282736
-fgb_bbox 8 589824
-fgb_all 2 10502064
+# case requests bytes round_trips: written by tests/remote_budget.rs
+cog_open 1 16384 1
+cog_tile 2 212992 2
+cog_tile_4_bands 2 212992 2
+cog_window_9_tiles 5 2113536 2
+cog_overview_whole 2 606208 2
+zarr_open 6 34449 6
+zarr_chunk 7 165521 7
+zarr_window_9_chunks 22 2131601 7
+zarr_sharded_chunk 8 166248 8
+zarr_sharded_window_9_chunks 9 2132328 8
+zarr_sharded_overlapping_windows 11 1345896 9
+zarr_sharded_clone 11 1345896 9
+parquet_layers 2 531972 2
+parquet_bbox 4 728580 4
+parquet_all 10 2350596 10
+fgb_layers 2 13282736 2
+fgb_bbox 8 589824 4
+fgb_all 2 10502064 2

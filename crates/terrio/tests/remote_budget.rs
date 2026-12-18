@@ -8,7 +8,10 @@
 //! `TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget`.
 //!
 //! Each case has its own server, so caches start cold, and runs on one thread, so the counts are
-//! exact.
+//! exact. The server answers each request after `LATENCY`, as a cloud store sends its first byte
+//! after its latency, and the table also has each read's round trips: its longest chain of requests
+//! each sent after an earlier one's answer. On a store, a read takes about its round trips times the
+//! store's latency, plus its bytes over its bandwidth.
 
 // Without `gdal`: GDAL builds may send reads through GDAL, and the table is of terrio's own readers.
 #![cfg(all(
@@ -32,6 +35,9 @@ use terrio::{
 };
 
 const SIDE: usize = 2048;
+/// Well above the time a case's own work between two requests takes, so that a request sent
+/// without waiting for another's answer is never counted as waiting for it.
+const LATENCY: std::time::Duration = std::time::Duration::from_millis(100);
 const BUDGET: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/remote_budget.txt");
 
 /// A `SIDE` × `SIDE` UInt16 raster of noise.
@@ -145,14 +151,25 @@ fn size(path: &Path) -> u64 {
     }
 }
 
+/// The longest chain of requests in `log` (arrival, answer) each sent after an earlier one's answer.
+fn round_trips(log: &[(std::time::Instant, std::time::Instant)]) -> usize {
+    let mut log = log.to_vec();
+    log.sort();
+    let mut depth = vec![0; log.len()];
+    for i in 0..log.len() {
+        depth[i] = 1 + (0..i).filter(|&j| log[j].1 <= log[i].0).map(|j| depth[j]).max().unwrap_or(0);
+    }
+    depth.into_iter().max().unwrap_or(0)
+}
+
 #[test]
 fn remote_reads_take_the_requests_and_bytes_of_the_table() {
     terrio::set_max_threads(1).unwrap();
     let dir = tempfile::tempdir().unwrap();
     inputs(dir.path());
-    let mut table = String::from("# case requests bytes: written by tests/remote_budget.rs\n");
+    let mut table = String::from("# case requests bytes round_trips: written by tests/remote_budget.rs\n");
     for (name, file, read) in cases() {
-        let (url, requests, sent) = serve::serve(dir.path().to_path_buf());
+        let (url, requests, sent, log) = serve::serve_slow(dir.path().to_path_buf(), LATENCY);
         read(&format!("{url}/{file}"));
         let counts = (requests.load(Ordering::SeqCst), sent.load(Ordering::SeqCst));
         // Nothing may still be on its way: a request after the read would make the count vary.
@@ -166,16 +183,48 @@ fn remote_reads_take_the_requests_and_bytes_of_the_table() {
             // Listing layers is kept as it is, whole downloads included, so that a fix shows.
             assert!(counts.1 * 2 < whole, "{name}: {} of {whole} bytes", counts.1);
         }
-        table.push_str(&format!("{name} {} {}\n", counts.0, counts.1));
+        table.push_str(&format!("{name} {} {} {}\n", counts.0, counts.1, round_trips(&log.lock().unwrap())));
     }
     if std::env::var_os("TERRIO_UPDATE_REMOTE_BUDGET").is_some() {
         std::fs::write(BUDGET, &table).unwrap();
         return;
     }
     let expected = std::fs::read_to_string(BUDGET).unwrap_or_default();
-    if table != expected {
+    if !same(&table, &expected) {
         panic!(
-            "remote reads changed (requests and bytes per case):\n--- {BUDGET}\n{expected}+++ now\n{table}\nIf the change is intended, write the table again with TERRIO_UPDATE_REMOTE_BUDGET=1."
+            "remote reads changed (requests, bytes and round trips per case):\n--- {BUDGET}\n{expected}+++ now\n{table}\nIf the change is intended, write the table again with TERRIO_UPDATE_REMOTE_BUDGET=1."
         );
     }
+}
+
+/// Whether the tables have the same cases, requests and bytes, and round trips. Where a case's
+/// requests overlap, its round trips may differ by one: a request sent while answers are still
+/// arriving can land just before or just after one of them.
+fn same(table: &str, expected: &str) -> bool {
+    let rows = |t: &str| -> Vec<Vec<String>> {
+        t.lines().filter(|l| !l.starts_with('#')).map(|l| l.split_whitespace().map(String::from).collect()).collect()
+    };
+    let (got, want) = (rows(table), rows(expected));
+    got.len() == want.len()
+        && got.iter().zip(&want).all(|(g, w)| {
+            if g.len() != 4 || w.len() != 4 {
+                return false;
+            }
+            let trips = |r: &[String]| r.get(3).and_then(|t| t.parse::<i64>().ok());
+            let (Some(gt), Some(wt)) = (trips(g), trips(w)) else { return false };
+            let overlapping = w[1].parse::<i64>().is_ok_and(|requests| requests > wt);
+            g[..3] == w[..3] && (gt == wt || overlapping && (gt - wt).abs() == 1)
+        })
+}
+
+#[test]
+fn round_trips_may_differ_by_one_only_where_requests_overlap() {
+    let table = "# header\nserial 6 100 6\noverlapping 22 100 7\n";
+    assert!(same(table, table));
+    assert!(same("serial 6 100 6\noverlapping 22 100 8\n", table));
+    assert!(!same("serial 6 100 7\noverlapping 22 100 7\n", table), "a serial read's extra round trip");
+    assert!(!same("serial 6 100 6\noverlapping 22 100 9\n", table), "two more round trips");
+    assert!(!same("serial 6 101 6\noverlapping 22 100 7\n", table), "a byte more");
+    assert!(!same("serial 6 100 6\n", table), "a case less");
+    assert!(!same("serial 6 100\noverlapping 22 100 7\n", table), "a row of the old table");
 }
