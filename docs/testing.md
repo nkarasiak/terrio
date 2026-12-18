@@ -1826,7 +1826,8 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   first-parent history in an open issue's range (7 to 40 hex digits): it benchmarks and records
   that commit and comments on each open issue whose range holds it, with the range narrowed to the
   side where the regressed measures changed, and the next commit to try. About log2(n) runs find
-  the commit among n. The commit must be in the environment of the range's ends; when the runner's
+  the commit among n. When measures moved at different commits (two steps), the range keeps the
+  first and the comment names the range of the later one, to bisect separately. The commit must be in the environment of the range's ends; when the runner's
   differs, run the ends again with `ref` first.
 
 The [benchmark history dashboard](bench/index.html) charts `history.json`, one small chart per

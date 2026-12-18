@@ -464,7 +464,13 @@ def narrow(runs, sha, old_sha, new_sha, repo=None, **thresholds):
     else:
         rng = (old["sha"], mid["sha"])
         later = ", ".join(f"`{n}` {m}" for n, m in sorted(regressed - at_mid))
-        verdict = f"Some measures are already worse there, others ({later}) only later: more than one step; the range keeps the first."
+        rest = compare_link(repo, mid["sha"], new["sha"])
+        rest = f"[`{short(mid['sha'])}…{short(new['sha'])}`]({rest})" if rest else f"`{short(mid['sha'])}…{short(new['sha'])}`"
+        verdict = (
+            f"Some measures are already worse there, others ({later}) only later: more than one step. The range keeps "
+            f"the first; the later step is in {rest}, to bisect separately (open another issue for it, or follow it with "
+            f"`scripts/bench_history.py narrow` locally)."
+        )
     remaining = next(r for r in runs if r["sha"] == rng[1])["position"] - next(r for r in runs if r["sha"] == rng[0])["position"]
     link = compare_link(repo, *rng)
     span = f"[`{short(rng[0])}…{short(rng[1])}`]({link})" if link else f"`{short(rng[0])}…{short(rng[1])}`"

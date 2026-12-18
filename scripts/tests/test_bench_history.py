@@ -228,6 +228,18 @@ def test_narrow_keeps_the_side_of_the_step(tmp_path):
     assert bh.narrow(runs, old, before, new) == (None, None)
 
 
+def test_narrow_names_the_later_of_two_steps(tmp_path):
+    # Instructions step at 20, memory step at 40: the range keeps the first and names the second.
+    first, second = names()[0], next(n for n, v in bh.values(real_text()).items() if v[2])
+    old = put(tmp_path, 10)
+    put(tmp_path, 20, scaled({first: 1.10}))
+    mid = put(tmp_path, 30, scaled({first: 1.10}))
+    new = put(tmp_path, 50, scaled({first: 1.10}, memory={second: 1_000_000}))
+    text, rng = bh.narrow(bh.load_runs(tmp_path), mid, old, new, repo="o/r")
+    assert rng == (old, mid)
+    assert f"`{second}` memory" in text and f"https://github.com/o/r/compare/{mid}...{new}" in text
+
+
 def test_narrow_needs_the_same_environment(tmp_path):
     name = names()[0]
     old = put(tmp_path, 10)
