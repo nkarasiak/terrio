@@ -1795,6 +1795,19 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
 
+## Requests and bytes of remote reads
+
+`crates/terrio/tests/remote_budget.rs` reads a COG, Zarr stores (chunked and sharded), a GeoParquet
+file and a FlatGeobuf file by URL from a local port, and compares the requests and bytes each read
+takes with the table in `crates/terrio/tests/data/remote_budget.txt`. The counts are exact: each case
+has its own server, so caches start cold, and runs on one thread. Any change fails the test, so a
+pull request that changes how much a remote read fetches writes the table again, and the table's
+diff shows what it saves or costs:
+
+```sh
+TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget
+```
+
 ## Peak memory at two sizes
 
 `crates/terrio-cli/tests/memory_scaling.rs` runs commands (COG, warp, Zarr, polygonize, GeoJSON to
@@ -1829,17 +1842,27 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   changing. The CPU model is recorded and shown, but runners of one vendor and feature set count
   alike, since Callgrind simulates fixed caches.
 - **Check.** It compares the run with the latest earlier run of main **in the same
-  environment**, at 2% for instructions and estimated cycles and 2% and 64 KiB for peak heap
-  (`--threshold`, `--memory-threshold`, `--memory-floor`): counts repeat within 0.01%, 0.1% and
-  exactly. A step across an environment change is reported as one, with what moved, and is not a
+  environment**, at 2% for instructions, 5% for estimated cycles and 5% and 64 KiB for peak heap
+  (`--threshold`, `--cycles-threshold`, `--memory-threshold`, `--memory-floor`): counts repeat
+  within 0.01%, 0.1% and exactly, but a change elsewhere can move the code's layout and the
+  simulated cache misses by 1 to 2%, and a small heap change is rarely worth an issue. A step across an environment change is reported as one, with what moved, and is not a
   regression. The job summary also lists what moved since the latest release: from the first run
   of the environment after the tag.
-- **Issue.** A regression opens one issue labelled `perf-regression`, titled with the commit range,
-  with a compare link and the table, marked `<!-- terrio-bench-main: <old> <new> -->` so that it
-  is opened once.
+- **Issue.** Regressions go to one open issue labelled `perf-regression`, "Performance
+  regressions on main": a section per commit range, with a compare link and a line to check per
+  benchmark that got worse (`- [ ] cli clip: CPU +4.8%, speed +6.4%, memory +29%`). Check a line
+  once it is inspected: fixed, accepted, or not a real regression. Each new range also comes as a
+  comment with the full table, which notifies the issue's watchers. A hidden marker,
+  `<!-- terrio-bench-item: <first old> <first new> <old> <new> -->`, keeps a range from being added
+  twice, in an open or closed tracker or in an issue of before (one per range); the job edits only
+  its own lines and re-reads the body just before writing it, so ticks and notes stay. Once the
+  tracker is closed, or near GitHub's limit of 65,536 characters for a body, the next regression
+  opens a new one.
 - **Bisection.** Run the workflow on main (`Run workflow`) with `ref` set to a commit of main's
-  first-parent history in an open issue's range (7 to 40 hex digits): it benchmarks and records
-  that commit and comments on each open issue whose range holds it, with the range narrowed to the
+  first-parent history in a range of the tracker (7 to 40 hex digits): it benchmarks and records
+  that commit and narrows each range that holds it and still has a line to check, on the
+  benchmarks still to check (a ticked one no longer counts), with a comment
+  on the tracker: the range narrowed to the
   side where the regressed measures changed, and the next commit to try. About log2(n) runs find
   the commit among n. When measures moved at different commits (two steps), the range keeps the
   first and the comment names the range of the later one, to bisect separately. The commit must be in the environment of the range's ends; when the runner's

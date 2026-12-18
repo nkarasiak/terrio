@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Qiusheng Wu and Terrio contributors
 // SPDX-License-Identifier: MIT
-//! A local HTTP server with range requests that counts what it serves.
+//! A local HTTP server with range requests (`a-b`, `a-` and `-n`) that counts what it serves.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -34,7 +34,7 @@ pub fn serve(root: PathBuf) -> (String, Arc<AtomicU64>, Arc<AtomicU64>) {
                         }
                         if let Some(v) = line.to_ascii_lowercase().strip_prefix("range: bytes=") {
                             let (a, b) = v.trim().split_once('-').unwrap();
-                            range = Some((a.parse::<u64>().unwrap(), b.parse::<u64>().ok()));
+                            range = Some((a.parse::<u64>().ok(), b.parse::<u64>().ok()));
                         } else if let Some(v) = line.to_ascii_lowercase().strip_prefix("if-match: ") {
                             etag = Some(v.trim().to_string());
                         } else if let Some(v) = line.to_ascii_lowercase().strip_prefix("if-unmodified-since: ") {
@@ -63,8 +63,10 @@ pub fn serve(root: PathBuf) -> (String, Arc<AtomicU64>, Arc<AtomicU64>) {
                         continue;
                     }
                     let (status, a, end) = match range {
-                        Some((a, b)) => ("206 Partial Content", a, b.map_or(len, |b| len.min(b + 1))),
-                        None => ("200 OK", 0, len),
+                        Some((Some(a), b)) => ("206 Partial Content", a, b.map_or(len, |b| len.min(b + 1))),
+                        // The last n bytes, as a GeoParquet footer is read.
+                        Some((None, Some(n))) => ("206 Partial Content", len.saturating_sub(n), len),
+                        _ => ("200 OK", 0, len),
                     };
                     let body = &data[a as usize..end as usize];
                     requests.fetch_add(1, Ordering::SeqCst);
