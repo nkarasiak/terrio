@@ -345,17 +345,21 @@ def test_tracker_sections_ticks_and_notes(tmp_path):
     first = regression(tmp_path, r1, r2)
     assert first.startswith(f"### `{r1[:7]}…{r2[:7]}` (10 commits, [compare](https://github.com/o/r/compare/{r1}...{r2}))")
     assert f"- [ ] `{a}`: CPU +10.0%, speed +10.0%" in first and f"`{b}`" not in first
-    body, added = bh.tracker_add("", first)
-    assert added and body.startswith(bh.TRACKER) and body.endswith(first)
+    body, added, fresh = bh.tracker_add("", first)
+    assert added and fresh and body.startswith(bh.TRACKER) and body.endswith(first)
     # The same range again, in the body as GitHub returns it after a web edit: nothing added.
     edited = body.replace(f"- [ ] `{a}`", f"- [x] `{a}`").replace("\n", "\r\n") + "\r\nNot real: a layout change.\r\n"
-    again, added = bh.tracker_add(edited, first)
+    again, added, _ = bh.tracker_add(edited, first)
     assert not added and again == edited.replace("\r\n", "\n")
     # A second range: appended after the user's note, the tick kept.
     second = regression(tmp_path, r2, r3)
-    body, added = bh.tracker_add(edited, second)
-    assert added and f"- [x] `{a}`" in body and "Not real: a layout change." in body and body.endswith(second)
+    body, added, fresh = bh.tracker_add(edited, second)
+    assert added and not fresh and f"- [x] `{a}`" in body and "Not real: a layout change." in body and body.endswith(second)
     assert body.count(bh.TRACKER) == 1
+    # A tracker near GitHub's body limit: the section starts a new one.
+    full = body + "x" * (bh.TRACKER_LIMIT - len(body))
+    new_body, added, fresh = bh.tracker_add(full, regression(tmp_path, r1, r3))
+    assert added and fresh and new_body.startswith(bh.TRACKER) and len(new_body) < 2000
 
 
 def test_tracker_narrows_only_open_ranges_that_hold_the_commit(tmp_path):
@@ -375,6 +379,14 @@ def test_tracker_narrows_only_open_ranges_that_hold_the_commit(tmp_path):
     # Once every line of a range is checked, bisection leaves it alone.
     done = body.replace(f"- [ ] `{a}`: CPU +10.0%", f"- [x] `{a}`: CPU +10.0%", 1)
     assert bh.tracker_narrow(runs, mid, done, "o/r") == (done, "")
+    # Ticked benchmarks no longer steer the bisection: with `a` ticked, only `b` is bisected.
+    two = regression(tmp_path, old, other_new)  # a at 20, b at 50
+    body2 = bh.tracker_add("", two)[0]
+    assert f"- [ ] `{a}`" in body2 and f"- [ ] `{b}`" in body2
+    both = bh.tracker_narrow(runs, mid, body2, "o/r")[1]
+    assert "more than one step" in both  # a moved at mid, b only later
+    only_b = bh.tracker_narrow(runs, mid, body2.replace(f"- [ ] `{a}`", f"- [x] `{a}`"), "o/r")[1]
+    assert "None of the regressed measures are worse there yet" in only_b  # b's step: after mid
     # A commit run on another machine cannot place the step: a comment, the range unchanged.
     elsewhere = put(tmp_path, 25, scaled({a: 1.10}), env=ENV_B)
     same, comment = bh.tracker_narrow(bh.load_runs(tmp_path), elsewhere, body, "o/r")

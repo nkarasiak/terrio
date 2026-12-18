@@ -446,6 +446,9 @@ TRACKER = "<!-- terrio-bench-tracker -->"
 TRACKER_TITLE = "Performance regressions on main"
 ITEM = re.compile(r"<!-- terrio-bench-item: ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{40}) -->")
 SHORT = {"cpu": "CPU", "cycles": "speed", "memory": "memory"}
+UNCHECKED = re.compile(r"- \[ \] `([^`]+)`")
+# GitHub refuses an issue body over 65,536 characters: past this, a new tracker starts.
+TRACKER_LIMIT = 60_000
 
 
 def item_marker(first, now):
@@ -486,14 +489,16 @@ def tracker_header():
 
 
 def tracker_add(body, section):
-    """(body, added): the tracker's body with `section` at the end, unless its range is already in it."""
+    """(body, added, fresh): the tracker's body with `section` at the end, unless its range is already
+    in it; fresh when the tracker is full, and the body is a new tracker's."""
     body = (body or "").replace("\r\n", "\n")
     first = ITEM.search(section).groups()[:2]
     if any(m.groups()[:2] == first for m in ITEM.finditer(body)):
-        return body, False
-    if TRACKER not in body:
-        body = tracker_header() + body
-    return body.rstrip("\n") + "\n\n" + section, True
+        return body, False, False
+    fresh = TRACKER not in body or len(body) + len(section) + 2 > TRACKER_LIMIT
+    if fresh:
+        body = tracker_header()
+    return body.rstrip("\n") + "\n\n" + section, True, fresh
 
 
 def tracker_narrow(runs, sha, body, repo=None, **thresholds):
@@ -507,10 +512,12 @@ def tracker_narrow(runs, sha, body, repo=None, **thresholds):
             continue
         rest = lines[i + 1 :]
         end = next((k for k, l in enumerate(rest) if ITEM.search(l)), len(rest))
-        if not any(l.lstrip().startswith("- [ ]") for l in rest[:end]):
+        # Ticked benchmarks are judged already (fixed, accepted, not real): bisect the others.
+        unchecked = {u.group(1) for line in rest[:end] if (u := UNCHECKED.match(line.strip()))}
+        if not unchecked:
             continue
         first, now = m.groups()[:2], m.groups()[2:]
-        text, rng = narrow(runs, sha, *now, repo=repo, **thresholds)
+        text, rng = narrow(runs, sha, *now, repo=repo, only=unchecked, **thresholds)
         if not text:
             continue
         text = "\n".join(l for l in text.split("\n") if not l.startswith("<!-- terrio-bench-range: "))
@@ -521,7 +528,7 @@ def tracker_narrow(runs, sha, body, repo=None, **thresholds):
     return "\n".join(lines), "\n\n".join(notes) + ("\n" if notes else "")
 
 
-def narrow(runs, sha, old_sha, new_sha, repo=None, **thresholds):
+def narrow(runs, sha, old_sha, new_sha, repo=None, only=None, **thresholds):
     """(Markdown, new range or None) after benchmarking `sha` between `old_sha` and `new_sha`:
     the range keeps the side where the regressed measures of old → new changed."""
     olds, news = find_run(runs, old_sha), find_run(runs, new_sha)
@@ -540,7 +547,7 @@ def narrow(runs, sha, old_sha, new_sha, repo=None, **thresholds):
             " Its environment differs from the range's ends, so it cannot place the regression: "
             "run the ends again with `ref` (they are recorded in the new environment too), then this commit.\n"
         ), None
-    regressed = {(r[0], r[1]) for r in compare(old, new, **thresholds) if r[5] > 0}
+    regressed = {(r[0], r[1]) for r in compare(old, new, **thresholds) if r[5] > 0 and (only is None or r[0] in only)}
     if not regressed:
         return head + " The range's ends no longer differ in this environment.\n", None
     at_mid = {(r[0], r[1]) for r in compare(old, mid, **thresholds) if r[5] > 0} & regressed
@@ -557,7 +564,7 @@ def narrow(runs, sha, old_sha, new_sha, repo=None, **thresholds):
         rest = f"[`{short(mid['sha'])}…{short(new['sha'])}`]({rest})" if rest else f"`{short(mid['sha'])}…{short(new['sha'])}`"
         verdict = (
             f"Some measures are already worse there, others ({later}) only later: more than one step. The range keeps "
-            f"the first; the later step is in {rest}, to bisect separately (open another issue for it, or follow it with "
+            f"the first; the later step is in {rest}, to bisect separately (add it to the tracker issue by hand, or follow it with "
             f"`scripts/bench_history.py narrow` locally)."
         )
     remaining = next(r for r in runs if r["sha"] == rng[1])["position"] - next(r for r in runs if r["sha"] == rng[0])["position"]
@@ -646,9 +653,9 @@ def main(argv=None):
         print(json.dumps(environment(), indent=1, sort_keys=True))
         return 0
     if args.command == "tracker-add":
-        body, added = tracker_add(Path(args.body).read_text(encoding="utf-8"), Path(args.section).read_text(encoding="utf-8"))
+        body, added, fresh = tracker_add(Path(args.body).read_text(encoding="utf-8"), Path(args.section).read_text(encoding="utf-8"))
         sys.stdout.write(body)
-        github_output(added=str(added).lower())
+        github_output(added=str(added).lower(), fresh=str(fresh).lower())
         return 0
     if args.command in ("record", "rebuild"):
         if args.command == "record":
