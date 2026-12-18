@@ -39,10 +39,11 @@ def real_text():
     return DATA.read_text(encoding="utf-8")
 
 
-def scaled(factors=None, memory=None):
+def scaled(factors=None, memory=None, cycles=None):
     """The real run with the instructions and estimated cycles of benchmarks scaled
-    ({name: factor}) and peak heaps shifted ({name: bytes})."""
-    factors, memory = factors or {}, memory or {}
+    ({name: factor}), the estimated cycles alone scaled (cycles={name: factor}) and peak heaps
+    shifted ({name: bytes})."""
+    factors, memory, cycles = factors or {}, memory or {}, cycles or {}
     out = []
     for s in bh.bench_comment.summaries(real_text()):
         s = copy.deepcopy(s)
@@ -54,6 +55,8 @@ def scaled(factors=None, memory=None):
                     continue
                 if key in ("Ir", "EstimatedCycles") and name in factors:
                     v["new"] = round(v["new"] * factors[name])
+                if key == "EstimatedCycles" and name in cycles:
+                    v["new"] = round(v["new"] * cycles[name])
                 if key == "TotalUnits" and name in memory:
                     v["new"] = v["new"] + memory[name]
         out.append(s)
@@ -187,12 +190,12 @@ def test_memory_needs_percent_and_floor(tmp_path):
     heaps = {n: v[2] for n, v in bh.values(real_text()).items() if v[2]}
     big = max(heaps, key=heaps.get)  # about 14 MB
     put(tmp_path, 10)
-    # 3% more: flagged, as it is also over 64 KiB.
-    loud = put(tmp_path, 20, scaled(memory={big: round(heaps[big] * 0.03)}))
+    # 6% more: flagged, as it is also over 64 KiB.
+    loud = put(tmp_path, 20, scaled(memory={big: round(heaps[big] * 0.06)}))
     runs = bh.load_runs(tmp_path)
     _, issue, _ = bh.report(runs, run_of(tmp_path, loud))
     assert issue is not None and "memory (peak heap)" in issue
-    # The same 3% under a 1 MB floor: not flagged.
+    # The same 6% under a 1 MB floor: not flagged.
     assert bh.report(runs, run_of(tmp_path, loud), memory_floor=1_000_000)[1] is None
     # 80 KiB more, over the floor but 0.6%: not flagged.
     quiet = put(tmp_path, 30, scaled(memory={big: 80 * 1024}))
@@ -200,6 +203,32 @@ def test_memory_needs_percent_and_floor(tmp_path):
     assert [r for r in rows if r[0] == big and r[1] == "memory"][0][5] == 0
     # Heap is exact: one byte more is a change of the values, not of the flag.
     assert [r for r in rows if r[0] == big and r[1] == "memory"][0][3] - heaps[big] == 80 * 1024
+
+
+@pytest.mark.parametrize(
+    ("cycles", "heap", "flagged"),
+    [(1.03, 0, False), (1.049, 0, False), (1.051, 0, True), (1.0, 0.03, False), (1.0, 0.049, False), (1.0, 0.051, True)],
+)
+def test_speed_and_memory_use_five_percent(tmp_path, cycles, heap, flagged):
+    """Speed (estimated cycles) and memory move with the code's layout and small heap changes,
+    so they need 5%; CPU keeps 2% (test_cpu_threshold)."""
+    heaps = {n: v[2] for n, v in bh.values(real_text()).items() if v[2]}
+    big = max(heaps, key=heaps.get)  # about 14 MB, far over the 64 KiB floor at 3%
+    put(tmp_path, 10)
+    new = put(tmp_path, 20, scaled(cycles={big: cycles}, memory={big: round(heaps[big] * heap)}))
+    rows = bh.compare(run_of(tmp_path, put(tmp_path, 15)), run_of(tmp_path, new))
+    assert [r for r in rows if r[0] == big and r[1] == "cpu"][0][5] == 0  # instructions unchanged
+    _, issue, _ = bh.report(bh.load_runs(tmp_path), run_of(tmp_path, new))
+    assert (issue is not None) is flagged
+
+
+def test_cycles_threshold_is_configurable(tmp_path):
+    name = names()[0]
+    put(tmp_path, 10)
+    new = put(tmp_path, 20, scaled(cycles={name: 1.03}))
+    runs = bh.load_runs(tmp_path)
+    assert bh.report(runs, run_of(tmp_path, new))[1] is None
+    assert bh.report(runs, run_of(tmp_path, new), cycles_threshold=2.0)[1] is not None
 
 
 def test_thresholds_are_configurable(tmp_path):
@@ -220,10 +249,11 @@ def test_drift_since_the_last_release(tmp_path):
     runs = bh.load_runs(tmp_path)
     assert bh.since_release(runs, run_of(tmp_path, new))["sha"] == first
     summary, issue, _ = bh.report(runs, run_of(tmp_path, new))
-    # +1.5% since the previous run: no issue; +3% since the release: in the summary.
+    # +1.5% since the previous run: no issue; +3% since the release: in the summary, for the
+    # instructions (2%), not the estimated cycles (5%).
     assert issue is None
     drift = summary.split("Since v0.14.2")[1]
-    assert drift.startswith(f" (first run after it: `{first[:7]}`): 2 measures moved")  # instructions and cycles
+    assert drift.startswith(f" (first run after it: `{first[:7]}`): 1 measure moved")
     assert f"`{name}`" in drift and "+3.0%" in drift
 
 

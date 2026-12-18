@@ -262,7 +262,7 @@ under Valgrind, and keeps every run on the `bench-data` branch. The
 [benchmark history dashboard](bench/index.html) shows them as a list of the benchmarks that moved,
 worst first, a heatmap of each run's steps, or one chart of all of them, filtered by regressions,
 improvements, release, area or name. Counts repeat between runs, where timings on shared
-runners vary by 10–30%, so a 2% step is a real change; a step between two environments (another
+runners vary by 10–30%, so a step of 2% in instructions, or 5% in estimated cycles or peak heap, is a real change; a step between two environments (another
 Rust release, Valgrind, or CPU feature set) is shown as such and not compared. Each regression of
 main opens a `perf-regression` issue, and running `bench` by hand with `ref` set to an older commit
 of main narrows its range. See

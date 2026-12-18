@@ -28,7 +28,9 @@ runners of one feature set count alike (Callgrind simulates fixed caches, see be
     python3 scripts/bench_history.py environment
 
 Counts repeat between runs (instructions within 0.01%, estimated cycles within 0.1%, heap
-exactly), so the thresholds are tight: 2% for CPU and cycles, 2% and 64 KiB for memory.
+exactly), so CPU's threshold is tight: 2%. Speed and memory use 5% (and 64 KiB for memory): a
+change elsewhere can move the code's layout and the simulated cache misses by 1 to 2%, and a
+small heap change is rarely worth an issue.
 """
 
 import argparse
@@ -49,8 +51,9 @@ SCHEMA = 1
 # (key in a record, column of bench_comment.MEASURES) of each measure, in that order.
 MEASURES = (("cpu", "CPU"), ("cycles", "speed"), ("memory", "memory"))
 NAMES = {"cpu": "CPU (instructions)", "cycles": "speed (est. cycles)", "memory": "memory (peak heap)"}
-THRESHOLD = 2.0  # percent, CPU and estimated cycles
-MEMORY_THRESHOLD = 2.0  # percent
+THRESHOLD = 2.0  # percent, CPU (instructions)
+CYCLES_THRESHOLD = 5.0  # percent, speed (estimated cycles)
+MEMORY_THRESHOLD = 5.0  # percent
 MEMORY_FLOOR = 64 * 1024  # bytes: a smaller memory change is not flagged, whatever its percent
 
 # The CPU flags that run-time dispatch reads, in the crates (is_x86_feature_detected!), their
@@ -302,7 +305,7 @@ def since_release(runs, new):
     return same[0] if same else None
 
 
-def compare(old, new, threshold=THRESHOLD, memory_threshold=MEMORY_THRESHOLD, memory_floor=MEMORY_FLOOR):
+def compare(old, new, threshold=THRESHOLD, cycles_threshold=CYCLES_THRESHOLD, memory_threshold=MEMORY_THRESHOLD, memory_floor=MEMORY_FLOOR):
     """[(benchmark, measure, old, new, percent, +1 worse / -1 better / 0)] of the benchmarks
     and measures both records report."""
     rows = []
@@ -315,7 +318,7 @@ def compare(old, new, threshold=THRESHOLD, memory_threshold=MEMORY_THRESHOLD, me
             if measure == "memory":
                 flag = abs(pct) >= memory_threshold and abs(b - a) >= memory_floor
             else:
-                flag = abs(pct) >= threshold
+                flag = abs(pct) >= (cycles_threshold if measure == "cycles" else threshold)
             rows.append((name, measure, a, b, pct, (1 if b > a else -1) if flag else 0))
     return rows
 
@@ -366,7 +369,7 @@ def report(runs, new, repo=None, **thresholds):
             moved = sorted((r for r in compare(last, new, **thresholds) if r[5]), key=lambda r: (-r[5], -abs(r[4])))
             what = "the same commit, so only the environment changed" if twin else f"{new['position'] - last['position']} commits apart, code and environment"
             if moved:
-                out += ["", f"<details><summary>{len(moved)} measures moved across the change ({what})</summary>", "", *table(moved), "</details>"]
+                out += ["", f"<details><summary>{len(moved)} measure{'s' if len(moved) != 1 else ''} moved across the change ({what})</summary>", "", *table(moved), "</details>"]
             else:
                 out += ["", f"All measures match across the change ({what})."]
         else:
@@ -396,7 +399,7 @@ def report(runs, new, repo=None, **thresholds):
     elif base is not None:
         # Worse first, the largest first; then better, the largest first.
         moved = sorted((r for r in compare(base, new, **thresholds) if r[5]), key=lambda r: (-r[5], -abs(r[4])))
-        out += ["", f"<details><summary>Since {new['release']} (first run after it: `{short(base['sha'])}`): {len(moved)} measures moved</summary>", ""]
+        out += ["", f"<details><summary>Since {new['release']} (first run after it: `{short(base['sha'])}`): {len(moved)} measure{'s' if len(moved) != 1 else ''} moved</summary>", ""]
         out += [*table(moved)] if moved else ["All benchmarks match."]
         out += ["</details>"]
     return "\n".join(out) + "\n", issue, pair
@@ -495,13 +498,14 @@ def narrow(runs, sha, old_sha, new_sha, repo=None, **thresholds):
 
 
 def add_thresholds(p):
-    p.add_argument("--threshold", type=float, default=THRESHOLD, help="percent for CPU and cycles (default %(default)s)")
+    p.add_argument("--threshold", type=float, default=THRESHOLD, help="percent for CPU (default %(default)s)")
+    p.add_argument("--cycles-threshold", type=float, default=CYCLES_THRESHOLD, help="percent for speed, the estimated cycles (default %(default)s)")
     p.add_argument("--memory-threshold", type=float, default=MEMORY_THRESHOLD, help="percent for memory (default %(default)s)")
     p.add_argument("--memory-floor", type=int, default=MEMORY_FLOOR, help="bytes for memory (default %(default)s)")
 
 
 def thresholds(args):
-    return {"threshold": args.threshold, "memory_threshold": args.memory_threshold, "memory_floor": args.memory_floor}
+    return {"threshold": args.threshold, "cycles_threshold": args.cycles_threshold, "memory_threshold": args.memory_threshold, "memory_floor": args.memory_floor}
 
 
 def github_output(**pairs):

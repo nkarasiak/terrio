@@ -1814,9 +1814,10 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   changing. The CPU model is recorded and shown, but runners of one vendor and feature set count
   alike, since Callgrind simulates fixed caches.
 - **Check.** It compares the run with the latest earlier run of main **in the same
-  environment**, at 2% for instructions and estimated cycles and 2% and 64 KiB for peak heap
-  (`--threshold`, `--memory-threshold`, `--memory-floor`): counts repeat within 0.01%, 0.1% and
-  exactly. A step across an environment change is reported as one, with what moved, and is not a
+  environment**, at 2% for instructions, 5% for estimated cycles and 5% and 64 KiB for peak heap
+  (`--threshold`, `--cycles-threshold`, `--memory-threshold`, `--memory-floor`): counts repeat
+  within 0.01%, 0.1% and exactly, but a change elsewhere can move the code's layout and the
+  simulated cache misses by 1 to 2%, and a small heap change is rarely worth an issue. A step across an environment change is reported as one, with what moved, and is not a
   regression. The job summary also lists what moved since the latest release: from the first run
   of the environment after the tag.
 - **Issue.** A regression opens one issue labelled `perf-regression`, titled with the commit range,
