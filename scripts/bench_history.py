@@ -24,6 +24,9 @@ runners of one feature set count alike (Callgrind simulates fixed caches, see be
     python3 scripts/bench_history.py check --sha <sha> --data bench-data --issue issue.md
     # After benchmarking an older commit (bisection), narrow a regression's range old..new:
     python3 scripts/bench_history.py narrow --sha <sha> --range <old> <new> --data bench-data
+    # The tracker issue, as the history job keeps it (check --section writes a regression's section):
+    python3 scripts/bench_history.py tracker-add --body tracker.md --section section.md > new.md
+    python3 scripts/bench_history.py tracker-narrow --sha <sha> --body tracker.md --out new.md --data bench-data
     # Print the environment of this machine:
     python3 scripts/bench_history.py environment
 
@@ -443,10 +446,9 @@ def issue_body(repo, old, new, worse, better):
 # The tracker: one open issue for every regression of main, a section per commit range with a line
 # to check per benchmark. Only the lines the job wrote are edited; ticks and notes stay.
 TRACKER = "<!-- terrio-bench-tracker -->"
-TRACKER_TITLE = "Performance regressions on main"
 ITEM = re.compile(r"<!-- terrio-bench-item: ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{40}) ([0-9a-f]{40}) -->")
 SHORT = {"cpu": "CPU", "cycles": "speed", "memory": "memory"}
-UNCHECKED = re.compile(r"- \[ \] `([^`]+)`")
+UNCHECKED = re.compile(r"- \[ \] `([^`]+)`: ")  # a line the job wrote, not an indented note
 # GitHub refuses an issue body over 65,536 characters: past this, a new tracker starts.
 TRACKER_LIMIT = 60_000
 
@@ -513,7 +515,7 @@ def tracker_narrow(runs, sha, body, repo=None, **thresholds):
         rest = lines[i + 1 :]
         end = next((k for k, l in enumerate(rest) if ITEM.search(l)), len(rest))
         # Ticked benchmarks are judged already (fixed, accepted, not real): bisect the others.
-        unchecked = {u.group(1) for line in rest[:end] if (u := UNCHECKED.match(line.strip()))}
+        unchecked = {u.group(1) for note in rest[:end] if (u := UNCHECKED.match(note))}
         if not unchecked:
             continue
         first, now = m.groups()[:2], m.groups()[2:]
@@ -525,7 +527,7 @@ def tracker_narrow(runs, sha, body, repo=None, **thresholds):
         if rng:
             commits = next(r for r in runs if r["sha"] == rng[1])["position"] - next(r for r in runs if r["sha"] == rng[0])["position"]
             lines[i] = heading(repo, first, rng, commits)
-    return "\n".join(lines), "\n\n".join(notes) + ("\n" if notes else "")
+    return "\n".join(lines).rstrip("\n") + "\n", "\n\n".join(notes) + ("\n" if notes else "")
 
 
 def narrow(runs, sha, old_sha, new_sha, repo=None, only=None, **thresholds):
@@ -683,10 +685,11 @@ def main(argv=None):
         github_output(regression=str(issue is not None).lower(), old=pair[0] if pair else "", new=pair[1] if pair else "")
         return 0
     if args.command == "tracker-narrow":
-        body, comment = tracker_narrow(runs, args.sha, Path(args.body).read_text(encoding="utf-8"), args.repo, **thresholds(args))
+        original = Path(args.body).read_text(encoding="utf-8").replace("\r\n", "\n")
+        body, comment = tracker_narrow(runs, args.sha, original, args.repo, **thresholds(args))
         Path(args.out).write_text(body, encoding="utf-8")
         sys.stdout.write(comment)
-        github_output(changed=str(body != Path(args.body).read_text(encoding="utf-8").replace("\r\n", "\n")).lower())
+        github_output(changed=str(body.rstrip("\n") != original.rstrip("\n")).lower())
         return 0
     text, rng = narrow(runs, args.sha, *args.range, repo=args.repo, **thresholds(args))
     if text:

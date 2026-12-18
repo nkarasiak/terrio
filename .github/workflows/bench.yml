@@ -394,11 +394,19 @@ jobs:
                 cp "$RUNNER_TEMP/now.md" "$RUNNER_TEMP/tracker.md"
                 add
                 grep -qx 'added=true' "$GITHUB_OUTPUT.add" || break
+                # Full, or its marker removed, meanwhile: never write a new tracker's body over it.
+                if grep -qx 'fresh=true' "$GITHUB_OUTPUT.add"; then
+                  echo "::warning::#$tracker changed meanwhile and cannot take the range: run the job again"
+                  break
+                fi
                 continue
               fi
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$tracker" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+              written=1
               break
             done
+            [ -n "${written:-}" ] || grep -qx 'added=false' "$GITHUB_OUTPUT.add" || grep -qx 'fresh=true' "$GITHUB_OUTPUT.add" ||
+              echo "::warning::#$tracker kept changing: the range is in the comment, not in the body; run the job again"
           fi
           echo "Added to the tracker: $url" | tee -a "$GITHUB_STEP_SUMMARY"
       # Bisection: an older commit run by hand narrows each range of the open tracker that holds it and
@@ -454,6 +462,9 @@ jobs:
                 continue
               fi
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$tracker" -F body=@"$RUNNER_TEMP/body.md" > /dev/null
+              narrowed=1
               break
             done
+            [ -n "${narrowed:-}" ] || ! grep -qx 'changed=true' "$GITHUB_OUTPUT.tracker" ||
+              echo "::warning::#$tracker kept changing: its ranges are narrowed in the comment only"
           fi

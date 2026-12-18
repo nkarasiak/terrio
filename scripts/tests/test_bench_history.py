@@ -379,6 +379,12 @@ def test_tracker_narrows_only_open_ranges_that_hold_the_commit(tmp_path):
     # Once every line of a range is checked, bisection leaves it alone.
     done = body.replace(f"- [ ] `{a}`: CPU +10.0%", f"- [x] `{a}`: CPU +10.0%", 1)
     assert bh.tracker_narrow(runs, mid, done, "o/r") == (done, "")
+    # A sub-task of the user's, indented under a ticked line, does not keep the range open.
+    noted = done.replace(f"- [x] `{a}`: CPU +10.0%, speed +10.0%", f"- [x] `{a}`: CPU +10.0%, speed +10.0%\n  - [ ] `{a}`: look at the profile", 1)
+    assert bh.tracker_narrow(runs, mid, noted, "o/r") == (noted, "")
+    # The body as `gh -q .body` gives it (one more newline): narrowing twice does not grow it.
+    once = bh.tracker_narrow(runs, mid, body + "\n", "o/r")[0]
+    assert once == bh.tracker_narrow(runs, mid, once + "\n", "o/r")[0] == narrowed.rstrip("\n") + "\n"
     # Ticked benchmarks no longer steer the bisection: with `a` ticked, only `b` is bisected.
     two = regression(tmp_path, old, other_new)  # a at 20, b at 50
     body2 = bh.tracker_add("", two)[0]
@@ -408,7 +414,7 @@ def test_tracker_command_line(tmp_path):
     empty.write_text("")
     res = subprocess.run([sys.executable, str(SCRIPT), "tracker-add", "--body", str(empty), "--section", str(section)],
                          check=True, capture_output=True, text=True, env=env)
-    assert res.stdout.startswith(bh.TRACKER) and "added=true" in out.read_text()
+    assert res.stdout.startswith(bh.TRACKER) and out.read_text().splitlines()[-2:] == ["added=true", "fresh=true"]
     body = tmp_path / "body.md"
     body.write_text(res.stdout.replace("\n", "\r\n"))
     mid = put(data, 15, scaled({name: 1.10}))
@@ -418,3 +424,8 @@ def test_tracker_command_line(tmp_path):
                           "--data", str(data), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
     assert "changed=true" in out.read_text() and "The range is now" in res.stdout and "terrio-bench-range" not in res.stdout
     assert bh.item_marker((old, new), (old, mid)) in new_body.read_text() and "\r" not in new_body.read_text()
+    # In place, --body and --out the same file: still reported as changed.
+    out.write_text("")
+    subprocess.run([sys.executable, str(SCRIPT), "tracker-narrow", "--sha", mid, "--body", str(body), "--out", str(body),
+                    "--data", str(data), "--repo", "o/r"], check=True, capture_output=True, text=True, env=env)
+    assert "changed=true" in out.read_text() and body.read_text() == new_body.read_text()

@@ -1826,11 +1826,13 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   comment with the full table, which notifies the issue's watchers. A hidden marker,
   `<!-- terrio-bench-item: <first old> <first new> <old> <new> -->`, keeps a range from being added
   twice, in an open or closed tracker or in an issue of before (one per range); the job edits only
-  its own lines, so ticks and notes stay. Once the tracker is closed, the next regression opens a
-  new one.
+  its own lines and re-reads the body just before writing it, so ticks and notes stay. Once the
+  tracker is closed, or near GitHub's limit of 65,536 characters for a body, the next regression
+  opens a new one.
 - **Bisection.** Run the workflow on main (`Run workflow`) with `ref` set to a commit of main's
   first-parent history in a range of the tracker (7 to 40 hex digits): it benchmarks and records
-  that commit and narrows each range that holds it and still has a line to check, with a comment
+  that commit and narrows each range that holds it and still has a line to check, on the
+  benchmarks still to check (a ticked one no longer counts), with a comment
   on the tracker: the range narrowed to the
   side where the regressed measures changed, and the next commit to try. About log2(n) runs find
   the commit among n. When measures moved at different commits (two steps), the range keeps the
