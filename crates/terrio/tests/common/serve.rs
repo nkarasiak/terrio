@@ -59,8 +59,10 @@ pub fn serve_slow(root: PathBuf, delay: Duration) -> (String, Arc<AtomicU64>, Ar
                     let arrived = Instant::now();
                     let response = answer(&root, &first, range, etag, year, &requests, &sent);
                     std::thread::sleep(delay.saturating_sub(arrived.elapsed()));
-                    let written = stream.write_all(&response);
+                    // Logged before the write: a request sent once this answer is read arrives later,
+                    // and a reader that has its answers finds them all in the log.
                     log.lock().unwrap().push((arrived, Instant::now()));
+                    let written = stream.write_all(&response);
                     if written.is_err() {
                         return;
                     }

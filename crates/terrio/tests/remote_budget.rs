@@ -207,6 +207,9 @@ fn same(table: &str, expected: &str) -> bool {
     let (got, want) = (rows(table), rows(expected));
     got.len() == want.len()
         && got.iter().zip(&want).all(|(g, w)| {
+            if g.len() != 4 || w.len() != 4 {
+                return false;
+            }
             let trips = |r: &[String]| r.get(3).and_then(|t| t.parse::<i64>().ok());
             let (Some(gt), Some(wt)) = (trips(g), trips(w)) else { return false };
             let overlapping = w[1].parse::<i64>().is_ok_and(|requests| requests > wt);
@@ -223,4 +226,5 @@ fn round_trips_may_differ_by_one_only_where_requests_overlap() {
     assert!(!same("serial 6 100 6\noverlapping 22 100 9\n", table), "two more round trips");
     assert!(!same("serial 6 101 6\noverlapping 22 100 7\n", table), "a byte more");
     assert!(!same("serial 6 100 6\n", table), "a case less");
+    assert!(!same("serial 6 100\noverlapping 22 100 7\n", table), "a row of the old table");
 }
