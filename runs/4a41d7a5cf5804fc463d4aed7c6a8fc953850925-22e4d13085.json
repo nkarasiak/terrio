@@ -1,0 +1,353 @@
+{
+ "date": "2026-12-18T23:03:33+01:00",
+ "describe": null,
+ "env": "22e4d13085",
+ "environment": {
+  "arch": "x86_64",
+  "cpu_flags": "adx aes avx avx2 bmi1 bmi2 erms f16c fma fsrm abm movbe pclmulqdq popcnt sha_ni sse4_1 sse4_2 ssse3 vaes vpclmulqdq gfni",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "cpu_vendor": "AuthenticAMD",
+  "gungraun": "0.20.1",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "valgrind": "3.26.0"
+ },
+ "position": 1470,
+ "ran": "2026-12-18T22:22:10+00:00",
+ "release": null,
+ "schema": 1,
+ "sha": "4a41d7a5cf5804fc463d4aed7c6a8fc953850925",
+ "subject": "Merge pull request #64 from nkarasiak/bench/suites-history",
+ "url": "https://github.com/nkarasiak/terrio/actions/runs/50397840328",
+ "values": {
+  "cli buffer": [
+   455990038,
+   650327870,
+   8892616
+  ],
+  "cli calc": [
+   26743123,
+   52615795,
+   4726935
+  ],
+  "cli calc_classes": [
+   34718452,
+   58278046,
+   2703197
+  ],
+  "cli calc_ndvi": [
+   24493746,
+   48239271,
+   4728193
+  ],
+  "cli clip": [
+   71830877,
+   106787969,
+   3475031
+  ],
+  "cli cog_deflate": [
+   254466578,
+   362187741,
+   6245946
+  ],
+  "cli contour": [
+   345993481,
+   466415866,
+   4207277
+  ],
+  "cli dem_aspect": [
+   31349414,
+   53017449,
+   3222516
+  ],
+  "cli dem_hillshade": [
+   25187881,
+   40344245,
+   3483473
+  ],
+  "cli dem_roughness": [
+   19953369,
+   38181862,
+   3222521
+  ],
+  "cli dem_slope": [
+   28251122,
+   49310269,
+   3222514
+  ],
+  "cli dem_tpi": [
+   19643160,
+   37872436,
+   3222510
+  ],
+  "cli dem_tri": [
+   21588267,
+   39848669,
+   3222510
+  ],
+  "cli fgb_to_gpkg": [
+   37448392,
+   60873997,
+   6099039
+  ],
+  "cli fgb_to_parquet": [
+   36969152,
+   60465432,
+   6447520
+  ],
+  "cli fill_nodata": [
+   73024423,
+   108883451,
+   6138129
+  ],
+  "cli geoarrow_bbox": [
+   21306044,
+   36213961,
+   2706145
+  ],
+  "cli gpkg_to_fgb": [
+   35195797,
+   55274730,
+   3536351
+  ],
+  "cli netcdf_read": [
+   23413544,
+   43834210,
+   3189110
+  ],
+  "cli netcdf_write": [
+   17962134,
+   32265773,
+   3240652
+  ],
+  "cli overviews": [
+   30242048,
+   49910850,
+   4276212
+  ],
+  "cli parquet_bbox": [
+   19216514,
+   31877006,
+   2706143
+  ],
+  "cli parquet_to_fgb": [
+   33501255,
+   52476934,
+   3539273
+  ],
+  "cli polygonize": [
+   108689939,
+   149735288,
+   3424955
+  ],
+  "cli proximity": [
+   143046834,
+   189168161,
+   4463512
+  ],
+  "cli rasterize": [
+   46762475,
+   78348623,
+   6961572
+  ],
+  "cli read_deflate_p2_i16": [
+   25261957,
+   40963431,
+   2699952
+  ],
+  "cli read_deflate_p3_f32": [
+   45605176,
+   74154276,
+   2699948
+  ],
+  "cli read_deflate_u8": [
+   16058325,
+   27277744,
+   2699950
+  ],
+  "cli read_jpeg_u8": [
+   17150548,
+   28764126,
+   2699944
+  ],
+  "cli read_jxl_u8": [
+   73368144,
+   107512664,
+   2699942
+  ],
+  "cli read_lerc_f32": [
+   36155379,
+   62648673,
+   2699936
+  ],
+  "cli read_lzw_u8": [
+   16088187,
+   28356745,
+   2699942
+  ],
+  "cli read_none_u8": [
+   15286083,
+   26683136,
+   2699934
+  ],
+  "cli read_packbits_u8": [
+   16850985,
+   28437791,
+   2699952
+  ],
+  "cli read_webp_rgb": [
+   110156883,
+   147313206,
+   2699936
+  ],
+  "cli read_zstd_u8": [
+   16341392,
+   27744317,
+   2699944
+  ],
+  "cli resample": [
+   43515596,
+   68544335,
+   5445375
+  ],
+  "cli sieve": [
+   101607689,
+   149114946,
+   8130412
+  ],
+  "cli simplify": [
+   136634620,
+   205547300,
+   6091004
+  ],
+  "cli warp_bilinear": [
+   152785788,
+   216305132,
+   3051526
+  ],
+  "cli warp_cubic": [
+   217446713,
+   298091893,
+   3051523
+  ],
+  "cli warp_near": [
+   55938941,
+   87520447,
+   3023098
+  ],
+  "cli write_deflate_p2_i16": [
+   81029665,
+   119234892,
+   2701665
+  ],
+  "cli write_deflate_p3_f32": [
+   116269257,
+   172465876,
+   3025302
+  ],
+  "cli write_deflate_u8": [
+   31833107,
+   47356188,
+   2700843
+  ],
+  "cli write_jpeg_u8": [
+   17749002,
+   29740383,
+   2700834
+  ],
+  "cli write_jxl_u8": [
+   155543203,
+   195766303,
+   2700831
+  ],
+  "cli write_lerc_f32": [
+   83272532,
+   129030621,
+   2700826
+  ],
+  "cli write_lzw_u8": [
+   20331701,
+   33983926,
+   2700831
+  ],
+  "cli write_packbits_u8": [
+   17723568,
+   28940116,
+   2700846
+  ],
+  "cli write_webp_rgb": [
+   243845092,
+   314127493,
+   2701282
+  ],
+  "cli write_zstd_u8": [
+   20217777,
+   34407994,
+   2700834
+  ],
+  "cli zarr_read": [
+   13600858,
+   29204408,
+   2699938
+  ],
+  "cli zarr_window": [
+   10102970,
+   18852461,
+   2700306
+  ],
+  "cli zarr_write": [
+   12299817,
+   24085354,
+   2699929
+  ],
+  "cli zonal_stats": [
+   91065205,
+   137558537,
+   6906785
+  ],
+  "dem_f32 hillshade": [
+   52701788,
+   68231771,
+   5243064
+  ],
+  "dem_f32 slope": [
+   53923138,
+   73836621,
+   4196504
+  ],
+  "read_geotiff_f32 deflate_predictor3": [
+   129559959,
+   183434828,
+   4806331
+  ],
+  "warp_f32 half_pixel_shift_near": [
+   400146533,
+   603175502,
+   13699327
+  ],
+  "warp_f32 reproject_bilinear": [
+   1365968602,
+   1894859751,
+   14298584
+  ],
+  "warp_f32 reproject_cubic": [
+   1749650243,
+   2380812868,
+   14298584
+  ],
+  "warp_f32 reproject_near": [
+   384407183,
+   582956912,
+   14185280
+  ],
+  "warp_f32 reproject_near_gdal_grid": [
+   358136809,
+   543306500,
+   14178607
+  ],
+  "zonal_stats_f32 octagons": [
+   123527845,
+   172454480,
+   6434673
+  ]
+ }
+}

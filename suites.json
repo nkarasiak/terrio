@@ -1,0 +1,277 @@
+{
+ "schema": 1,
+ "suites": [
+  {
+   "id": "remote",
+   "title": "Remote reads",
+   "file": "crates/terrio/tests/data/remote_budget.txt",
+   "versions": [
+    {
+     "sha": "d95747ddd9378f5eadbcca807382d2a898360f0e",
+     "date": "2026-12-18",
+     "subject": "Merge pull request #60 from nkarasiak/bench/remote-budget",
+     "columns": [
+      "requests",
+      "bytes"
+     ],
+     "rows": {
+      "cog_open": [
+       1,
+       16384
+      ],
+      "cog_tile": [
+       2,
+       212992
+      ],
+      "cog_tile_4_bands": [
+       2,
+       212992
+      ],
+      "cog_window_9_tiles": [
+       5,
+       2113536
+      ],
+      "cog_overview_whole": [
+       2,
+       606208
+      ],
+      "zarr_open": [
+       6,
+       34449
+      ],
+      "zarr_chunk": [
+       7,
+       165521
+      ],
+      "zarr_window_9_chunks": [
+       22,
+       2131601
+      ],
+      "zarr_sharded_chunk": [
+       8,
+       166248
+      ],
+      "zarr_sharded_window_9_chunks": [
+       9,
+       2132328
+      ],
+      "zarr_sharded_overlapping_windows": [
+       11,
+       1345896
+      ],
+      "zarr_sharded_clone": [
+       11,
+       1345896
+      ],
+      "parquet_layers": [
+       2,
+       531972
+      ],
+      "parquet_bbox": [
+       4,
+       728580
+      ],
+      "parquet_all": [
+       10,
+       2350596
+      ],
+      "fgb_layers": [
+       2,
+       13282736
+      ],
+      "fgb_bbox": [
+       8,
+       589824
+      ],
+      "fgb_all": [
+       2,
+       10502064
+      ]
+     }
+    },
+    {
+     "sha": "b196ffced8a529c30d50bb6cdf8fd7dc9adcf6c5",
+     "date": "2026-12-18",
+     "subject": "Merge pull request #63 from nkarasiak/bench/remote-round-trips",
+     "columns": [
+      "requests",
+      "bytes",
+      "round_trips"
+     ],
+     "rows": {
+      "cog_open": [
+       1,
+       16384,
+       1
+      ],
+      "cog_tile": [
+       2,
+       212992,
+       2
+      ],
+      "cog_tile_4_bands": [
+       2,
+       212992,
+       2
+      ],
+      "cog_window_9_tiles": [
+       5,
+       2113536,
+       2
+      ],
+      "cog_overview_whole": [
+       2,
+       606208,
+       2
+      ],
+      "zarr_open": [
+       6,
+       34449,
+       6
+      ],
+      "zarr_chunk": [
+       7,
+       165521,
+       7
+      ],
+      "zarr_window_9_chunks": [
+       22,
+       2131601,
+       7
+      ],
+      "zarr_sharded_chunk": [
+       8,
+       166248,
+       8
+      ],
+      "zarr_sharded_window_9_chunks": [
+       9,
+       2132328,
+       8
+      ],
+      "zarr_sharded_overlapping_windows": [
+       11,
+       1345896,
+       9
+      ],
+      "zarr_sharded_clone": [
+       11,
+       1345896,
+       9
+      ],
+      "parquet_layers": [
+       2,
+       531972,
+       2
+      ],
+      "parquet_bbox": [
+       4,
+       728580,
+       4
+      ],
+      "parquet_all": [
+       10,
+       2350596,
+       10
+      ],
+      "fgb_layers": [
+       2,
+       13282736,
+       2
+      ],
+      "fgb_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "fgb_all": [
+       2,
+       10502064,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "commands",
+   "title": "Command memory",
+   "file": "crates/terrio-cli/tests/data/memory_scaling.txt",
+   "versions": [
+    {
+     "sha": "189a54ee3d950fc8880b214a2f9e1470a512b842",
+     "date": "2026-12-18",
+     "subject": "Merge pull request #61 from nkarasiak/bench/memory-scaling",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "cog": [
+       14.1,
+       153.8
+      ],
+      "warp": [
+       16.4,
+       187.8
+      ],
+      "zarr": [
+       4.8,
+       70.4
+      ],
+      "polygonize": [
+       13.0,
+       208.2
+      ],
+      "geojson_to_fgb": [
+       4.4,
+       40.2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "python",
+   "title": "Python memory",
+   "file": "python/tests/data/memory_scaling.txt",
+   "versions": [
+    {
+     "sha": "278023a1b6a17c6588ef1ac2edc5fed9092f7eb4",
+     "date": "2026-12-18",
+     "subject": "Merge pull request #62 from nkarasiak/bench/memory-scaling-python",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "convert_cog": [
+       15.3,
+       173.3
+      ],
+      "warp": [
+       8.7,
+       127.1
+      ],
+      "mosaic": [
+       12.9,
+       193.2
+      ],
+      "polygonize": [
+       15.5,
+       208.4
+      ],
+      "open_geojson": [
+       3.5,
+       27.5
+      ],
+      "xarray_to_zarr": [
+       12.0,
+       192.0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
