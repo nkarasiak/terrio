@@ -78,6 +78,8 @@ h2 { font-size: 14px; margin: 0 0 8px; }
 p { margin: 0 0 8px; }
 a { color: inherit; }
 .sub { color: var(--ink-2); max-width: 80ch; }
+.about { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 12px; }
+.about summary { cursor: pointer; color: var(--ink-2); }
 .controls { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin: 16px 0 8px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .seg button { font: inherit; color: var(--ink-2); background: none; border: 0; padding: 6px 12px; cursor: pointer; }
@@ -170,11 +172,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 <body>
 <main>
   <h1>Benchmark history</h1>
-  <p class="sub">CPU instructions, estimated cycles (speed) and peak heap of terrio's benchmarks on <code>main</code>, under
-    Valgrind, one point per benchmarked commit. A step is the change from the previous run in the same environment
-    (toolchain, Valgrind, CPU features); it is flagged from 2% for CPU and 5% for speed and memory (and 64 KiB for memory). Changes over a range are
-    carried across an environment change only through a commit recorded in both; otherwise the line starts again at 0.</p>
-  <p class="sub" id="source"></p>
+  <p class="sub">terrio's benchmarks on <code>main</code>, commit by commit: what got worse, where, and by how much.</p>
 
   <div class="controls" role="group" aria-label="Filters">
     <div class="seg" id="view" role="group" aria-label="View"></div>
@@ -187,6 +185,15 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   <p class="summary" id="summary"></p>
   <div id="status">Loading…</div>
   <div id="out"></div>
+
+  <details class="about">
+    <summary>How to read this</summary>
+    <p class="sub">CPU instructions, estimated cycles (speed) and peak heap of terrio's benchmarks on <code>main</code>, under
+      Valgrind, one point per benchmarked commit. A step is the change from the previous run in the same environment
+      (toolchain, Valgrind, CPU features); it is flagged from 2% for CPU and 5% for speed and memory (and 64 KiB for memory). Changes over a range are
+      carried across an environment change only through a commit recorded in both; otherwise the line starts again at 0.</p>
+    <p class="sub" id="source"></p>
+  </details>
 </main>
 <div id="tip" role="status"></div>
 <script>
