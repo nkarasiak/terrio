@@ -214,8 +214,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 
   <h2 style="margin-top: 22px">Exact measures</h2>
   <p class="sub">Requests, bytes and round trips of remote reads, and the peak memory of commands and Python
-    operations at two sizes. They are exact and kept in tables in the repository, which a pull request
-    writes again when it changes them; each change below is the commit that did.</p>
+    operations at two sizes. They are exact, checked every day on main, and kept in tables in the
+    repository; each change below is the commit that wrote a table again.</p>
   <div id="suites">Loading…</div>
 
   <details class="about">
@@ -233,7 +233,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 // The exact measures: suites.json on the bench-data branch (scripts/bench_suites.py).
 (function () {
   const params = new URLSearchParams(location.search);
-  const repo = params.get("repo") || "opengeos/terrio";
+  // On <owner>.github.io/<repo>/, the site's own repository: a fork's page reads the fork's data.
+  const repo = params.get("repo") || (location.hostname.endsWith(".github.io")
+    ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || "terrio"}` : "opengeos/terrio");
   const url = params.get("suites") || `https://raw.githubusercontent.com/${repo}/bench-data/suites.json`;
   const LABELS = { requests: "requests", bytes: "bytes", round_trips: "round trips",
     peak_small_MiB: "1024² MiB", peak_large_MiB: "4096² MiB" };
@@ -315,7 +317,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 "use strict";
 (function () {
   const params = new URLSearchParams(location.search);
-  const repo = params.get("repo") || "opengeos/terrio";
+  // On <owner>.github.io/<repo>/, the site's own repository: a fork's page reads the fork's data.
+  const repo = params.get("repo") || (location.hostname.endsWith(".github.io")
+    ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || "terrio"}` : "opengeos/terrio");
   const dataUrl = params.get("data") || `https://raw.githubusercontent.com/${repo}/bench-data/history.json`;
   const THRESHOLDS = [2, 5, 5], MEMORY_FLOOR = 64 * 1024; // percent for CPU, speed, memory: scripts/bench_history.py
   const MEASURES = ["CPU", "Speed", "Memory"];

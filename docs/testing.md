@@ -1795,6 +1795,15 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
 
+## Exact tables, checked daily
+
+The next three tests compare what they measure with a table in the repository. They run in the
+daily and manual runs of `ci.yml` and `ci-platforms.yml`, and with every local `cargo test` and
+pytest run, but not in pull requests or pushes: nextest's `pr` profile (`.config/nextest.toml`) and
+`PYTEST_ADDOPTS` leave them out there. A pull request that changes a value should still write its
+table again, with the commands below; otherwise the next daily run fails and its tracking issue
+points at the change.
+
 ## Requests and bytes of remote reads
 
 `crates/terrio/tests/remote_budget.rs` reads a COG, Zarr stores (chunked and sharded), a GeoParquet
