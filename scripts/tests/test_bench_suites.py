@@ -56,3 +56,12 @@ def test_the_versions_of_each_table_along_main(tmp_path):
     # Up to an earlier commit, the later versions are not there.
     assert bs.main(["--repo", str(repo), "--rev", changed, "--out", str(out)]) == 0
     assert [v["sha"] for v in json.loads(out.read_text())["suites"][0]["versions"]] == [added, changed]
+
+
+def test_the_history_job_writes_main_s_tables_and_goes_on_when_it_fails():
+    # A bisection run records an older commit; the tables still end at main's head, and a failure
+    # of this extra must not stop the record.
+    workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "bench.yml").read_text()
+    lines = [line.strip() for line in workflow.splitlines() if "bench_suites.py" in line and not line.strip().startswith("#")]
+    assert len(lines) == 1
+    assert "--rev origin/main" in lines[0] and lines[0].endswith("||")
