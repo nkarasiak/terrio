@@ -118,7 +118,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 <main>
   <h1>Benchmark history</h1>
   <p class="sub">CPU instructions, estimated cycles and peak heap of terrio's benchmarks on <code>main</code>, under
-    Valgrind, one point per benchmarked commit. Each chart shows the change from its first point in view, in percent;
+    Valgrind, one point per benchmarked commit. Each chart shows the change from the first point in view of the same environment, in percent;
     hover a point for its values, click it to open the commit. Lines break where the environment (toolchain, Valgrind,
     CPU features) changes: counts of two environments are not compared.</p>
   <p class="sub" id="source"></p>
@@ -244,9 +244,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
       card.appendChild(Object.assign(document.createElement("div"), { className: "now", textContent: "Not measured in this range." }));
       return;
     }
-    const base = pts[0].v;
-    const rel = (v) => (base ? (v - base) / base * 100 : 0);
-    let lo = Math.min(0, ...pts.map((p) => rel(p.v))), hi = Math.max(0, ...pts.map((p) => rel(p.v)));
+    // Each environment from its own first point in view: counts of two environments are not compared.
+    const first = {};
+    for (const p of pts) if (!(p.run.env in first)) first[p.run.env] = p;
+    const relp = (p) => { const b = first[p.run.env].v; return b ? (p.v - b) / b * 100 : 0; };
+    let lo = Math.min(0, ...pts.map(relp)), hi = Math.max(0, ...pts.map(relp));
     const pad = Math.max((hi - lo) * 0.15, 0.5);
     lo -= pad; hi += pad;
     const x = (pos) => PAD.l + (xs.max === xs.min ? (W - PAD.l - PAD.r) / 2 : (pos - xs.min) / (xs.max - xs.min) * (W - PAD.l - PAD.r));
@@ -255,19 +257,24 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     const last = pts[pts.length - 1];
     const now = document.createElement("div");
     now.className = "now";
-    const total = rel(last.v);
-    const totalFlag = pts[0].run.env === last.run.env ? flagged(state.m, base, last.v) : 0;
+    const base = first[last.run.env];
+    const total = relp(last);
+    const totalFlag = flagged(state.m, base.v, last.v);
     now.innerHTML = "";
     const bold = document.createElement("b");
     bold.textContent = count(last.v, unitOf(state.m));
     now.append(bold, text(" · "));
     const ch = document.createElement("span");
     ch.className = totalFlag > 0 ? "worse" : totalFlag < 0 ? "better" : "";
-    ch.textContent = (totalFlag > 0 ? "▲ " : totalFlag < 0 ? "▼ " : "") + pct(total);
-    now.append(ch, text(` since ${short(pts[0].run.sha)}`));
+    if (base === last) {
+      now.append(text(`first run in environment ${last.run.env}`));
+    } else {
+      ch.textContent = (totalFlag > 0 ? "▲ " : totalFlag < 0 ? "▼ " : "") + pct(total);
+      now.append(ch, text(` since ${short(base.run.sha)}`));
+    }
     card.appendChild(now);
 
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${b.name}: ${MEASURES[state.m]}, ${pct(total)} over ${pts.length} runs` }, card);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `${b.name}: ${MEASURES[state.m]}, ${base === last ? "first run in its environment" : pct(total)}, ${pts.length} runs` }, card);
     for (const t of niceTicks(lo, hi)) {
       el("line", { x1: PAD.l, x2: W - PAD.r, y1: y(t), y2: y(t), stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }, svg);
       const lab = el("text", { x: PAD.l - 4, y: y(t) + 3, "text-anchor": "end", "font-size": 9, fill: "var(--ink-2)" }, svg);
@@ -293,11 +300,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     segs.push(seg);
     for (const s of segs) {
       if (s.length > 1) {
-        el("polyline", { points: s.map((p) => `${x(p.run.position)},${y(rel(p.v))}`).join(" "), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
+        el("polyline", { points: s.map((p) => `${x(p.run.position)},${y(relp(p))}`).join(" "), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
       }
     }
     for (const p of pts) {
-      const cx = x(p.run.position), cy = y(rel(p.v));
+      const cx = x(p.run.position), cy = y(relp(p));
       if (p.flag > 0) el("path", { d: `M${cx} ${cy - 6} L${cx + 5} ${cy + 3} L${cx - 5} ${cy + 3} Z`, fill: "var(--warning)", stroke: "var(--surface)", "stroke-width": 1.5 }, svg);
       else if (p.flag < 0) el("path", { d: `M${cx} ${cy + 6} L${cx + 5} ${cy - 3} L${cx - 5} ${cy - 3} Z`, fill: "var(--good)", stroke: "var(--surface)", "stroke-width": 1.5 }, svg);
       else el("circle", { cx, cy, r: pts.length > 60 ? 2 : 3, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 1 }, svg);
@@ -311,12 +318,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
       const box = svg.getBoundingClientRect();
       const px = (evt.clientX - box.left) / box.width * W;
       let best = pts[0];
-      for (const p of pts) if (Math.abs(x(p.run.position) - px) < Math.abs(x(best.run.position) - px)) best = p;
+      // On a tie (one commit in two environments), the later record.
+      for (const p of pts) if (Math.abs(x(p.run.position) - px) <= Math.abs(x(best.run.position) - px)) best = p;
       return best;
     }
     function show(p, evt) {
       current = p;
-      const cx = x(p.run.position), cy = y(rel(p.v));
+      const cx = x(p.run.position), cy = y(relp(p));
       cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
       ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("visibility", "visible");
       const tip = $("tip");
@@ -325,7 +333,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
       line(`${short(p.run.sha)} · ${day(p.run.date)}${p.run.describe ? " · " + p.run.describe : ""}`);
       if (p.run.subject) line(p.run.subject, "m");
       line(`${MEASURES[state.m]}: ${count(p.v, unitOf(state.m))} (${p.v.toLocaleString("en")})`);
-      line(`${pct(rel(p.v))} since ${short(pts[0].run.sha)}${pts[0].run.env !== p.run.env ? " (other environment)" : ""}`, "m");
+      if (first[p.run.env] !== p) line(`${pct(relp(p))} since ${short(first[p.run.env].run.sha)}, same environment`, "m");
       if (p.prev) {
         const f = p.flag;
         line(`${f > 0 ? "▲ worse: " : f < 0 ? "▼ better: " : ""}${pct((p.v - p.prev.v) / p.prev.v * 100)} vs ${short(p.prev.run.sha)}`, f > 0 ? "worse" : f < 0 ? "better" : "m");
