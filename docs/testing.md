@@ -1795,6 +1795,21 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
 
+## Peak memory at two sizes
+
+`crates/terrio-cli/tests/memory_scaling.rs` runs commands (COG, warp, Zarr, polygonize, GeoJSON to
+FlatGeobuf, zonal statistics) in its process on inputs of 1,024 and 4,096 pixels on a side, and
+compares the peak heap of each with the table in `crates/terrio-cli/tests/data/memory_scaling.txt`.
+The peak counts every thread, with one worker thread and a 4 MiB block cache. A peak that moves by
+more than 5% and 1 MiB fails the test; a pull request that changes one writes the table again:
+
+```sh
+TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release
+```
+
+The two sizes show how a command's memory grows: one that writes its output piece by piece keeps
+about the same peak, one that holds its input grows 16 times.
+
 ## Benchmark history on main
 
 The daily `bench` run on main also keeps its results, so main can be compared with an earlier
