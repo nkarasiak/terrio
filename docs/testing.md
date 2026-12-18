@@ -1850,6 +1850,10 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   the environment, and each benchmark's instructions, estimated cycles and peak heap. It then
   rebuilds `history.json`, every record in the order of main's first-parent history, with the
   release tags. A commit already recorded in that environment keeps its first record.
+- **Exact tables.** It also writes `suites.json` with `scripts/bench_suites.py`: every version of
+  the remote, command memory and Python memory tables above, along main's first-parent history up
+  to the commit, read from git. It measures nothing, and the dashboard shows the latest tables with
+  each change since the first.
 - **Environment.** The Rust toolchain (`rustc -V`), the gungraun and Valgrind versions, the
   architecture, and the CPU vendor and the flags run-time dispatch reads (AVX2, BMI2, FMA, ERMS...;
   AVX-512 is left out, as Valgrind hides it). Any of these changes the counts without the code
