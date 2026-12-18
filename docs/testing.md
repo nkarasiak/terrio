@@ -1795,6 +1795,19 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
 
+## Requests and bytes of remote reads
+
+`crates/terrio/tests/remote_budget.rs` reads a COG, Zarr stores (chunked and sharded), a GeoParquet
+file and a FlatGeobuf file by URL from a local port, and compares the requests and bytes each read
+takes with the table in `crates/terrio/tests/data/remote_budget.txt`. The counts are exact: each case
+has its own server, so caches start cold, and runs on one thread. Any change fails the test, so a
+pull request that changes how much a remote read fetches writes the table again, and the table's
+diff shows what it saves or costs:
+
+```sh
+TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget
+```
+
 ## Benchmark history on main
 
 The daily `bench` run on main also keeps its results, so main can be compared with an earlier
