@@ -20,7 +20,26 @@ import pytest
 
 import terrio.rio as rio
 
-pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="reads the peak from /proc")
+# A child can reset its peak (`/proc/self/clear_refs`) and call glibc's `prctl` and `malloc_trim`,
+# as `CHILD` does; tried in a child, as the reset would change this process's own peak.
+PROBE = """
+import ctypes
+open("/proc/self/clear_refs", "w").write("5")
+libc = ctypes.CDLL("libc.so.6")
+libc.prctl, libc.malloc_trim
+"""
+
+
+def _measurable():
+    return (
+        sys.platform == "linux"
+        and subprocess.run([sys.executable, "-c", PROBE], capture_output=True).returncode == 0
+    )
+
+
+pytestmark = pytest.mark.skipif(
+    not _measurable(), reason="needs Linux with glibc and a writable clear_refs"
+)
 
 SMALL, LARGE = 1024, 4096
 TABLE = Path(__file__).parent / "data" / "memory_scaling.txt"
@@ -37,6 +56,7 @@ CASES = {
     "mosaic": ("", "terrio.mosaic([f'{d}/left.tif', f'{d}/right.tif'], o + '.tif')"),
     "polygonize": ("", "terrio.polygonize(f'{d}/classes.tif', o + '.fgb')"),
     "open_geojson": ("", "terrio.open_vector(f'{d}/squares.geojson')"),
+    # The array is loaded from the measured input before the warm run, which writes it too.
     "xarray_to_zarr": (
         "import xarray, terrio.xarray\n"
         "a = xarray.open_dataarray(f'{d}/dem.tif', engine='terrio').load()",
