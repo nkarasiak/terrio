@@ -59,13 +59,14 @@ const LARGE: usize = 4096;
 const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/memory_scaling.txt");
 
 /// `name`, then the command; `{in}` is a directory of inputs, `{out}` a new output path.
+/// Not `zonal-stats`: it reads strips ahead on other threads, and how many it holds at its peak
+/// depends on how fast each runs (32 to 48 MiB at the large size).
 const CASES: &[(&str, &str)] = &[
     ("cog", "translate -f COG --compress DEFLATE {in}/dem.tif {out}.tif"),
     ("warp", "warp -r bilinear --t-srs EPSG:4326 {in}/dem.tif {out}.tif"),
     ("zarr", "translate -f Zarr {in}/dem.tif {out}.zarr"),
     ("polygonize", "polygonize {in}/classes.tif {out}.fgb"),
     ("geojson_to_fgb", "convert {in}/squares.geojson {out}.fgb"),
-    ("zonal_stats", "zonal-stats --raster {in}/dem.tif {in}/zones.fgb {out}.fgb"),
 ];
 
 fn write(ds: &RasterDataset, path: &Path) {
@@ -79,8 +80,8 @@ fn write(ds: &RasterDataset, path: &Path) {
 }
 
 /// The inputs at `side` pixels on a side, 30 m pixels in UTM zone 31N: a Float32 terrain with
-/// noise, a Byte raster of 4 classes in patches of 8 pixels, square zones of 64 x 64 pixels
-/// (`zones.fgb`) and squares of 16 x 16 pixels (`squares.geojson`).
+/// noise, a Byte raster of 4 classes in patches of 8 pixels, and squares of 16 x 16 pixels
+/// (`squares.geojson`).
 fn inputs(dir: &Path, side: usize) {
     let hash = |i: usize| (i.wrapping_mul(2_654_435_761) >> 7) % 1000;
     let grid = |data_type, value: &dyn Fn(usize, usize) -> f64| {
@@ -105,7 +106,6 @@ fn inputs(dir: &Path, side: usize) {
         }
         layer
     };
-    terrio::write_vector(&[squares(64)], dir.join("zones.fgb").to_str().unwrap(), &Default::default()).unwrap();
     terrio::write_vector(&[squares(16)], dir.join("squares.geojson").to_str().unwrap(), &Default::default()).unwrap();
 }
 
