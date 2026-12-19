@@ -279,7 +279,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     a.href = `https://github.com/${repo}/commit/${last.sha}`;
     note.append(`Latest run ${last.time.slice(0, 10)} on `, a, `, ${last.cpu || "unknown CPU"}, ${last.threads} threads;`,
       ` range over the ${runs.length} runs since ${runs[0].time.slice(0, 10)}. Shaded: terrio slower than GDAL.`);
-    if (last.url) { const run = el("a", null, "run"); run.href = last.url; note.append(" ", run, "."); }
+    // The data can come from any repository (?repo=) or URL (?timed=): link to http(s) only.
+    if (/^https?:\/\//.test(last.url || "")) { const run = el("a", null, "run"); run.href = last.url; note.append(" ", run, "."); }
     out.append(note);
   }
 
