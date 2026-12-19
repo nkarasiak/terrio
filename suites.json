@@ -228,6 +228,41 @@
        40.2
       ]
      }
+    },
+    {
+     "sha": "5d6c5862f151b5a2f45a6183c96e391a88d987f8",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #68 from nkarasiak/bench/matrix-memory",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "cog": [
+       15.2,
+       155.5
+      ],
+      "warp": [
+       16.4,
+       187.8
+      ],
+      "zarr": [
+       4.8,
+       70.4
+      ],
+      "polygonize": [
+       13.0,
+       208.2
+      ],
+      "geojson_to_fgb": [
+       4.4,
+       40.2
+      ],
+      "zarr_to_cog": [
+       15.4,
+       149.2
+      ]
+     }
     }
    ]
   },
@@ -268,6 +303,61 @@
       "xarray_to_zarr": [
        12.0,
        192.0
+      ]
+     }
+    },
+    {
+     "sha": "5d6c5862f151b5a2f45a6183c96e391a88d987f8",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #68 from nkarasiak/bench/matrix-memory",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "convert_cog": [
+       12.4,
+       150.5
+      ],
+      "warp": [
+       8.7,
+       127.1
+      ],
+      "mosaic": [
+       9.2,
+       128.0
+      ],
+      "polygonize": [
+       15.5,
+       208.4
+      ],
+      "open_geojson": [
+       3.4,
+       27.5
+      ],
+      "xarray_to_zarr": [
+       12.0,
+       191.8
+      ],
+      "mosaic_cog_resampled": [
+       10.8,
+       150.1
+      ],
+      "mosaic_vrt": [
+       0.1,
+       0.1
+      ],
+      "open_fgb": [
+       2.6,
+       38.9
+      ],
+      "reproject_numpy": [
+       8.6,
+       140.3
+      ],
+      "write_gpkg": [
+       2.8,
+       22.1
       ]
      }
     }
