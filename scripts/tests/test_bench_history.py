@@ -164,6 +164,42 @@ def test_environment_change_is_measured_on_the_same_commit(tmp_path):
     assert "−10.0%" in summary and "+30" not in summary
 
 
+# Another machine model of another vendor, with the same flags: the same environment.
+ENV_INTEL = {**ENV_A, "cpu_vendor": "GenuineIntel", "cpu_model": "Intel(R) Xeon(R) 6973P-C"}
+
+
+def test_runs_on_two_machine_models_are_compared_with_a_note(tmp_path):
+    name = names()[0]
+    old = put(tmp_path, 10)
+    new = put(tmp_path, 20, scaled({name: 1.03}), env=ENV_INTEL)
+    assert bh.env_key(ENV_INTEL) == bh.env_key(ENV_A)
+    runs = bh.load_runs(tmp_path)
+    summary, issue, pair = bh.report(runs, run_of(tmp_path, new), repo="o/r")
+    assert pair == (old, new) and "Environment change" not in summary
+    note = "different machine models (AMD EPYC 7763 64-Core Processor, then Intel(R) Xeon(R) 6973P-C): the metrics can be noisier"
+    assert note in summary and note in issue
+    worse = [r for r in bh.compare(run_of(tmp_path, old), run_of(tmp_path, new)) if r[5] > 0]
+    section = bh.tracker_section("o/r", run_of(tmp_path, old), run_of(tmp_path, new), worse)
+    assert note in section and f"- [ ] `{name}`" in section
+    # One machine model: no note.
+    later = put(tmp_path, 30, scaled({name: 1.03}), env=ENV_INTEL)
+    assert "machine models" not in bh.report(bh.load_runs(tmp_path), run_of(tmp_path, later))[0]
+
+
+def test_a_record_named_by_older_environment_fields_joins_its_environment(tmp_path):
+    sha = put(tmp_path, 10)
+    path = bh.run_path(tmp_path, sha, bh.env_key(ENV_A))
+    # Written when the vendor was part of the environment: another name, in the file and the record.
+    rec = json.loads(path.read_text(encoding="utf-8"))
+    rec["env"] = "0123456789"
+    path.unlink()
+    bh.run_path(tmp_path, sha, "0123456789").write_text(json.dumps(rec), encoding="utf-8")
+    assert [r["env"] for r in bh.load_runs(tmp_path)] == [bh.env_key(ENV_A)]
+    # The commit is recorded in that environment already, on either machine model.
+    assert not bh.record(real_text(), info(10), ENV_INTEL, tmp_path)
+    assert len(bh.load_runs(tmp_path)) == 1
+
+
 def test_first_run_of_an_environment_is_not_a_regression(tmp_path):
     name = names()[0]
     put(tmp_path, 10)

@@ -11,10 +11,12 @@ This script keeps them on the orphan `bench-data` branch, checked out at `--data
   records, which the dashboard (docs/bench/index.html) reads.
 
 An environment is what changes the counts besides the code: the Rust toolchain, the gungraun and
-Valgrind versions and the CPU features that run-time dispatch reads (the CPU vendor and flags such
-as AVX2). Counts of two environments are not compared: a step between them is reported as an
-environment change, not as a regression. The CPU model is recorded but is not part of it, as
-runners of one feature set count alike (Callgrind simulates fixed caches, see bench.yml).
+Valgrind versions and the CPU flags that run-time dispatch reads (such as AVX2). Counts of two
+environments are not compared: a step between them is reported as an environment change, not as a
+regression. The CPU vendor and model are recorded but are not part of it, as runners of one flag set
+count alike (Callgrind simulates fixed caches, see bench.yml: an Intel Xeon 6973P-C and an AMD EPYC
+9V74 matched on 64 of 66 benchmarks within 3%); a comparison of two runs on different machine
+models says so, as its metrics can be noisier.
 
     # Record a run (JSON of `cargo bench -- --output-format=json`) of commit <sha>:
     python3 scripts/bench_history.py record main.json --sha <sha> --data bench-data \\
@@ -66,7 +68,7 @@ DISPATCH_FLAGS = (
     "adx aes avx avx2 bmi1 bmi2 erms f16c fma fsrm lzcnt abm movbe pclmulqdq popcnt sha_ni "
     "sse4_1 sse4_2 ssse3 vaes vpclmulqdq gfni"
 ).split()
-ENV_FIELDS = ("rustc", "gungraun", "valgrind", "arch", "cpu_vendor", "cpu_flags")
+ENV_FIELDS = ("rustc", "gungraun", "valgrind", "arch", "cpu_flags")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -204,11 +206,18 @@ def run_path(data, sha, key):
 
 
 def load_runs(data):
-    """Every record under `data`/runs, in history order: by first-parent position, then by run date."""
+    """Every record under `data`/runs, in history order: by first-parent position, then by run date.
+    A record's environment is named again from its fields ([`ENV_FIELDS`] may have changed since it
+    was written, its file name keeps the old name); of a commit's records that then share one, the
+    first run is kept."""
     runs = []
     for path in sorted((Path(data) / "runs").glob("*.json")):
-        runs.append(json.loads(path.read_text(encoding="utf-8")))
-    return sorted(runs, key=lambda r: (r["position"], r["ran"], r["env"]))
+        r = json.loads(path.read_text(encoding="utf-8"))
+        r["env"] = env_key(r["environment"])
+        runs.append(r)
+    runs.sort(key=lambda r: (r["position"], r["ran"], r["env"]))
+    seen = set()
+    return [r for r in runs if (r["sha"], r["env"]) not in seen and not seen.add((r["sha"], r["env"]))]
 
 
 def record(results_text, info, env, data, ran=None, url=None):
@@ -216,7 +225,7 @@ def record(results_text, info, env, data, ran=None, url=None):
     record is kept as it was: counts repeat, and the first one stays the reference)."""
     key = env_key(env)
     path = run_path(data, info["sha"], key)
-    if path.exists():
+    if path.exists() or any(r["sha"] == info["sha"] and r["env"] == key for r in load_runs(data)):
         return False
     rec = {
         "schema": SCHEMA,
@@ -345,6 +354,14 @@ def table(rows, header="| benchmark | measure | before → after | change |"):
     return out
 
 
+def machines_note(old, new):
+    """A line saying that `old` and `new` ran on different machine models, or None."""
+    a, b = old["environment"].get("cpu_model"), new["environment"].get("cpu_model")
+    if a == b:
+        return None
+    return f"🖥️ These runs used different machine models ({a or 'unknown'}, then {b or 'unknown'}): the metrics can be noisier."
+
+
 def compare_link(repo, old, new):
     return f"https://github.com/{repo}/compare/{old}...{new}" if repo else ""
 
@@ -387,6 +404,8 @@ def report(runs, new, repo=None, **thresholds):
         span = f"[`{short(old['sha'])}…{short(new['sha'])}`]({link})" if link else f"`{short(old['sha'])}…{short(new['sha'])}`"
         commits = new["position"] - old["position"]
         out += ["", f"Compared with {span}, {commits} commit{'s' if commits != 1 else ''} earlier on main:"]
+        if machines_note(old, new):
+            out += ["", machines_note(old, new)]
         if worse:
             out += ["", f"⚠️ **{len(worse)} regression{'s' if len(worse) != 1 else ''}**", "", *table(worse)]
         if better:
@@ -426,6 +445,7 @@ def issue_body(repo, old, new, worse, better):
         f"between `{short(old['sha'])}` and `{short(new['sha'])}` ({commits} commit{'s' if commits != 1 else ''}"
         + (f", [compare]({link})" if link else "")
         + "), in the same environment.",
+        *(["", machines_note(old, new)] if machines_note(old, new) else []),
         "",
         *table(worse),
     ]
@@ -434,8 +454,8 @@ def issue_body(repo, old, new, worse, better):
     lines += [
         "",
         (
-            "Counts repeat between runs (instructions within 0.01%, estimated cycles within 0.1%, peak heap exactly): "
-            "a flagged change comes from the code."
+            "Counts repeat between runs on one machine model (instructions within 0.01%, estimated cycles within 0.1%, "
+            "peak heap exactly): a flagged change comes from the code, unless the runs used different machine models."
         ),
         "",
         (
@@ -478,6 +498,7 @@ def tracker_section(repo, old, new, worse):
     for name, measure, _, _, pct, _ in worse:
         by_name.setdefault(name, []).append(f"{SHORT[measure]} {bench_comment.percent(round(pct, 2))}")
     lines = [heading(repo, (old["sha"], new["sha"]), (old["sha"], new["sha"]), new["position"] - old["position"])]
+    lines += [machines_note(old, new)] if machines_note(old, new) else []
     lines += [f"- [ ] `{name}`: {', '.join(parts)}" for name, parts in by_name.items()]
     return "\n".join(lines) + "\n"
 
