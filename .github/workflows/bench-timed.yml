@@ -84,7 +84,8 @@ jobs:
             echo "$name: $(( $(date +%s) - start )) s"
           }
           cell t1 --format geotiff-write --only u16_deflate_p2_t512 --access gtiff cog
-          cell t2 --format zarr --only v3_shard2048_c256 v3_blosc_lz4_shuffle --access full windows16 threads4
+          # Over HTTP only: the local reads take 14 to 60 ms, and their ratio moved by up to a third between runs.
+          cell t2 --format zarr --only v3_shard2048_c256 v3_blosc_lz4_shuffle --access full windows16 threads4 --source http
           cell t3 --format zarr-convert --only u16_c512 f32_c512 --access zstd
           cell t5a --format warped-vrt --access tiles threads4
           cell t5b --format warp --access bilinear
