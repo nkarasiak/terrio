@@ -171,7 +171,7 @@ jobs:
           cargo bench -p terrio --bench instructions --no-run
           cargo bench -p terrio-cli --bench commands --no-run
           # Four Valgrind runs at once on the runner's 4 cores (counts do not depend on it): the
-          # library, the matrix_* cells, and the other commands split by the first letter of their
+          # library, the commands starting with m (the matrix_* cells), and the others split by the first letter of their
           # name, about half each.
           # Callgrind simulates fixed caches, not the host's, so that the estimated cycles of main
           # and the pull request compare across runners.

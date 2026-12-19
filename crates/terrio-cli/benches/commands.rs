@@ -189,7 +189,7 @@ fn raster(name: &str) -> RasterDataset {
             let (fx, fy) = (19.0 + 7.0 * band as f64, 13.0 + 5.0 * band as f64);
             (128.0 + 100.0 * (col as f64 / fx).sin() * (row as f64 / fy).cos()).round()
         }),
-        // Reflectances from 200 to 3600, nodata (0) only in the top-left 64 x 64 block.
+        // Reflectances from 200 to 3400, nodata (0) only in the top-left 64 x 64 block.
         "s2" => grid(side, DataType::U16, 4, Some(0.0), 32631, UTM, |band, row, col| {
             if row < 64 && col < 64 {
                 return 0.0;
