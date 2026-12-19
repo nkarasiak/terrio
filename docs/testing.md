@@ -1814,8 +1814,9 @@ points at the change.
 `crates/terrio/tests/remote_budget.rs` reads a COG, Zarr stores (chunked and sharded), a GeoParquet
 file and a FlatGeobuf file by URL from a local port, and compares the requests and bytes each read
 takes with the table in `crates/terrio/tests/data/remote_budget.txt`. The counts are exact: each case
-has its own server, so caches start cold, and runs on one thread. The server answers each request
-after 100 ms, and the table also has each read's round trips: its longest chain of requests each
+has its own server, so caches start cold, and runs on one thread. The requests are every one
+answered, a "not found" to a probe for a file the store does not have included. The server answers
+each request after 100 ms, and the table also has each read's round trips: its longest chain of requests each
 sent after an earlier one's answer. On a cloud store a read takes about its round trips times the
 store's latency, plus its bytes over its bandwidth. Any change fails the test (where a read's
 requests overlap, its round trips may differ by one), so a pull request that changes how much a

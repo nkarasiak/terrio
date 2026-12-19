@@ -151,6 +151,15 @@ fn size(path: &Path) -> u64 {
     }
 }
 
+/// The table's row of case `name`: its requests, every one answered (a "not found" to a probe for
+/// a file the store does not have included: it is sent and waited for too), `bytes`, and its round
+/// trips. A probe sent alongside the other requests on one run and after their answers on another
+/// adds a round trip there: counted, the requests are more than the round trips, which may then
+/// differ by one ([`same`]).
+fn row(name: &str, bytes: u64, log: &[(std::time::Instant, std::time::Instant)]) -> String {
+    format!("{name} {} {bytes} {}\n", log.len(), round_trips(log))
+}
+
 /// The longest chain of requests in `log` (arrival, answer) each sent after an earlier one's answer.
 fn round_trips(log: &[(std::time::Instant, std::time::Instant)]) -> usize {
     let mut log = log.to_vec();
@@ -183,7 +192,7 @@ fn remote_reads_take_the_requests_and_bytes_of_the_table() {
             // Listing layers is kept as it is, whole downloads included, so that a fix shows.
             assert!(counts.1 * 2 < whole, "{name}: {} of {whole} bytes", counts.1);
         }
-        table.push_str(&format!("{name} {} {} {}\n", counts.0, counts.1, round_trips(&log.lock().unwrap())));
+        table.push_str(&row(name, counts.1, &log.lock().unwrap()));
     }
     if std::env::var_os("TERRIO_UPDATE_REMOTE_BUDGET").is_some() {
         std::fs::write(BUDGET, &table).unwrap();
@@ -215,6 +224,15 @@ fn same(table: &str, expected: &str) -> bool {
             let overlapping = w[1].parse::<i64>().is_ok_and(|requests| requests > wt);
             g[..3] == w[..3] && (gt == wt || overlapping && (gt - wt).abs() == 1)
         })
+}
+
+#[test]
+fn a_row_counts_every_answered_request() {
+    let t = std::time::Instant::now();
+    let at = |ms: u64| t + std::time::Duration::from_millis(ms);
+    // Two requests at once (one a probe answered "not found"), then one after their answers.
+    let log = [(at(0), at(100)), (at(0), at(100)), (at(100), at(200))];
+    assert_eq!(row("zarr", 7, &log), "zarr 3 7 2\n");
 }
 
 #[test]
