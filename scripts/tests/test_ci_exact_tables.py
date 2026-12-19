@@ -46,3 +46,10 @@ def test_the_tables_run_daily_and_in_fixes_only():
         for args, run in cases:
             assert evaluate(profile, *args) == ("default" if run else "pr"), (workflow.name, args)
             assert evaluate(addopts, *args) == ("" if run else "--ignore=tests/test_memory_scaling.py"), (workflow.name, args)
+
+
+def test_the_exact_tables_workflow_installs_what_the_python_table_needs():
+    """A module the Python memory test skips without is installed, or the job passes unchecked."""
+    needed = re.findall(r'importorskip\("([^"]+)"\)', (ROOT / "python" / "tests" / "test_memory_scaling.py").read_text())
+    install = re.search(r"pip install (.+)", (ROOT / ".github" / "workflows" / "exact-tables.yml").read_text()).group(1).split()
+    assert needed and not set(needed) - set(install), (needed, install)
