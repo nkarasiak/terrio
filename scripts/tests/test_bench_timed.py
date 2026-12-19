@@ -1,0 +1,56 @@
+"""Tests of scripts/bench_timed.py: a run's results recorded, and timed.json built from them."""
+
+import datetime as dt
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import bench_timed as bt
+
+MACHINE = {"machine": {"cpu": "AMD EPYC 9V74 80-Core Processor", "threads": 4}}
+
+
+def result(fixture, access, source, terrio=0.2, gdal=0.4, **extra):
+    r = {"format": "geotiff-write", "fixture": fixture, "access": access, "source": source}
+    if terrio is not None:
+        r["terrio"] = {"total_s": terrio}
+    else:
+        r["terrio_error"] = "timeout: over 120 s"
+    r["gdal"] = {"total_s": gdal}
+    if terrio is not None:
+        r["time_ratio"] = terrio / gdal
+    r.update(extra)
+    return r
+
+
+def write(out, cell, results):
+    out.mkdir(exist_ok=True)
+    (out / f"{cell}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in [MACHINE, *results]))
+
+
+def test_a_run_is_recorded_by_cell_and_a_failed_tool_is_none(tmp_path):
+    out = tmp_path / "out"
+    write(out, "t1", [result("u16", "gtiff", "local"), result("u16", "cog", "local", terrio=None)])
+    write(out, "t2", [result("z", "full", "http", terrio=0.1, gdal=0.5)])
+    path = bt.record(out, "a" * 40, tmp_path / "data", url="https://run",
+                     now=dt.datetime(2026, 12, 19, 15, 50, tzinfo=dt.timezone.utc))
+    assert path.name == "2026-12-19T155000Z-aaaaaaaaaaaa.json"
+    rec = json.loads(path.read_text())
+    assert rec["cpu"] == "AMD EPYC 9V74 80-Core Processor" and rec["threads"] == 4 and rec["url"] == "https://run"
+    assert rec["cells"] == {
+        "t1 geotiff-write u16 gtiff local": [0.2, 0.4, 0.5],
+        "t1 geotiff-write u16 cog local": [None, 0.4, None],
+        "t2 geotiff-write z full http": [0.1, 0.5, 0.2],
+    }
+
+
+def test_two_runs_of_one_commit_are_both_kept_oldest_first(tmp_path):
+    out, data = tmp_path / "out", tmp_path / "data"
+    write(out, "t1", [result("u16", "gtiff", "local")])
+    for hour in (16, 15):
+        bt.record(out, "b" * 40, data, now=dt.datetime(2026, 12, 19, hour, tzinfo=dt.timezone.utc))
+    doc = bt.history(data)
+    assert [r["time"] for r in doc["runs"]] == ["2026-12-19T15:00:00Z", "2026-12-19T16:00:00Z"]
+    assert json.loads((data / "timed.json").read_text()) == doc
+

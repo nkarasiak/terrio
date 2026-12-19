@@ -1871,6 +1871,15 @@ python3 scripts/bench_history.py check --sha "$(git rev-parse HEAD)" --data ../b
 python -m pytest scripts/tests/test_bench_history.py
 ```
 
+Valgrind runs one thread at a time, so it cannot show a gain from threads. `bench-timed.yml` times
+those operations daily on main (07:00 UTC, about 20 minutes): GeoTIFF and COG writes, Zarr reads
+over HTTP and conversions, warped VRT reads and warps, and FlatGeobuf reads, each with terrio and
+GDAL 3.13.3 on the same runner, three samples, every thread (`scripts/perf_matrix.py` cells). Each
+figure is terrio's time over GDAL's in the same run, which leaves out most of the runner's speed;
+`scripts/bench_timed.py` keeps every run in `timed.json` on `bench-data`, and the dashboard shows
+the latest ratios with their range over the runs. These ratios vary by 5 to 14% from one run to the
+next, so they are shown and not checked: nothing here opens or updates an issue.
+
 ## Exact tables, checked daily
 
 The next three tests compare what they measure with a table in the repository. They run in the

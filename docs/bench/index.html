@@ -187,6 +187,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 #suites td.better { background: var(--better-bg); }
 #suites td .was { display: block; color: var(--ink-2); font-size: 10px; }
 #suites ul { margin: 8px 0 0; padding-left: 18px; font-size: 12px; }
+#timed { padding: 12px 14px; }
+#timed table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+#timed th { text-align: right; color: var(--ink-2); font-weight: 600; padding: 3px 10px; white-space: nowrap; }
+#timed td { text-align: right; padding: 3px 10px; border-top: 1px solid var(--grid); white-space: nowrap; }
+#timed th:nth-child(-n+4), #timed td:nth-child(-n+4) { text-align: left; }
+#timed td.slower { background: var(--worse-bg); }
 </style>
 </head>
 <body>
@@ -218,6 +224,13 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     repository; each change below is the commit that wrote a table again.</p>
   <div id="suites">Loading…</div>
 
+  <h2 style="margin-top: 22px">Timed against GDAL</h2>
+  <p class="sub">Wall time of terrio and GDAL 3.13.3 on one GitHub runner, for operations whose gains come from
+    threads, which Valgrind runs one at a time. The figure is terrio's time over GDAL's in the same run (below 1:
+    terrio is faster), which leaves out most of the runner's speed. Shown only: shared runners move these by more
+    than the thresholds above, so no change here opens an issue.</p>
+  <div id="timed" class="panel" style="overflow-x: auto">Loading…</div>
+
   <details class="about">
     <summary>How to read this</summary>
     <p class="sub">CPU instructions, estimated cycles (speed) and peak heap of terrio's benchmarks on <code>main</code>, under
@@ -228,6 +241,54 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   </details>
 </main>
 <div id="tip" role="status"></div>
+<script>
+"use strict";
+// The timed slice: timed.json on the bench-data branch (scripts/bench_timed.py).
+(function () {
+  const params = new URLSearchParams(location.search);
+  const repo = params.get("repo") || (location.hostname.endsWith(".github.io")
+    ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || "terrio"}` : "opengeos/terrio");
+  const url = params.get("timed") || `https://raw.githubusercontent.com/${repo}/bench-data/timed.json`;
+  const out = document.getElementById("timed");
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const s = (v) => (v == null ? "–" : v < 1 ? `${(v * 1000).toFixed(0)} ms` : `${v.toFixed(2)} s`);
+  const x = (v) => (v == null ? "–" : `×${v.toFixed(2)}`);
+
+  function show(runs) {
+    out.textContent = "";
+    if (!runs.length) { out.append("No timed run yet."); return; }
+    const last = runs[runs.length - 1];
+    const table = el("table"), head = el("tr");
+    for (const h of ["cell", "operation", "access", "source", "terrio", "GDAL", "terrio / GDAL", "range", "runs"]) head.append(el("th", null, h));
+    table.append(head);
+    for (const [key, [t, g, r]] of Object.entries(last.cells)) {
+      const [cell, format, fixture, access, source] = key.split(" ");
+      const seen = runs.map((run) => run.cells[key]).filter((c) => c && c[2] != null).map((c) => c[2]);
+      const tr = el("tr");
+      tr.append(el("td", null, cell), el("td", null, `${format} ${fixture}`), el("td", null, access), el("td", null, source),
+        el("td", null, t == null ? "failed" : s(t)), el("td", null, s(g)));
+      const ratio = el("td", null, x(r));
+      if (r != null && r > 1) ratio.className = "slower";
+      tr.append(ratio, el("td", null, seen.length > 1 ? `${x(Math.min(...seen))} to ${x(Math.max(...seen))}` : "–"),
+        el("td", null, String(seen.length)));
+      table.append(tr);
+    }
+    out.append(table);
+    const note = el("p", "note");
+    const a = el("a", null, last.sha.slice(0, 8));
+    a.href = `https://github.com/${repo}/commit/${last.sha}`;
+    note.append(`Latest run ${last.time.slice(0, 10)} on `, a, `, ${last.cpu || "unknown CPU"}, ${last.threads} threads;`,
+      ` range over the ${runs.length} runs since ${runs[0].time.slice(0, 10)}. Shaded: terrio slower than GDAL.`);
+    if (last.url) { const run = el("a", null, "run"); run.href = last.url; note.append(" ", run, "."); }
+    out.append(note);
+  }
+
+  fetch(url, { cache: "no-cache" })
+    .then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.json(); })
+    .then((d) => show(d.runs))
+    .catch((e) => { out.textContent = `No timed runs yet (${url}: ${e.message}).`; });
+})();
+</script>
 <script>
 "use strict";
 // The exact measures: suites.json on the bench-data branch (scripts/bench_suites.py).
