@@ -111,3 +111,55 @@ jobs:
         with:
           name: bench-timed
           path: out
+
+  # Records main's run on the `bench-data` branch (scripts/bench_timed.py), which the dashboard
+  # shows. Main only: a branch's run is in its summary and artifact.
+  history:
+    needs: timed
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: bench-history
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: bench-timed
+          path: ${{ runner.temp }}/in
+      - name: Check out bench-data
+        run: |
+          git init -q "$RUNNER_TEMP/data"
+          cd "$RUNNER_TEMP/data"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth=1 origin bench-data
+          git checkout -q -B bench-data FETCH_HEAD
+      - name: Record
+        run: |
+          data=$RUNNER_TEMP/data
+          record() { python3 scripts/bench_timed.py record "$RUNNER_TEMP/in" --sha "$GITHUB_SHA" --data "$data" --url "$RUN_URL"; }
+          record
+          # Push, starting again from the branch's head when another run pushed first, as bench.yml does.
+          for attempt in 1 2 3 4; do
+            git -C "$data" add -A
+            git -C "$data" commit -q -m "Timed run of ${GITHUB_SHA:0:12}"
+            if git -C "$data" push -q origin HEAD:refs/heads/bench-data; then
+              break
+            fi
+            [ "$attempt" = 4 ] && { echo "::error::Could not push bench-data"; exit 1; }
+            sleep $((attempt * 5))
+            git -C "$data" fetch -q --depth=1 origin bench-data
+            git -C "$data" reset -q --hard FETCH_HEAD
+            record
+          done
+          echo "Dashboard: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/bench/" >> "$GITHUB_STEP_SUMMARY"
