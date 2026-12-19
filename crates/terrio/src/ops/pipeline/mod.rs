@@ -490,8 +490,17 @@ impl PipelineResult {
         let paths = self.output_names();
         for (i, a) in self.artifacts.iter().enumerate() {
             let s = a.spec();
-            if !s.overwrite && !s.append && crate::vsi::output_exists(&s.path, s.format.as_deref().and_then(RasterDriver::from_name))? {
-                return Err(invalid(&format!("output {:?} exists; use --overwrite or --append", s.path)));
+            // A raster output may be a Zarr store; a vector dataset or a definition is one file.
+            let raster = matches!(a, Artifact::Data { data: PipelineData::Raster(_), .. });
+            let exists = || {
+                if raster {
+                    crate::vsi::output_exists(&s.path, s.format.as_deref().and_then(RasterDriver::from_name))
+                } else {
+                    crate::vsi::file_output_exists(&s.path)
+                }
+            };
+            if !s.overwrite && !s.append && exists()? {
+                return Err(invalid(&format!("output {:?} exists; use --overwrite or --append", crate::vfs::shown_local_path(&s.path))));
             }
             if !s.overwrite
                 && !s.append
@@ -509,7 +518,8 @@ impl PipelineResult {
                         raster_options(spec)?;
                     }
                     PipelineData::Vector(_) => {
-                        vector_options(spec)?;
+                        // Before any output is written: an object is not appended to or updated.
+                        crate::ops::vector_filter::check_write_mode(&spec.path, &vector_options(spec)?, write_mode(spec))?;
                     }
                 },
             }
@@ -540,18 +550,14 @@ impl PipelineResult {
                             }
                         })?;
                     }
-                    PipelineData::Vector(layers) => crate::ops::vector_filter::write_vector_with_mode(
-                        layers,
-                        &spec.path,
-                        &vector_options(spec)?,
-                        if spec.append {
-                            WriteMode::Append
-                        } else if spec.overwrite {
-                            WriteMode::Overwrite
-                        } else {
-                            WriteMode::Create
-                        },
-                    )?,
+                    PipelineData::Vector(layers) => {
+                        let options = vector_options(spec)?;
+                        let mode = write_mode(spec);
+                        // An object that appeared since the check above is kept.
+                        crate::vsi::only_new_objects(!spec.overwrite && !spec.append, || {
+                            crate::ops::vector_filter::write_vector_with_mode(layers, &spec.path, &options, mode)
+                        })?;
+                    }
                 },
             }
         }
@@ -567,6 +573,15 @@ fn raster_options(spec: &WriteSpec) -> Result<crate::RasterWriteOptions> {
         return Err(invalid("raster output needs a recognized extension or format"));
     }
     Ok(crate::RasterWriteOptions { driver, ..Default::default() })
+}
+fn write_mode(spec: &WriteSpec) -> WriteMode {
+    if spec.append {
+        WriteMode::Append
+    } else if spec.overwrite {
+        WriteMode::Overwrite
+    } else {
+        WriteMode::Create
+    }
 }
 fn vector_options(spec: &WriteSpec) -> Result<crate::VectorWriteOptions> {
     let driver =
@@ -631,10 +646,9 @@ fn load_path(request: &ReadRequest, depth: usize) -> Result<PipelineInput> {
     Ok(data.into())
 }
 fn apply(data: &mut PipelineData, step: &Step) -> Result<()> {
-    use crate::ops::{
-        topology,
-        vector_geom::{self, GeometryOp},
-    };
+    #[cfg(feature = "vector-ops")]
+    use crate::ops::topology;
+    use crate::ops::vector_geom::{self, GeometryOp};
     match step {
         Step::Filter(options) => {
             *data = PipelineData::Vector(crate::ops::vector_filter::translate(data.vectors()?, options)?);
@@ -670,8 +684,16 @@ fn apply(data: &mut PipelineData, step: &Step) -> Result<()> {
         },
         Step::Clip { bbox } => match data {
             PipelineData::Vector(layers) => {
-                let region = crate::ops::vector_clip::ClipRegion::bbox(*bbox, None)?;
-                *layers = layers.iter().map(|l| crate::ops::vector_clip::clip(l, &region)).collect::<Result<_>>()?;
+                #[cfg(feature = "vector-ops")]
+                {
+                    let region = crate::ops::vector_clip::ClipRegion::bbox(*bbox, None)?;
+                    *layers = layers.iter().map(|l| crate::ops::vector_clip::clip(l, &region)).collect::<Result<_>>()?;
+                }
+                #[cfg(not(feature = "vector-ops"))]
+                {
+                    let _ = (layers, bbox);
+                    return Err(Error::disabled("vector-ops"));
+                }
             }
             PipelineData::Raster(r) => {
                 let crop = crate::ops::raster_clip::bbox_window(&r.header().geo_transform(), r.width(), r.height(), *bbox).map_err(
@@ -742,12 +764,22 @@ fn apply(data: &mut PipelineData, step: &Step) -> Result<()> {
             }
         }
         Step::Buffer { distance, quadrant_segments } => {
-            *data = PipelineData::Vector(
-                data.vectors()?
-                    .iter()
-                    .map(|l| topology::buffer(l, &topology::BufferOptions { distance: *distance, quadrant_segments: *quadrant_segments }))
-                    .collect::<Result<_>>()?,
-            );
+            #[cfg(feature = "vector-ops")]
+            {
+                *data = PipelineData::Vector(
+                    data.vectors()?
+                        .iter()
+                        .map(|l| {
+                            topology::buffer(l, &topology::BufferOptions { distance: *distance, quadrant_segments: *quadrant_segments })
+                        })
+                        .collect::<Result<_>>()?,
+                );
+            }
+            #[cfg(not(feature = "vector-ops"))]
+            {
+                let _ = (data.vectors()?, distance, quadrant_segments);
+                return Err(Error::disabled("vector-ops"));
+            }
         }
         Step::Simplify(tolerance) => {
             *data = PipelineData::Vector(
@@ -770,7 +802,15 @@ fn apply(data: &mut PipelineData, step: &Step) -> Result<()> {
                 PipelineData::Vector(data.vectors()?.iter().map(|l| vector_geom::apply(l, &GeometryOp::SwapXy)).collect::<Result<_>>()?);
         }
         Step::Dissolve => {
-            *data = PipelineData::Vector(data.vectors()?.iter().map(super::layer_algebra::dissolve_features).collect::<Result<_>>()?);
+            #[cfg(feature = "vector-ops")]
+            {
+                *data = PipelineData::Vector(data.vectors()?.iter().map(super::layer_algebra::dissolve_features).collect::<Result<_>>()?);
+            }
+            #[cfg(not(feature = "vector-ops"))]
+            {
+                let _ = data.vectors()?;
+                return Err(Error::disabled("vector-ops"));
+            }
         }
         Step::AsFeatures(options) => {
             let ds = data.raster()?.read()?;
@@ -823,6 +863,7 @@ mod tests {
     fn evaluate(plan: &str) -> PipelineResult {
         Pipeline::parse(plan).unwrap().evaluate_with(|_| Ok(vectors().into())).unwrap()
     }
+    #[cfg(feature = "vector-ops")]
     #[test]
     fn vector_chain_retains_fields_crs_and_composes_without_files() {
         let mut result =
@@ -901,6 +942,7 @@ mod tests {
         let unquoted = Pipeline::parse(r"read C:\data\in.tif").unwrap();
         assert!(matches!(&unquoted.blocks[0].step, Step::Read { source, .. } if source == r"C:datain.tif"));
     }
+    #[cfg(feature = "vector-ops")]
     #[test]
     fn dissolve_is_per_feature_and_unions_nodes_and_merges_components() {
         use crate::Geometry;
@@ -928,6 +970,15 @@ mod tests {
         assert!(lines.iter().all(|line| line.iter().any(|p| p.x == 2. && p.y == 2.)));
         assert!(matches!(&after.features[2].geometry,Some(Geometry::MultiPoint(points)) if points.len()==2));
     }
+    #[cfg(not(feature = "vector-ops"))]
+    #[test]
+    fn vector_ops_steps_report_disabled_feature() {
+        for plan in ["read alias ! buffer 1", "read alias ! dissolve", "read alias ! clip --bbox 0 0 10 10", "read alias ! simplify 0.5"] {
+            let err = Pipeline::parse(plan).unwrap().evaluate_with(|_| Ok(vectors().into())).err().unwrap();
+            assert!(err.to_string().contains("built without the `vector-ops` feature"), "{plan}: {err}");
+        }
+    }
+
     #[test]
     fn saved_definitions_quote_paths_and_do_not_evaluate_sources() {
         let plan = Pipeline::parse("vector read 'a $() with spaces.geojson' ! filter --where \"name = 'place-0'\" ! write plan.gdalg.json")

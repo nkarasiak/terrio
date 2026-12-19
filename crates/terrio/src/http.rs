@@ -33,7 +33,7 @@
 //! | `TERRIO_HTTP_USERAGENT` | `GDAL_HTTP_USERAGENT` | `terrio/VERSION` |
 //! | `TERRIO_HTTP_CAINFO` (PEM bundle added to Mozilla roots) | `GDAL_HTTP_CAINFO` | none |
 //! | `TERRIO_HTTP_UNSAFESSL=YES`: do not verify TLS certificates or hostnames (curl's `CURLOPT_SSL_VERIFYPEER=0` and `CURLOPT_SSL_VERIFYHOST=0`, which GDAL sets for it); takes precedence over a CA bundle, and its connections and cached bytes never share a pool or cache entry with verified ones | `GDAL_HTTP_UNSAFESSL` | off |
-//! | `TERRIO_HTTP_MULTIRANGE`: `PARALLEL` requests the byte runs of one read up to 8 at once; `SERIAL` one after another; `SINGLE_GET` (one multipart request in GDAL, not supported) as `SERIAL`; any other value is `PARALLEL` | `GDAL_HTTP_MULTIRANGE` | `PARALLEL`; unset (or another value), a remote GeoParquet file's runs are not split into pieces (each is one request) while the file's fastest response took 150 ms or more |
+//! | `TERRIO_HTTP_MULTIRANGE`: `PARALLEL` requests the byte runs of one read up to 8 at once (more when there are more runs and the file's fastest response took 4 ms or more, 24 over that in the whole process); `SERIAL` one after another; `SINGLE_GET` (one multipart request in GDAL, not supported) as `SERIAL`; any other value is `PARALLEL` | `GDAL_HTTP_MULTIRANGE` | `PARALLEL`; unset (or another value), a remote GeoParquet file's runs are not split into pieces (each is one request) while the file's fastest response took 150 ms or more |
 //! | `TERRIO_HTTP_LOG=YES`: print each request, and each new process-wide connection pool, to standard error | `CPL_CURL_VERBOSE` | off |
 //! | `TERRIO_JSON_MAX_SIZE` (bytes, `K`, `M` or `G` suffixes): the largest JSON document fetched whole | `CPL_JSON_MAX_SIZE` | 100 MB |
 //!
@@ -1751,7 +1751,11 @@ thread_local! {
     /// A response is abandoned when any enclosing parallel read fails. Cloning the shared
     /// slice on each transport wait does not allocate or clone each flag separately.
     static CANCEL_READS: std::cell::RefCell<ReadCancelFlags> = std::cell::RefCell::new(Arc::from([]));
+    /// The grace of [`answered_within`], and when a wait first saw its request cancelled.
+    static CANCEL_GRACE: std::cell::Cell<Option<CancelGrace>> = const { std::cell::Cell::new(None) };
 }
+
+type CancelGrace = (Duration, Option<Instant>);
 
 /// Cancellation inherited by nested waiting work and range requests. Flags stay on the stack
 /// only for the operation's scope, including on the calling thread and during unwinding.
@@ -1776,6 +1780,48 @@ impl ReadCancellation {
     }
 }
 
+/// Runs `f` with its responses awaited for `grace` more once the enclosing parallel work cancels
+/// them, a fork or an outer read included: a request that was sent is answered, unless its answer
+/// takes longer, before `f` goes on. For writes whose effect must be known, such as a part of an
+/// upload that an abort removes afterwards, since a store may keep a part that arrives after the abort.
+pub(crate) fn answered_within<R>(grace: Duration, f: impl FnOnce() -> R) -> R {
+    struct Restore(Option<CancelGrace>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            CANCEL_GRACE.set(self.0);
+        }
+    }
+    let _restore = Restore(CANCEL_GRACE.replace(Some((grace, None))));
+    f()
+}
+
+/// Whether the enclosing parallel work of the calling thread has been cancelled.
+pub(crate) fn cancelled() -> bool {
+    CANCEL_READS.with_borrow(|flags| flags.iter().any(|flag| flag.load(Ordering::SeqCst)))
+}
+
+/// Sleeps for `delay`, or until the enclosing parallel work of the calling thread is cancelled.
+pub(crate) fn sleep_unless_cancelled(delay: Duration) {
+    let until = Instant::now() + delay;
+    while let Some(left) = until.checked_duration_since(Instant::now()).filter(|left| !left.is_zero()) {
+        if cancelled() {
+            return;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(20)));
+    }
+}
+
+/// Whether a cancelled response is still awaited: within the grace of [`answered_within`], counted
+/// from the first wait that saw the cancellation.
+fn within_cancel_grace() -> bool {
+    CANCEL_GRACE.with(|grace| {
+        let Some((length, seen)) = grace.get() else { return false };
+        let seen = seen.unwrap_or_else(Instant::now);
+        grace.set(Some((length, Some(seen))));
+        seen.elapsed() < length
+    })
+}
+
 pub(crate) struct ReadCancellationScope {
     previous: Option<ReadCancelFlags>,
     stop: Arc<AtomicBool>,
@@ -1797,14 +1843,14 @@ const CANCEL_POLL: Duration = Duration::from_millis(50);
 
 impl Http10Close {
     /// Waits for input as [`Transport::await_input`] does, in slices of [`CANCEL_POLL`], and
-    /// fails once `cancel` is set: a stalled response does not hold a cancelled request. The
-    /// connection is then not reused.
+    /// fails once `cancel` is set, or within [`answered_within`] once its grace has passed since: a
+    /// stalled response does not hold a cancelled request. The connection is then not reused.
     fn await_input_unless(&mut self, cancel: &[Arc<AtomicBool>], timeout: NextTimeout) -> std::result::Result<bool, ureq::Error> {
         let started = Instant::now();
         // the whole wait's budget, the per-read timeout included, which each slice would restart
         let whole = timeout.for_read();
         loop {
-            if cancel.iter().any(|flag| flag.load(Ordering::SeqCst)) {
+            if cancel.iter().any(|flag| flag.load(Ordering::SeqCst)) && !within_cancel_grace() {
                 self.closing = true;
                 return Err(ureq::Error::Io(io::Error::other("request cancelled")));
             }
@@ -2272,7 +2318,14 @@ pub(crate) fn error_status(error: &Error) -> Option<u16> {
 
 /// Whether a request error is worth retrying.
 fn transient(e: &ureq::Error) -> bool {
-    !is_tls_error(e) && matches!(e, ureq::Error::Io(_) | ureq::Error::Timeout(_) | ureq::Error::ConnectionFailed | ureq::Error::Protocol(_))
+    !is_tls_error(e)
+        && !is_cancelled_error(e)
+        && matches!(e, ureq::Error::Io(_) | ureq::Error::Timeout(_) | ureq::Error::ConnectionFailed | ureq::Error::Protocol(_))
+}
+
+/// Whether a ureq error represents a request cancelled by enclosing work.
+fn is_cancelled_error(e: &ureq::Error) -> bool {
+    matches!(e, ureq::Error::Io(io) if io.kind() == io::ErrorKind::Other && io.to_string() == "request cancelled")
 }
 
 /// Whether a ureq error is a TLS failure: `ureq::Error::Tls` itself, or an I/O error whose source
@@ -2876,11 +2929,10 @@ pub(crate) fn request_response(
     let (name, sent) = (stats_name_of(&Remote::Url(asked.to_string())), body.map_or(0, |b| b.len() as u64));
     let mut url = url.to_string();
     let (mut redirects, mut attempt) = (0, 0);
-    let backoff = |attempt: &mut u32| {
-        std::thread::sleep(options.retry_delay.saturating_mul(1 << (*attempt).min(16)));
-        *attempt += 1;
-    };
     loop {
+        if cancelled() {
+            return Err(Error::Http(format!("{}: request cancelled", redact(&url))));
+        }
         let extra: &[(String, String)] = if crate::vfs::url_origin(&url) == first_origin { headers } else { &[] };
         let accept = extra
             .iter()
@@ -2917,9 +2969,15 @@ pub(crate) fn request_response(
         }
         let response = match result {
             Ok(r) => r,
-            Err(e) if attempt < options.max_retry && transient(&e) => {
+            // Not a request the enclosing parallel work cancelled: it would be sent after that work failed.
+            Err(e) if attempt < options.max_retry && transient(&e) && !cancelled() => {
                 retry_warning(0, &url, options.retry_delay, attempt);
-                backoff(&mut attempt);
+                sleep_unless_cancelled(options.retry_delay.saturating_mul(1 << attempt.min(16)));
+                // Cancelled while backing off: the request is not sent again.
+                if cancelled() {
+                    return Err(http_error(&url, e));
+                }
+                attempt += 1;
                 continue;
             }
             Err(e) => return Err(http_error(&url, e)),
@@ -2927,7 +2985,10 @@ pub(crate) fn request_response(
         let status = response.status().as_u16();
         // A POST follows only 307 and 308, which keep the method and body.
         let follows = if body.is_some() { matches!(status, 307 | 308) } else { matches!(status, 301..=303 | 307 | 308) };
-        if follows && let Some(location) = response.headers().get("location").and_then(|v| v.to_str().ok()) {
+        if follows
+            && !cancelled()
+            && let Some(location) = response.headers().get("location").and_then(|v| v.to_str().ok())
+        {
             redirects += 1;
             if redirects > MAX_REDIRECTS {
                 return Err(Error::Http(format!("{}: too many redirects", redact(&url))));
@@ -2947,22 +3008,27 @@ pub(crate) fn request_response(
                 redact(to)
             )));
         }
-        if matches!(status, 429 | 500 | 502 | 503 | 504) && attempt < options.max_retry {
+        if matches!(status, 429 | 500 | 502 | 503 | 504) && attempt < options.max_retry && !cancelled() {
             // A rate limit's `Retry-After` (seconds or a date, at most a minute), else the backoff.
             let retry_after = response.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(retry_after_seconds);
-            record_discarded(asked, &name, response, sent);
-            match retry_after {
+            let delay = match retry_after {
                 Some(secs) => {
-                    retry_warning(status, &url, Duration::from_secs(secs.min(60)), 0);
-                    std::thread::sleep(std::time::Duration::from_secs(secs.min(60)));
-                    attempt += 1;
+                    let delay = Duration::from_secs(secs.min(60));
+                    retry_warning(status, &url, delay, 0);
+                    delay
                 }
                 None => {
                     retry_warning(status, &url, options.retry_delay, attempt);
-                    backoff(&mut attempt)
+                    options.retry_delay.saturating_mul(1 << attempt.min(16))
                 }
+            };
+            sleep_unless_cancelled(delay);
+            // Cancelled while backing off: this answer is the result, and the request is not sent again.
+            if !cancelled() {
+                record_discarded(asked, &name, response, sent);
+                attempt += 1;
+                continue;
             }
-            continue;
         }
         let mut data = Vec::new();
         let read = response.into_body().into_reader().take(cap.saturating_add(1)).read_to_end(&mut data);
@@ -3684,10 +3750,55 @@ impl std::fmt::Debug for RangeReader {
     }
 }
 
-/// The most requests a parallel fetch has in flight at once.
+/// The requests a parallel fetch has in flight at once, and the pieces its long runs are split
+/// into; a fetch of more runs takes some of [`EXTRA_RUNS`] too.
 // ponytail: a thread per request slot, spawned per fetch; a pool of request threads if spawning
 // ever shows next to a request's latency
 const PARALLEL_RUNS: usize = 8;
+
+/// The requests that the fetches of more than [`PARALLEL_RUNS`] runs (a window of a band-separate
+/// image: the rows of tiles of each band) have in flight beyond those, all fetches of the process
+/// together: many readers at once already fill the link, and each request holds a connection.
+const EXTRA_RUNS: usize = 24;
+
+/// The shortest time to a response's headers for the file's URL ([`Client::fastest`]) from which
+/// a fetch takes some of [`EXTRA_RUNS`]: below it, starting their threads costs more than the
+/// round trips they save.
+const EXTRA_RUNS_FROM: Duration = Duration::from_millis(4);
+
+/// How many of [`EXTRA_RUNS`] are taken.
+static EXTRA_TAKEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Some of [`EXTRA_RUNS`], given back when dropped.
+struct ExtraRuns(usize);
+
+impl ExtraRuns {
+    /// Takes `wanted` of them, or as many as are left.
+    fn take(wanted: usize) -> Self {
+        let mut taken = EXTRA_TAKEN.load(Ordering::SeqCst);
+        loop {
+            let got = wanted.min(EXTRA_RUNS - taken);
+            match EXTRA_TAKEN.compare_exchange_weak(taken, taken + got, Ordering::SeqCst, Ordering::SeqCst) {
+                Ok(_) => return Self(got),
+                Err(now) => taken = now,
+            }
+        }
+    }
+
+    /// Gives back those beyond `most`.
+    fn keep(&mut self, most: usize) {
+        if self.0 > most {
+            EXTRA_TAKEN.fetch_sub(self.0 - most, Ordering::SeqCst);
+            self.0 = most;
+        }
+    }
+}
+
+impl Drop for ExtraRuns {
+    fn drop(&mut self) {
+        EXTRA_TAKEN.fetch_sub(self.0, Ordering::SeqCst);
+    }
+}
 
 /// The least each piece of a run holds when the run is split into requests fetched in parallel
 /// (see [`Shared::fetch_blocks`]), so that a run shorter than twice this stays one request:
@@ -3781,6 +3892,12 @@ impl RequestWindow {
             state.closed = true;
         }
         drop(state);
+        self.changed.notify_all();
+    }
+
+    /// Lets `more` requests be in flight too.
+    fn widen(&self, more: usize) {
+        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner).places += more;
         self.changed.notify_all();
     }
 
@@ -4874,8 +4991,10 @@ impl Shared {
         // whole is left to them. Any other run is fetched here whole, as without them, so that
         // sharing never splits a request in two (scattered reads, such as many threads' pages,
         // would otherwise send more and shorter requests, and wait between them). Only the runs
-        // whose requests go out at once (the first PARALLEL_RUNS, or one) are claimed: a reader waits
-        // only for requests under way, never for runs queued behind another reader's.
+        // whose requests surely go out at once (the first PARALLEL_RUNS, or one) are claimed: a
+        // reader waits only for requests under way, never for runs queued behind another reader's.
+        // The runs a fetch sends with places of EXTRA_RUNS are not claimed, as whether it gets any
+        // is known only once it starts: another reader may request them too.
         let mut runs = Vec::new();
         let mut start = 0;
         while start < blocks.len() {
@@ -5006,14 +5125,16 @@ impl Shared {
         Ok(())
     }
 
-    /// Fetches `runs` with up to [`PARALLEL_RUNS`] requests in flight, each sent by a thread of
-    /// its own through a copy of the client (and a connection of the shared pool), with the
-    /// caller's options and STAC asset policy. A new request starts as soon as one is answered, so
-    /// a slow response holds up its own run, not the requests after it; the runs are stored in
-    /// order, each as soon as it and the runs before it are in. Responses wait for those before
-    /// them outside the cache: a fetch's runs hold at most one batch of
-    /// [`Shared::fetch_planned`] (the cache's room left, or half the cache), so the cache holds
-    /// at most its size and a half while they are stored.
+    /// Fetches `runs` with up to [`PARALLEL_RUNS`] requests in flight, and those of [`EXTRA_RUNS`]
+    /// it gets when there are more runs and the file's fastest response took
+    /// [`EXTRA_RUNS_FROM`] or more (or none came yet), each sent by a thread of its own through a
+    /// copy of the client (and a connection of the shared pool), with the caller's options and
+    /// STAC asset policy. A new request starts as soon as one is answered, so a slow response
+    /// holds up its own run, not the requests after it; the runs are stored in order, each as
+    /// soon as it and the runs before it are in. Responses wait for those before them outside the
+    /// cache: a fetch's runs hold at most one batch of [`Shared::fetch_planned`] (the cache's room
+    /// left, or half the cache), so the cache holds at most its size and a half while they are
+    /// stored.
     ///
     /// A failed run (or a whole file a server sent instead) ends the fetch as the serial one
     /// would: no request starts after it, and those in flight are abandoned, their retries
@@ -5034,9 +5155,12 @@ impl Shared {
             }
             // Also cover the caller if the OS refuses every worker and we fall back to serial.
             let _cancellation = cancellation.enter();
+            let slow = u128::from(self.client.fastest.load(Ordering::Relaxed)) >= EXTRA_RUNS_FROM.as_micros();
+            let mut extra = ExtraRuns::take(if slow { requests.len().saturating_sub(PARALLEL_RUNS) } else { 0 });
+            window.widen(extra.0);
             std::thread::scope(|scope| {
                 let mut threads = 0;
-                for _ in 0..PARALLEL_RUNS.min(requests.len()) {
+                for _ in 0..(PARALLEL_RUNS + extra.0).min(requests.len()) {
                     let (sender, window, context, requests, cancellation) = (sender.clone(), &window, &context, &requests, &cancellation);
                     let mut client = self.client.clone();
                     client.cancel = Some(window.cancel.clone());
@@ -5062,6 +5186,9 @@ impl Shared {
                     threads += usize::from(spawned.is_ok());
                 }
                 drop(sender);
+                // The places of threads the OS refused go back to the other fetches, all of them
+                // when this one falls back to serial.
+                extra.keep(threads.saturating_sub(PARALLEL_RUNS));
                 if threads == 0 {
                     return self.fetch_runs_serially(runs);
                 }
@@ -7012,6 +7139,14 @@ pub(crate) mod tests {
         (0..n).map(|i| ((4 + 8 * i) * 4096, 100)).collect()
     }
 
+    /// More separate runs than one fetch ever has in flight.
+    const MANY_RUNS: u64 = (PARALLEL_RUNS + EXTRA_RUNS) as u64 + 1;
+
+    /// A file that holds [`MANY_RUNS`] separate runs.
+    fn many_runs_data() -> Vec<u8> {
+        (0..2u32 << 20).map(|i| (i * 7 % 251) as u8).collect()
+    }
+
     #[test]
     fn parallel_range_requests_check_consent_with_the_callers_options() {
         // A credentialed asset's file: each request checks consent, which the caller's scope
@@ -7050,11 +7185,11 @@ pub(crate) mod tests {
 
     #[test]
     fn a_failed_run_ends_the_prefetch_with_no_request_left() {
-        // The first of nine runs fails at once; the others sent answer a retryable 503 a little
-        // later, and the ninth waits for a place. The error comes back once the requests in flight
-        // are abandoned: none of them is retried, and the ninth is never sent.
-        let data = test_data();
-        let runs = separate_runs(9);
+        // The first of more runs than places fails at once; the others sent answer a retryable 503 a
+        // little later, and the last waits for a place. The error comes back once the requests in
+        // flight are abandoned: none of them is retried, and the last is never sent.
+        let data = many_runs_data();
+        let runs = separate_runs(MANY_RUNS);
         let failed = runs[0].0 as usize;
         let (url, gate) = serve_gated(data, move |first, _| match first {
             0 => 206,
@@ -7064,21 +7199,20 @@ pub(crate) mod tests {
                 503
             }
         });
-        let opts = HttpOptions { max_retry: 5, retry_delay: Duration::from_millis(50), ..options() };
+        let opts = HttpOptions { max_retry: 5, retry_delay: Duration::from_millis(50), cache_size: 8 << 20, ..options() };
         let r = RangeReader::open_with(&Remote::Url(url), opts).unwrap();
         assert!(r.prefetch(&runs).is_err());
         // Longer than the retries would wait.
         std::thread::sleep(Duration::from_millis(500));
-        // The threads that had not taken a request when the run failed take none (the eight
-        // places are not all taken on a loaded machine).
+        // The threads that had not taken a request when the run failed take none (the places
+        // are not all taken on a loaded machine).
         let asked = gate.ranges_asked();
         let mut once = asked.clone();
         once.sort_unstable();
         once.dedup();
         assert_eq!(once.len(), asked.len(), "no request retried: {asked:?}");
         assert!(asked.contains(&failed), "{asked:?}");
-        let first_eight: Vec<usize> = runs[..8].iter().map(|&(off, _)| off as usize).collect();
-        assert!(asked.iter().all(|first| first_eight.contains(first)), "none sent after the failure: {asked:?}");
+        assert!(!asked.contains(&(runs.last().unwrap().0 as usize)), "none sent after the failure: {asked:?}");
     }
 
     #[test]
@@ -7240,33 +7374,33 @@ pub(crate) mod tests {
 
     #[test]
     fn a_slow_run_does_not_hold_up_the_requests_after_it() {
-        // Nine runs, eight places: the first run is answered only once the ninth is asked, which
+        // A run more than the places: the first run is answered only once the last is asked, which
         // happens as soon as another run is answered, not once the first is stored.
-        let data = test_data();
-        let runs = separate_runs(9);
-        let (slow, ninth) = (runs[0].0 as usize, runs[8].0 as usize);
+        let data = many_runs_data();
+        let runs = separate_runs(MANY_RUNS);
+        let (slow, last) = (runs[0].0 as usize, runs.last().unwrap().0 as usize);
         let (url, gate) = serve_gated(data.clone(), move |first, gate| {
             if first == slow {
-                gate.wait_until(|seen| seen.firsts.contains(&ninth), Duration::from_secs(10));
+                gate.wait_until(|seen| seen.firsts.contains(&last), Duration::from_secs(10));
             }
             206
         });
-        let mut r = RangeReader::open_with(&Remote::Url(url), options()).unwrap();
+        let mut r = RangeReader::open_with(&Remote::Url(url), HttpOptions { cache_size: 8 << 20, ..options() }).unwrap();
         let started = std::time::Instant::now();
         r.prefetch(&runs).unwrap();
-        assert!(started.elapsed() < Duration::from_secs(5), "the ninth run waited for the first: {:?}", started.elapsed());
-        assert_eq!(gate.ranges_asked().len(), 9);
-        assert_eq!(read_range(&mut r, runs[8].0, 100), data[runs[8].0 as usize..runs[8].0 as usize + 100]);
+        assert!(started.elapsed() < Duration::from_secs(5), "the last run waited for the first: {:?}", started.elapsed());
+        assert_eq!(gate.ranges_asked().len(), runs.len());
+        assert_eq!(read_range(&mut r, last as u64, 100), data[last..last + 100]);
     }
 
     #[test]
     fn a_failed_run_behind_a_slow_one_starts_no_other_request() {
-        // The fourth of nine runs fails at once (refused, or a range answered short) while the
-        // first is slow and the others answer a little later: no request starts after the
-        // failure, though the first is not stored yet.
+        // The fourth of more runs than places fails at once (refused, or a range answered short)
+        // while the first is slow and the others answer a little later: no request starts after
+        // the failure, though the first is not stored yet.
         for failure in [416, SHORT_206] {
-            let data = test_data();
-            let runs = separate_runs(9);
+            let data = many_runs_data();
+            let runs = separate_runs(MANY_RUNS);
             let (slow, failed) = (runs[0].0 as usize, runs[3].0 as usize);
             let (url, gate) = serve_gated(data, move |first, _| match first {
                 0 => 206,
@@ -7276,11 +7410,11 @@ pub(crate) mod tests {
                     206
                 }
             });
-            let r = RangeReader::open_with(&Remote::Url(url), options()).unwrap();
+            let r = RangeReader::open_with(&Remote::Url(url), HttpOptions { cache_size: 8 << 20, ..options() }).unwrap();
             assert!(r.prefetch(&runs).is_err(), "{failure}");
             let asked = gate.ranges_asked();
             assert!(asked.contains(&failed), "{failure}: {asked:?}");
-            assert!(!asked.contains(&(runs[8].0 as usize)), "{failure}: none sent after the failure: {asked:?}");
+            assert!(!asked.contains(&(runs.last().unwrap().0 as usize)), "{failure}: none sent after the failure: {asked:?}");
         }
     }
 
@@ -7694,28 +7828,55 @@ pub(crate) mod tests {
         }
     }
 
-    #[test]
-    fn prefetch_has_at_most_eight_requests_in_flight() {
-        // Nine runs: each request is held until eight are in flight, then until the ninth is sent
-        // (the open's request and nine others), for a further 300 ms at most. The ninth is sent
-        // only once a run is in, after the wait, with eight in flight until then.
-        let data = test_data();
-        let (url, gate) = serve_gated(data.clone(), |first, gate| {
+    /// The most requests a prefetch of `runs` separate runs of 4 KiB had in flight, each held until
+    /// `full` are and for 300 ms more, in which one too many would be sent, from a server whose
+    /// fastest response took `fastest` (set after the open). Its bytes are checked.
+    fn most_in_flight(runs: u64, full: usize, fastest: Duration) -> usize {
+        let data = many_runs_data();
+        let all = runs as usize + 1; // and the open's request
+        let (url, gate) = serve_gated(data.clone(), move |first, gate| {
             if first > 0 {
-                gate.wait_until(|seen| seen.most >= 8 || seen.firsts.len() >= 10, Duration::from_secs(10));
-                gate.wait_until(|seen| seen.firsts.len() >= 10, Duration::from_millis(300));
+                gate.wait_until(|seen| seen.most >= full || seen.firsts.len() >= all, Duration::from_secs(10));
+                gate.wait_until(|seen| seen.most > full || seen.firsts.len() >= all, Duration::from_millis(300));
             }
             206
         });
-        let mut r = RangeReader::open_with(&Remote::Url(url), options()).unwrap();
-        let runs = separate_runs(9);
+        let opts = HttpOptions { cache_size: 8 << 20, ..options() };
+        let mut r = RangeReader::open_with(&Remote::Url(url.clone()), opts).unwrap();
+        fastest_response(&url).store(fastest.as_micros().try_into().unwrap(), Ordering::Relaxed);
+        let runs = separate_runs(runs);
         r.prefetch(&runs).unwrap();
-        assert_eq!(gate.most(), PARALLEL_RUNS);
-        assert_eq!(gate.ranges_asked().len(), 9);
-        for (off, len) in runs {
+        for &(off, len) in &runs {
             assert_eq!(read_range(&mut r, off, len as usize), data[off as usize..(off + len) as usize]);
         }
-        assert_eq!(gate.ranges_asked().len(), 9, "the runs were all prefetched");
+        assert_eq!(gate.ranges_asked().len(), runs.len(), "the runs were all prefetched");
+        gate.most()
+    }
+
+    /// A prefetch of many runs from a file whose fastest response took `EXTRA_RUNS_FROM` or more
+    /// has `EXTRA_RUNS` requests in flight beyond `PARALLEL_RUNS`, or those that other fetches
+    /// leave it, and gives them back; from a faster one, `PARALLEL_RUNS`. In a process of its
+    /// own (`par::alone`), as the fetches of other tests take some too.
+    #[test]
+    fn a_prefetch_of_many_runs_has_more_requests_in_flight_only_from_a_slow_file() {
+        crate::par::alone(60, || {
+            let slow = EXTRA_RUNS_FROM * 2;
+            let most = most_in_flight(MANY_RUNS, PARALLEL_RUNS + EXTRA_RUNS, slow);
+            assert_eq!(most, PARALLEL_RUNS + EXTRA_RUNS);
+            let others = ExtraRuns::take(EXTRA_RUNS - 2);
+            assert_eq!(most_in_flight(MANY_RUNS, PARALLEL_RUNS + 2, slow), PARALLEL_RUNS + 2);
+            let rest = ExtraRuns::take(EXTRA_RUNS);
+            assert_eq!(rest.0, 2, "the prefetch gave its own back");
+            assert_eq!(most_in_flight(9, PARALLEL_RUNS, slow), PARALLEL_RUNS);
+            // Those a fetch cannot use, as when the OS refuses its threads, go back at once.
+            let mut others = others;
+            others.keep(1);
+            let freed = ExtraRuns::take(EXTRA_RUNS);
+            assert_eq!(freed.0, EXTRA_RUNS - 3, "only the kept one and the rest stay taken");
+            drop((others, rest, freed));
+            assert_eq!(most_in_flight(MANY_RUNS, PARALLEL_RUNS, Duration::ZERO), PARALLEL_RUNS, "a fast server");
+            EXTRA_TAKEN.load(Ordering::SeqCst) == 0
+        });
     }
 
     /// A process under a memory limit of less than 1 GiB holds an eighth of it in the blocks of its
@@ -11477,5 +11638,113 @@ pub(crate) mod tests {
         r2.read_to_end(&mut fresh).unwrap();
         assert_eq!(fresh, vec![b'B'; 16 * 1024]);
         assert_eq!(hits.load(Ordering::SeqCst), 3);
+    }
+
+    /// A `request_response` answered 503/429, or whose connection closes unanswered, is not sent
+    /// again when its work is cancelled while it backs off: the answer or error is its result as
+    /// soon as it is cancelled.
+    #[test]
+    fn a_request_cancelled_while_it_backs_off_is_not_sent_again() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+        for status in [503u16, 429, 0] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}/item", listener.local_addr().unwrap());
+            let sent = Arc::new(AtomicUsize::new(0));
+            let responded = Arc::new(AtomicBool::new(false));
+            let counted = sent.clone();
+            let done_reply = responded.clone();
+            std::thread::spawn(move || {
+                for mut stream in listener.incoming().flatten() {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    let mut line = String::new();
+                    let _ = BufReader::new(&stream).read_line(&mut line);
+                    match status {
+                        503 => {
+                            let _ = stream.write_all(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                            let _ = stream.flush();
+                        }
+                        429 => {
+                            let _ = stream.write_all(
+                                b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 30\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                            );
+                            let _ = stream.flush();
+                        }
+                        _ => {}
+                    }
+                    drop(stream);
+                    done_reply.store(true, Ordering::SeqCst);
+                }
+            });
+
+            let flag = Arc::new(AtomicBool::new(false));
+            let finished = Arc::new(AtomicBool::new(false));
+            let _scope = ReadCancellation::capture_with(flag.clone()).enter();
+            let cancel = std::thread::spawn({
+                let (flag, responded, finished) = (flag.clone(), responded.clone(), finished.clone());
+                move || {
+                    while !responded.load(Ordering::SeqCst) && !finished.load(Ordering::SeqCst) {
+                        std::thread::sleep(Duration::from_millis(5));
+                    }
+                    std::thread::sleep(Duration::from_millis(200));
+                    flag.store(true, Ordering::SeqCst);
+                }
+            });
+
+            let options = [("GDAL_HTTP_MAX_RETRY", "3"), ("GDAL_HTTP_RETRY_DELAY", "30")];
+            let started = Instant::now();
+            let result = crate::config::with_options(&options, || request_response("GET", &url, None, &[], 1 << 20, Redirects::SameOrigin));
+            finished.store(true, Ordering::SeqCst);
+            cancel.join().unwrap();
+
+            let error = result.err().map(|e| e.to_string()).unwrap_or_default();
+            assert!(status == 0 || error.contains(&status.to_string()) || error.contains("cancelled"), "status {status}: {error}");
+            assert_eq!(sent.load(Ordering::SeqCst), 1, "status {status}: {error}");
+            assert!(started.elapsed() < Duration::from_secs(5), "status {status}: waited {:?}", started.elapsed());
+        }
+        assert!(!transient(&ureq::Error::Io(io::Error::other("request cancelled"))));
+    }
+
+    /// A cancelled `request_response` sends no request before starting and follows no redirect.
+    #[test]
+    fn a_cancelled_request_does_not_start_or_follow_a_redirect() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+        use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let sent = Arc::new(AtomicUsize::new(0));
+        let flag = Arc::new(AtomicBool::new(true));
+
+        let counted = sent.clone();
+        let cancel_on_hit = flag.clone();
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                counted.fetch_add(1, Ordering::SeqCst);
+                let mut line = String::new();
+                let _ = BufReader::new(&stream).read_line(&mut line);
+                cancel_on_hit.store(true, Ordering::SeqCst);
+                let _ = stream.write_all(b"HTTP/1.1 302 Found\r\nLocation: /next\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                let _ = stream.flush();
+            }
+        });
+
+        let _scope = ReadCancellation::capture_with(flag.clone()).enter();
+        let url = format!("http://{addr}/start");
+
+        // Already cancelled before sending: zero requests.
+        let err = request_response("GET", &url, None, &[], 1 << 20, Redirects::SameOrigin).err().unwrap();
+        assert!(err.to_string().contains("cancelled"), "{err}");
+        assert_eq!(sent.load(Ordering::SeqCst), 0);
+
+        // Cancelled while receiving a 302: the redirect is not followed (either the 302 or the cancellation is returned).
+        flag.store(false, Ordering::SeqCst);
+        let err = request_response("GET", &url, None, &[], 1 << 20, Redirects::SameOrigin).err().unwrap();
+        let msg = err.to_string();
+        assert!(msg.contains("302") || msg.contains("cancelled"), "{msg}");
+        assert_eq!(sent.load(Ordering::SeqCst), 1);
     }
 }

@@ -231,6 +231,17 @@ impl Translator {
     }
 
     fn with_limit(layer: &Layer, o: &VectorTranslateOptions, sql_limit: Option<usize>) -> Result<Self> {
+        #[cfg(not(feature = "vector-ops"))]
+        if let Some(op) = &o.geometry_op
+            && matches!(
+                op,
+                crate::ops::vector_geom::GeometryOp::Simplify { .. }
+                    | crate::ops::vector_geom::GeometryOp::ConvexHull
+                    | crate::ops::vector_geom::GeometryOp::ConcaveHull(_)
+            )
+        {
+            return Err(Error::disabled("vector-ops"));
+        }
         let mut src_srs = SpatialRef::from_layer(layer);
         if let Some(s) = &o.src_srs {
             src_srs = s.clone();
@@ -338,16 +349,25 @@ impl Translator {
             let layer_type = out.geom_type;
             let features = std::mem::take(&mut out.features);
             out.features.reserve(features.len());
-            for mut f in features {
+            for f in features {
                 if let GeometryOp::Simplify { tolerance } = op
                     && !o.strict_geometry_op
                 {
-                    if let Some(g) = &f.geometry
-                        && let Ok(simple) = crate::ops::simplify::simplify_preserve_topology(g, *tolerance)
+                    #[cfg(feature = "vector-ops")]
                     {
-                        f.geometry = Some(simple);
+                        let mut f = f;
+                        if let Some(g) = &f.geometry
+                            && let Ok(simple) = crate::ops::simplify::simplify_preserve_topology(g, *tolerance)
+                        {
+                            f.geometry = Some(simple);
+                        }
+                        out.features.push(f);
                     }
-                    out.features.push(f);
+                    #[cfg(not(feature = "vector-ops"))]
+                    {
+                        let _ = (f, tolerance);
+                        return Err(Error::disabled("vector-ops"));
+                    }
                 } else {
                     out.features.extend(op.apply_feature(f, layer_type)?);
                 }
@@ -769,6 +789,22 @@ pub enum WriteMode {
     Append,
 }
 
+/// Refuses an append or overwrite of an object: it is replaced whole, and the other outputs are refused as
+/// `write_vector` does. A pipeline asks before it writes anything.
+pub(crate) fn check_write_mode(path: &str, options: &VectorWriteOptions, mode: WriteMode) -> Result<()> {
+    if mode == WriteMode::Create {
+        return Ok(());
+    }
+    crate::dataset::ensure_vector_output(path, options.driver.or_else(|| crate::formats::VectorDriver::for_extension(path)))?;
+    if crate::vsi::Node::writable_prefix(path).is_some() {
+        return Err(crate::Error::Unsupported(format!(
+            "cannot write to '{}': an object is replaced whole, not appended to or updated",
+            crate::vfs::shown_local_path(path)
+        )));
+    }
+    Ok(())
+}
+
 /// Writes layers, appending to or overwriting the layers of an existing output as `mode` says.
 ///
 /// One append or overwrite of a file runs at a time: another started meanwhile fails, as it would
@@ -777,6 +813,7 @@ pub fn write_vector_with_mode(layers: &[Layer], path: &str, options: &VectorWrit
     if mode == WriteMode::Create {
         return crate::write_vector(layers, path, options);
     }
+    check_write_mode(path, options, mode)?;
     // Before looking for the file, which another append may be creating.
     #[cfg(fs)]
     let _lock = crate::update_lock::UpdateLock::beside(path)?;

@@ -57,11 +57,12 @@ directory first; a remote shapefile is read in place (below), and downloaded wit
 
 A reader that knows the ranges it will read (a COG window's tiles, a GeoParquet filter's columns,
 PMTiles tiles, FlatGeobuf features) prefetches them: when they fit in the block cache
-(`TERRIO_HTTP_CACHE_SIZE`), they are requested together (8 requests in flight at a time while
+(`TERRIO_HTTP_CACHE_SIZE`), they are requested together (8 requests in flight at a time, up to
+32 for many separate ranges from a file whose fastest response took 4 ms or more, while
 `TERRIO_HTTP_MULTIRANGE` is on, the default), wherever they are in the file, the oldest blocks
-outside them dropped to make room; a larger prefetch, and reads without one, are fetched in batches
-of half the cache as they are read. A reader that stops before reading all it prefetched has still
-downloaded it: up to the cache's size, where a batch of half the cache was the most before.
+outside them dropped to make room; a larger prefetch, and reads without one, are fetched in
+batches of half the cache as they are read. A reader that stops before reading all it prefetched
+has still downloaded it: up to the cache's size, where a batch of half the cache was the most before.
 
 A full lazy TIFF open reads the image-directory chain, including overview and mask metadata.
 An unreadable directory or required next-directory pointer fails the open with its read cause;
@@ -93,11 +94,16 @@ in place too, page by page through the block cache, in blocks of 4 KiB unless
 `TERRIO_HTTP_BLOCK_SIZE` (or `CPL_VSIL_CURL_CHUNK_SIZE`) sets them. Opening reads the header and
 the schema, then fetches the first page of each GeoPackage table together. A bbox read fetches the
 R-tree's nodes a level at a time, then the pages of the rows it finds, a level of the table's tree
-at a time; each round of requests asks for at most a quarter of the cache, as a whole read does
-for the table's pages. The overflow pages of rows longer than a page come with the pages holding
-them, a quarter of the cache at a time for longer rows; past a jump in a chain of them, a page,
-then runs twice as long each time it goes on in order. A `-wal` file beside a remote GeoPackage is
-not read. `terrio.open_vector` and `terrio.sql` download the file first.
+at a time; each round of requests asks for at most a quarter of the cache, as a whole read does for
+the table's pages, and from the third round of a long table on, for the pages of the next round as
+well when the table's interior pages lie among its leaves (as rows written in order leave them), about
+three quarters of the cache in all, so that a round costs one round trip. The overflow pages of
+rows longer than a page come with the pages holding them, a quarter of the cache at a time for
+longer rows; when they lie among the table's leaves (as rows written in order leave them, and at
+least two thirds of the pages between a window's first and last leaf are leaves and their overflow
+pages), a round is that range of pages, up to half the cache. Past a jump in a chain of them, a
+page, then runs twice as long each time it goes on in order. A `-wal` file beside a remote
+GeoPackage is not read. `terrio.open_vector` and `terrio.sql` download the file first.
 
 A GeoPackage tile pyramid at a URL (a file name ending in `.gpkg`, a query string aside, or a
 `GPKG:<URL>:<table>` name) opened as a raster, and `terrio info` of one, are read by window and
@@ -277,17 +283,35 @@ terrio convert dem.tif s3://bucket/dem.tif -f COG
 terrio dem slope dem.tif az://container/slope.tif
 ```
 
-The file is written to a temporary file, then sent in one request: the object is the file written to disk
-with the same options, and one that is there is replaced only once the new one is complete. The temporary
-directory (`TERRIO_TMPDIR` or `CPL_TMPDIR` names another, which is better if `/tmp` is in memory) needs
-room for the file, and for a COG about as much again while it is laid out. Refused are files over 5 GiB,
-once they are written, and those whose nodata values, category names or color table need an `.aux.xml`
-file, before anything is written. An object is not updated in place. The other locations are refused as
+The file is written to a temporary file, then sent: the object is the file written to disk with the same
+options, and one that is there is replaced only once the new one is complete. A file over 16 MiB is sent
+in parts of 8 MiB (more above 78 GiB), up to eight at once, or whole when the store refuses the parts. The parts of an upload to S3 that fails are
+removed, which needs the `s3:AbortMultipartUpload` permission; those of a process that is killed stay until
+a lifecycle rule of the bucket removes them. The temporary directory (`TERRIO_TMPDIR` or `CPL_TMPDIR` names
+another, which is better if `/tmp` is in memory) needs room for the file, and for a COG about as much again
+while it is laid out. Files whose nodata values, category names or color table need an `.aux.xml` file are
+refused, before anything is written. An object is not updated in place. The other locations are refused as
 [for Zarr stores](#writing-zarr-stores).
 
 In Python, `terrio.write_raster`, `terrio.convert`, `terrio.GeoTiffWriter`, `terrio.rio` and the
 `to_raster` of xarray write to these stores. A raster that `terrio.rio` does not hold in memory needs
 room for its pixels in the temporary directory too. A mask asked in a `.msk` file is refused.
+
+## Writing GeoParquet files
+
+A GeoParquet file is written to S3 (`s3://`), to the S3-compatible service of `AWS_S3_ENDPOINT`, or to
+Azure Blob Storage, by the commands and functions that write vectors (`terrio convert`, `terrio.write_vector`,
+`terrio.convert`, `write_vector` and `FeatureWriter` of the Rust crate):
+
+```sh
+terrio convert buildings.fgb s3://bucket/buildings.parquet
+```
+
+The file is written to a temporary file, then sent as [a GeoTIFF is](#writing-geotiffs-and-cogs): the object
+is the file written to disk with the same options (compression, row group size, geometry encoding...), and
+one that is there is replaced only once the new one is complete. The temporary directory needs room for the
+file. An object is replaced whole, not appended to or updated (`--append`, `--overwrite`), and the other
+vector formats are refused as [for Zarr stores](#writing-zarr-stores).
 
 ## Writing Zarr stores
 
@@ -309,7 +333,7 @@ there again. Overviews (`--co OVERVIEW_LEVELS=AUTO`) are computed from the level
 chunks are read back from the store unless the raster is in memory. The other locations are refused
 (`https://` names other than Azure Blob Storage's, and `gs://`: Google Cloud Storage is written as
 `s3://` with `AWS_S3_ENDPOINT=https://storage.googleapis.com` and HMAC keys), as are the
-formats other than Zarr and [GeoTIFF](#writing-geotiffs-and-cogs), whose outputs are local
+formats other than Zarr, [GeoTIFF](#writing-geotiffs-and-cogs) and [GeoParquet](#writing-geoparquet-files), whose outputs are local
 ([`terrio vsi copy`](cli.md#vsi) uploads them).
 
 ## STAC
@@ -466,7 +490,7 @@ The GDAL variable is read when the terrio one is not set.
 | `TERRIO_HTTP_USERAGENT` | `GDAL_HTTP_USERAGENT` | `terrio/VERSION` |
 | `TERRIO_HTTP_CAINFO` (additional PEM CA bundle) | `GDAL_HTTP_CAINFO` | none |
 | `TERRIO_HTTP_UNSAFESSL=YES` (do not verify TLS certificates or hostnames; takes precedence over a CA bundle, and its connections and cached bytes never mix with verified ones) | `GDAL_HTTP_UNSAFESSL` | off |
-| `TERRIO_HTTP_MULTIRANGE`: `PARALLEL` requests the byte runs of one read up to 8 at once; `SERIAL` one after another; `SINGLE_GET` (one multipart request in GDAL, not supported) as `SERIAL`; any other value is `PARALLEL` | `GDAL_HTTP_MULTIRANGE` | `PARALLEL`; unset (or another value), a remote GeoParquet file's runs are not split into pieces (each is one request) while the file's fastest response took 150 ms or more |
+| `TERRIO_HTTP_MULTIRANGE`: `PARALLEL` requests the byte runs of one read up to 8 at once (more when there are more runs and the file's fastest response took 4 ms or more, 24 over that in the whole process); `SERIAL` one after another; `SINGLE_GET` (one multipart request in GDAL, not supported) as `SERIAL`; any other value is `PARALLEL` | `GDAL_HTTP_MULTIRANGE` | `PARALLEL`; unset (or another value), a remote GeoParquet file's runs are not split into pieces (each is one request) while the file's fastest response took 150 ms or more |
 | `TERRIO_HTTP_LOG=YES` (log each request) | `CPL_CURL_VERBOSE` | off |
 | `TERRIO_JSON_MAX_SIZE` (bytes; `K`, `M`, `G` suffixes): the largest JSON document fetched whole | `CPL_JSON_MAX_SIZE` | 100 MB |
 
@@ -816,7 +840,7 @@ not expose separate limit settings.
 
 `terrio vsi` lists, copies, synchronizes, moves and deletes files on these locations and in
 `/vsimem/` and tar archives (`/vsitar/`), as `gdal vsi` does: S3 objects are written with signed
-requests (single `PUT`s up to 5 GiB, server-side copies within S3), Azure blobs with a SAS token;
+requests (single `PUT`s up to 5 GiB, in parts above, server-side copies within S3), Azure blobs with a SAS token;
 Google Cloud Storage and plain HTTP servers are read only. Write redirects stay on the
 same origin (scheme, host and port); a redirect to another origin is refused before
 forwarding the body or signing another request. S3 bucket-region discovery still uses

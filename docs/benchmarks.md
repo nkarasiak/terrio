@@ -371,6 +371,17 @@ KiB`. For writes, the bytes columns are the bytes each process read during the w
 driver reads back its temporary overview file), and `need` is the source's uncompressed size.
 Each output is deleted after its sample, and the run's output directory when it ends.
 
+`--source s3` on `geotiff-write` or `zarr-write` sends each output to the harness's S3 server
+instead of a local file: `s3://` through terrio, `/vsis3/` through GDAL (with
+`CPL_VSIL_USE_TEMP_FILE_FOR_RANDOM_WRITE=YES`, which a GeoTIFF or COG needs), path-style, plain HTTP, dummy keys, the
+round-trip time of `--latency-ms`. The server takes PUT, multipart uploads and DELETE, stores each
+object whole as a file, and logs every request: the row's `req` and `rounds` are the requests from
+the timed write on, and the byte columns the bytes of their bodies, for the two tools. Time and
+peak memory are the write call's, as for a local write. The comparison with GDAL's reference reads the
+object as the server stored it. It is not run by default (`--source local` is), and `--bandwidth-mbps` limits
+uploads as it limits reads. Not measured: GeoParquet (after its direct upload to a store merges),
+Azure, and a real store.
+
 Zarr writes load a GeoTIFF fixture as GeoTIFF writes do and write it with
 `terrio.write_raster(driver="Zarr", compress=..., options={"FORMAT": ...})` and GDAL's Zarr driver
 (`FORMAT`, `COMPRESS`), each in 256 x 256 chunks, their default; outputs are compared the same way,
@@ -1498,3 +1509,69 @@ independent security check of pull request code.
 `perf_matrix.py touched` reads changed file paths on standard input and prints the formats whose
 reads or writes go through them (`PATHS` in the script; shared I/O files and `Cargo.lock` count
 for every format).
+
+## GeoZarr pyramid writers
+
+`scripts/benchmark_geozarr_pyramids.py` writes the same rasters as GeoZarr multiscale pyramids with
+terrio, GDAL's Zarr driver and the Python writers terrazarr, topozarr and eopf-geozarr, and
+reports what each cost and what each store holds. The inputs are one Zarr v3 store for each case, made
+from public data and read by every writer: a Copernicus DEM mosaic (`dem`, 16384² Float32 by
+default; `--dtype float64` and `--size` choose another) and four 10 m bands of a Sentinel-2 L2A
+scene (`s2`, 4 × 10980² UInt16, nodata 0; its size is 10980 by default and at most). Each writer is
+asked for the same chunks (512²), Blosc with Zstandard level 3, average resampling and levels down
+to a larger side of at least 256 pixels. terrio, GDAL, terrazarr (`--compressor zstd --clevel 3`),
+topozarr and `xarray-base` take the codec. eopf-geozarr's converter has no codec argument, but its
+built-in one is the same (Blosc, Zstandard level 3, byte shuffle); it has no resampling argument
+either, so `--resampling nearest` is not applied to it and its check compares with the average. It
+runs without shards (`enable_sharding=False`: the benchmark has no sharded eopf-geozarr writer).
+terrazarr's command line has no minimum level size.
+The report lists the levels, chunk, shard and codec each store has, and flags a level count or a
+level that is not half of the one above.
+
+```sh
+python scripts/benchmark_geozarr_pyramids.py fixtures --dir DIR --case dem --size 16384
+python scripts/benchmark_geozarr_pyramids.py fixtures --dir DIR --case s2 --size 10980
+python scripts/benchmark_geozarr_pyramids.py run --dir DIR --case dem --size 16384 \
+  --threads 4 --rounds 8 --memory-limit 12G --python /path/to/venv/bin/python --gdal-bin /path/to/gdal/bin
+python scripts/benchmark_geozarr_pyramids.py report DIR/results.jsonl
+python -m pytest -q scripts/tests/test_benchmark_geozarr_pyramids.py
+```
+
+`fixtures` needs GDAL's command-line tools and, in the interpreter that runs the script, NumPy,
+zarr-python 3, xarray, Dask and rioxarray (it writes each store beside its final name and renames it
+when complete). `--memory-limit` needs `systemd-run --user` and cgroup v2; a writer is reported as
+having hit the cap only when the journal of the scope records a kill by the OOM killer (systemd's
+wording differs between versions; the script matches the ones seen in 257 and 262), and otherwise as
+killed with its exit status. `run` also needs, in that interpreter, NumPy and zarr-python
+for the checks, and takes the interpreter's other packages from `--python`. `run` needs terrio's command-line binary
+(`--terrio`, `TERRIO_BIN` or `target/release/terrio`); every other writer is optional and skipped
+with the reason when its program or package is missing (`--python` names the interpreter that
+imports terrazarr, topozarr, eopf-geozarr, xarray and zarr-python). The writers are `terrio`,
+`terrio-shard` (SHARD_SIZE=4096), `terrio-levels` (MULTISCALES_LAYOUT=LEVEL_GROUPS),
+`terrio-base` (no overviews, so the levels' cost is a difference of medians), `gdal` (`gdal_translate`
+and `gdaladdo`, timed apart), `terrazarr`, `terrazarr-shard`, `topozarr`, `topozarr-shard`,
+`eopf-geozarr` and `xarray-base` (`to_zarr` of the base level alone). The report ranks each writer
+against the best of its kind, with shards or without. Runs of different sizes, types, thread counts or
+resampling methods in one results file are reported in separate tables.
+
+Each round runs every writer in a fresh process, pinned to `--threads` CPUs and thread settings,
+in an order turned by one place each round. Time is wall time of the command, CPU time that of
+the process tree, and memory the largest sum of the tree's proportional set size, read every
+0.1 s (Linux; a shorter peak can be missed, and the sampler's reads of `/proc` take a little CPU from the writer). With `--memory-limit`, each writer runs in a systemd
+scope with that cap, and a writer that reaches it is reported as such. Timings share the machine
+with whatever else runs (`load` is recorded in each row); `--wait-idle rustc` waits for no
+compiler. The versions of terrio, GDAL, terrazarr, topozarr, eopf-geozarr, xarray, zarr-python and Dask
+(`not installed` for a missing one) are recorded in the results file, in a row of kind `env`, and
+printed by `report`. The wall time of a phase ends when its process ends, not at the next memory sample.
+
+The last round's store of each writer is checked once: its levels and layout from `zarr.json`
+files, the base level against the input value for value, each overview against a 2×2 resampling,
+done by the script, of the level above it in the same store: the mean of the valid pixels under each
+output pixel, weighted by area as GDAL's average is (aligned pairs, the odd last row and column left
+out, when a writer halves a size rounded down), with a tolerance of 1 for integers and 1e-5 relative
+for floats, and the fraction of pixels exactly equal; for `--resampling nearest`, the pixel at the
+top left or at the bottom right of each window (`floor(0.5 + i × src / dst)` where a size is rounded
+up), whichever matches more. For every method, a window of the base level and the coarsest level are
+read by `terrio translate`, `gdal_translate` and xarray, and compared with what zarr-python reads
+(GDAL reads an array zarr-python refuses, a null `fill_value`, in place of it). The check holds the input and the base level in memory, outside `--memory-limit` (a peak of about 2.5 GiB for the 1 GiB DEM), so `run` refuses to check an input above 2 GiB, before timing anything, and asks for `--no-check`. Not checked: the GeoZarr attributes' values (the report lists which conventions
+appear), and Zarr v2 stores.

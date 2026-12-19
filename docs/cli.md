@@ -130,7 +130,7 @@ Install it with `curl -LsSf https://terrio.dev/install.sh | sh` (on Windows,
 `cargo install terrio-cli`; see [Installation](installation.md).
 
 Every input can be a local path, a URL, a cloud object or a zip archive member; see
-[Remote Data](remote-data.md). Outputs are local, except those of `terrio vsi`, [GeoTIFFs and COGs](remote-data.md#writing-geotiffs-and-cogs) and [Zarr stores](remote-data.md#writing-zarr-stores). Run `terrio <COMMAND> --help` for the full
+[Remote Data](remote-data.md). Outputs are local, except those of `terrio vsi`, [GeoTIFFs and COGs](remote-data.md#writing-geotiffs-and-cogs), [GeoParquet files](remote-data.md#writing-geoparquet-files) and [Zarr stores](remote-data.md#writing-zarr-stores). Run `terrio <COMMAND> --help` for the full
 option list.
 
 The commands that take any number of inputs (`mosaic`, `warp`, `concat` and `filter merge`) read
@@ -929,7 +929,7 @@ query attached to the archive, for example
 `copy SRC DST` copies a file to `DST`, or into it when `DST` is an existing directory (or ends
 with `/`; a local destination directory named this way must already exist); a directory needs `-r` and is copied as `DST`, or into an existing `DST` as
 `DST/<name>`, as GDAL does. `--skip-errors` goes on past the files that fail, reporting them.
-Copies within S3 are server-side (`x-amz-copy-source`), uploads are single `PUT`s (up to 5 GiB),
+Copies within S3 are server-side (`x-amz-copy-source`), uploads are single `PUT`s up to 5 GiB and are sent in parts above,
 and other remote copies go through a temporary file. Local files are written to a temporary file
 renamed into place, so a failed copy leaves an existing target as it was.
 
@@ -1031,7 +1031,7 @@ batches around them. Azure blobs are deleted one request each.
 Differences from GDAL (checked with 3.13.3): entries are sorted (GDAL prints local directories in the order
 the file system returns them); dates are UTC (a zip member's date is its stored DOS time, as
 GDAL prints it); HTTP index names stay percent-encoded, as GDAL keeps them. Not supported:
-`sync -j/--num-threads` (requests are sequential), multipart uploads (objects over 5 GiB), Azure
+`sync -j/--num-threads` (requests are sequential), copies within S3 of objects over 5 GiB, Azure
 shared-key authentication, writing to Google Cloud Storage's own API, empty directory
 creation on destinations that cannot represent them (local directories are supported; S3 uses marker keys), progress bars, and the virtual file
 systems `/vsigzip/`, `/vsi7z/`, `/vsirar/`, `/vsiswift/`, `/vsioss/`, `/vsiadls/`, `/vsihdfs/`
@@ -4129,8 +4129,11 @@ Before other tokens (the keywords
 of the file it is ignored, and the plain import ignores it everywhere.
 
 It is a first step: the transfer file must be empty (baskets are not recorded), and only classes with
-`TEXT` and `MTEXT` attributes are written. Anything else is an error, among it objects in the file,
-`--epsg`, other types, inheritance, associations, structures, domains, `OID AS`, imports other than
+`TEXT`, `MTEXT`, numeric, `BOOLEAN`, `INTERLIS.XMLDate`, `INTERLIS.XMLDateTime` and `INTERLIS.XMLTime`
+attributes are written. A numeric type is `INTEGER` when its bounds are whole numbers and `DOUBLE`
+otherwise, and its unit is recorded as ili2gpkg does; a boolean also gives the table `aboolean`. Anything
+else is an error, among it objects in the file, `--epsg`, other types (enumerations and
+geometries), inheritance, associations, structures, domains, `OID AS`, imports other than
 `INTERLIS`, `VIEW`, `GRAPHIC`, `SIGN` and `REFSYSTEM` definitions, and names that ili2gpkg would
 shorten or change. The model file must hold one model, in UTF-8 without a byte order mark,
 and no other file given may define that model differently.

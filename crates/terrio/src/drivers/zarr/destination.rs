@@ -293,7 +293,7 @@ pub(crate) mod remote_tests {
     use super::*;
     use crate::raster::{DataType, Raster, RasterConfig, RasterData};
     use crate::{RasterDataset, RasterWriteOptions, ZarrWriter};
-    use std::collections::{BTreeMap, HashSet};
+    use std::collections::{BTreeMap, HashMap, HashSet};
     use std::io::{BufRead, BufReader, Read, Write};
     use std::net::{TcpListener, TcpStream};
 
@@ -308,15 +308,22 @@ pub(crate) mod remote_tests {
         pub(crate) requests: Vec<(String, String)>,
         /// Paths whose next upload is answered 503.
         pub(crate) busy: HashSet<String>,
-        /// Paths whose uploads are answered 403.
+        /// Paths whose uploads are answered 403, or with the start of a query, the requests that have it.
         pub(crate) refused: HashSet<String>,
+        /// The status of these answers, when it is not 403.
+        pub(crate) refusal: Option<&'static str>,
+        /// The parts (blocks) of the uploads that are not complete, by `path` then by number (id).
+        pub(crate) parts: HashMap<String, HashMap<String, Vec<u8>>>,
+        /// Whether a completed upload in parts is answered 200 with an error, and not written.
+        pub(crate) incomplete: bool,
         /// Whether listings are answered 403.
         pub(crate) unlisted: bool,
         /// The status every read of an object is answered with, existing or not.
         pub(crate) unreadable: Option<&'static str>,
-        /// How long an upload takes, and how many are being received, now and at most.
-        upload_time: std::time::Duration,
-        uploads: (usize, usize),
+        /// How long an upload that is not refused, or the completion of one in parts, takes, and how many
+        /// are being received, now and at most.
+        pub(crate) upload_time: std::time::Duration,
+        pub(crate) uploads: (usize, usize),
     }
 
     fn answer(bucket: &Mutex<Bucket>, mut stream: TcpStream) -> Option<()> {
@@ -337,7 +344,12 @@ pub(crate) mod remote_tests {
         let mut request = head.first()?.split_whitespace();
         let (method, target) = (request.next()?, request.next()?);
         let (path, query) = target.split_once('?').unwrap_or((target, ""));
-        if method == "PUT" {
+        // A refusal is answered in a third of the time, while the uploads sent with it are being received.
+        if method == "PUT" && bucket.lock().unwrap().refused.iter().any(|r| target.starts_with(r.as_str())) {
+            let time = bucket.lock().unwrap().upload_time / 3;
+            std::thread::sleep(time);
+        } else if method == "PUT" || (method == "POST" && query.contains("uploadId=")) {
+            // An upload, or the completion of one in parts.
             let time = {
                 let mut b = bucket.lock().unwrap();
                 b.uploads = (b.uploads.0 + 1, b.uploads.1.max(b.uploads.0 + 1));
@@ -349,12 +361,54 @@ pub(crate) mod remote_tests {
         let mut b = bucket.lock().unwrap();
         b.requests.push((method.into(), target.into()));
         let (mut status, mut extra, mut out) = ("200 OK", String::new(), Vec::new());
-        if method == "PUT" {
-            if b.refused.contains(path) {
-                status = "403 Forbidden";
-            } else if b.busy.remove(path) {
+        let field = |name: &str| query.split('&').find_map(|f| f.split_once('=').filter(|(k, _)| *k == name)).map(|(_, v)| v);
+        let exists = header("if-none-match") == Some("*") && b.objects.contains_key(path);
+        let refused = b.refused.contains(path) || b.refused.iter().any(|r| r.contains('?') && target.starts_with(r.as_str()));
+        if let Some(id) = field("partNumber").or(field("blockid"))
+            && !refused
+            && !b.busy.remove(target)
+        {
+            assert!(method == "PUT" && field("uploadId").is_none_or(|upload| upload == "id%2F1"));
+            extra = format!("ETag: \"tag{id}\"\r\n");
+            b.parts.entry(path.into()).or_default().insert(id.into(), body);
+        } else if query == "uploads" && !refused {
+            b.parts.insert(path.into(), HashMap::new());
+            out = "<InitiateMultipartUploadResult><UploadId>id/1</UploadId></InitiateMultipartUploadResult>".into();
+        } else if (method == "POST" && field("uploadId").is_some()) || field("comp") == Some("blocklist") {
+            let list = String::from_utf8(body).unwrap();
+            let tags = crate::vsi::listing::xml_elements(&list, "ETag");
+            let mut ids = crate::vsi::listing::xml_elements(&list, "PartNumber");
+            assert!(ids.iter().zip(&tags).all(|(id, tag)| *tag == format!("\"tag{id}\"")) && ids.len() == tags.len());
+            ids.extend(crate::vsi::listing::xml_elements(&list, "Latest"));
+            if exists {
+                status = if method == "POST" { "412 Precondition Failed" } else { "409 Conflict" };
+            } else if b.incomplete {
+                out = "<Error><Code>InternalError</Code></Error>".into();
+            } else if method == "POST" && !b.parts.contains_key(path) {
+                // An upload aborted before its completion arrived.
+                status = "404 Not Found";
+                out = "<Error><Code>NoSuchUpload</Code></Error>".into();
+            } else {
+                let parts = b.parts.remove(path).unwrap_or_default();
+                // Azure drops the blocks of other uploads.
+                assert!(parts.len() == ids.len() || method == "PUT");
+                let object = ids.iter().flat_map(|id| parts[*id].clone()).collect();
+                b.objects.insert(path.into(), object);
+                out = "<CompleteMultipartUploadResult></CompleteMultipartUploadResult>".into();
+            }
+        } else if method == "DELETE" && field("uploadId").is_some() {
+            if b.busy.remove(target) {
                 status = "503 Slow Down";
-            } else if header("if-none-match") == Some("*") && b.objects.contains_key(path) {
+            } else {
+                b.parts.remove(path);
+                status = "204 No Content";
+            }
+        } else if refused && (method == "PUT" || method == "POST") {
+            status = b.refusal.unwrap_or("403 Forbidden");
+        } else if method == "PUT" {
+            if b.busy.remove(path) || field("partNumber").is_some() {
+                status = "503 Slow Down";
+            } else if exists {
                 status = "412 Precondition Failed";
             } else {
                 b.objects.insert(path.into(), body);

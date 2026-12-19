@@ -43,8 +43,14 @@ pub mod calc;
 pub mod compare;
 pub mod concat;
 pub mod contour;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod coverage;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod coverage_clean;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod coverage_simplify;
 pub mod create;
 pub mod dem;
@@ -55,8 +61,12 @@ pub mod footprint;
 pub mod gcp;
 pub mod geolocation;
 pub mod geometry;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod hull;
+#[cfg(feature = "vector-ops")]
 pub(crate) mod jts_cdt;
+#[cfg(feature = "vector-ops")]
 pub(crate) mod jts_delaunay;
 pub mod lineref;
 pub mod make_point;
@@ -89,13 +99,19 @@ pub mod sql;
 pub(crate) mod strips;
 pub(crate) mod strtree;
 pub mod tile_index;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod topology;
 pub mod translate;
 pub mod update;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod vector_clip;
 pub mod vector_edit;
 pub mod vector_filter;
 pub mod vector_geom;
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod vector_grid;
 pub mod vector_schema;
 pub mod viewshed;
@@ -607,7 +623,30 @@ impl<'a> BandView<'a> {
 
     /// Which values are not `nodata` (see [`is_nodata`]).
     pub(crate) fn valid(self, nodata: f64) -> Vec<bool> {
-        crate::par::map_range(self.len(), |i| !is_nodata(self.get(i), nodata))
+        // One typed loop per piece, over a zeroed buffer each thread fills: a call per value, through
+        // `get`, took four times as long.
+        fn of<T: crate::pixel::Pixel + Sync>(v: &[T], nodata: f64) -> Vec<bool> {
+            let mut out = vec![false; v.len()];
+            let len = crate::par::chunk_len(v.len(), 1 << 16);
+            crate::par::chunks_mut(&mut out, len, |i, o| {
+                for (o, x) in o.iter_mut().zip(&v[i * len..]) {
+                    *o = !is_nodata(x.to_f64(), nodata);
+                }
+            });
+            out
+        }
+        match self {
+            Self::U8(v) => of(v, nodata),
+            Self::I8(v) => of(v, nodata),
+            Self::U16(v) => of(v, nodata),
+            Self::I16(v) => of(v, nodata),
+            Self::U32(v) => of(v, nodata),
+            Self::I32(v) => of(v, nodata),
+            Self::U64(v) => of(v, nodata),
+            Self::I64(v) => of(v, nodata),
+            Self::F32(v) => of(v, nodata),
+            Self::F64(v) => of(v, nodata),
+        }
     }
 
     /// The storage occupied by the borrowed samples, independent of working precision.
@@ -834,6 +873,20 @@ pub(crate) fn transform_bounds(t: &Ct, b: (f64, f64, f64, f64), densify: usize) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The values `valid` marks are those that are not nodata, whatever the type, for a number and for NaN, over
+    /// several threads' pieces.
+    #[test]
+    fn valid_marks_the_values_that_are_not_nodata() {
+        let n = (1 << 18) + 12_345;
+        let u: Vec<u16> = (0..n).map(|i| (i % 7) as u16).collect();
+        let f: Vec<f32> = (0..n).map(|i| if i % 5 == 0 { f32::NAN } else { (i % 3) as f32 }).collect();
+        let want = |nodata: f64, get: &dyn Fn(usize) -> f64| (0..n).map(|i| !is_nodata(get(i), nodata)).collect::<Vec<_>>();
+        assert_eq!(BandView::U16(&u).valid(3.0), want(3.0, &|i| u[i] as f64));
+        assert_eq!(BandView::U16(&u).valid(-1.0), vec![true; n]);
+        assert_eq!(BandView::F32(&f).valid(f64::NAN), want(f64::NAN, &|i| f[i] as f64));
+        assert_eq!(BandView::F32(&f).valid(1.0), want(1.0, &|i| f[i] as f64));
+    }
 
     #[test]
     fn transform_bounds_includes_polar_caps() {
@@ -1140,7 +1193,16 @@ mod tests {
     }
 }
 
+/// The number at the start of a string, as C's `atof`; 0 when there is none.
+pub(crate) fn leading_number(s: &str) -> f64 {
+    let s = s.trim_start();
+    let ends: Vec<usize> = s.char_indices().map(|(i, _)| i).skip(1).chain(std::iter::once(s.len())).collect();
+    ends.into_iter().rev().find_map(|end| s[..end].parse::<f64>().ok()).unwrap_or(0.0)
+}
+
 /// Attribute-preserving polygon, line and point layer algebra.
+#[cfg(feature = "vector-ops")]
+#[cfg_attr(docsrs, doc(cfg(feature = "vector-ops")))]
 pub mod layer_algebra;
 
 /// In-memory raster/vector pipelines and GDALG saved definitions.

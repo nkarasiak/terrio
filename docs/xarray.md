@@ -115,8 +115,23 @@ work too); errors have rioxarray's names (`terrio.xarray.exceptions`: `MissingCR
   it was killed may be truncated and fail to read), and it must be deleted before the path is
   written again. Overviews (`overview_levels`) are written once the blocks are, each
   from the level above it a strip at a time. Ground control points, RPCs, complex data and
-  rotated transforms are written from the whole array. `to_raster` writes a new store only: to write a region of an existing store or append
-  to one, use xarray's `to_zarr` with `region=` or `append_dim=`.
+  rotated transforms are written from the whole array. `to_raster(path, region=...)` writes the
+  array into the chunks of an existing local store instead, as xarray's `to_zarr(region=...)`
+  does, from a dask array block by block (`region` is a dict of the array's dimensions to slices of
+  the store, a dimension left out being written whole, or `"auto"`: where the array's grid is in
+  the store's). The region starts and ends on chunk boundaries (shard boundaries in a sharded
+  store), its end at the array's, and the array has the store's data type, nodata, CRS and grid
+  there: anything else is refused before a chunk is written. The store's metadata, coordinates and
+  other arrays are not touched, a failed computation leaves the chunks written so far (a process
+  killed while it writes a chunk may leave that chunk truncated), and the array and the store are
+  scaled the same (`scale_factor`, `add_offset` in the array's `encoding`, which is what
+  encodes its pixels: one only in its attributes is refused). A store of several rasters is written by the
+  path of one array (with `driver="Zarr"`); a store with overviews is refused (they would be
+  stale), and so are one whose rows are stored south first, one of booleans, one with a symbolic
+  link in its array's directory, one whose 64-bit integer fill value a float cannot hold, and one whose chunks are
+  compressed by anything but zlib, gzip, zstd or LZ4. To append to a store (`append_dim=`) or to
+  write a region of a store in an object store, use xarray's `to_zarr`; `to_raster` writes new
+  stores there.
 - **Icechunk.** The arrays of an [Icechunk](https://icechunk.io/) repository (Zarr with commits, branches
   and tags) are opened by xarray through the `icechunk` package, and `.terrio` then works on them; they
   are written the same way. `terrio.open_raster` and the CLI read a repository too, at the last
@@ -174,7 +189,8 @@ cube.red.mean("time").compute()
   or 0), and the CRS is the `spatial_ref` grid mapping.
 - `chunks=True` puts one time step in a chunk. For a reduction over time, such as a median, put them
   all in one, `chunks={"time": -1, "y": 1024, "x": 1024}`: a chunk reads up to 8 files at once (or
-  `terrio.set_max_threads`, if lower), and the chunks computed at the same time share 16 such reads.
+  `terrio.set_max_threads`, if lower), and the chunks computed at the same time share 16 such reads,
+  and up to 48 more while the extra ones hold under 512 MiB.
 - `masked=True` masks nodata values (each item's `raster:bands` nodata, else that of the first
   item's file; not alpha bands or internal masks) and pixels no item covers with NaN: integers
   of up to 16 bits become float32, as with `open_rasterio(masked=True)`. `mask_and_scale=True`
