@@ -34,9 +34,6 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-nextest
-      # As the daily runs build them (ci.yml): the tests, with their dependencies optimized.
-      - run: printf '\n[profile.dev.package."*"]\nopt-level = 3\n' >> "${CARGO_HOME:-$HOME/.cargo}/config.toml"
-        shell: bash
       - name: Requests and bytes of remote reads
         run: cargo nextest run -p terrio --test remote_budget
       - name: Peak memory of commands
