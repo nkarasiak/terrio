@@ -1819,7 +1819,8 @@ answered, a "not found" to a probe for a file the store does not have included. 
 each request after 100 ms, and the table also has each read's round trips: its longest chain of requests each
 sent after an earlier one's answer. On a cloud store a read takes about its round trips times the
 store's latency, plus its bytes over its bandwidth. Any change fails the test (where a read's
-requests overlap, its round trips may differ by one), so a pull request that changes how much a
+requests overlap, its round trips may differ by one; they are checked on Linux only, as other systems
+schedule overlapping requests less evenly), so a pull request that changes how much a
 remote read fetches, or how many answers it waits for, writes the table again, and the table's
 diff shows what it saves or costs:
 
