@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 //! The requests and bytes that remote reads take, from a local port, against the table in
-//! `tests/data/remote_budget.txt`: a COG, Zarr stores, a GeoParquet file and a FlatGeobuf file
-//! opened by URL. Any change fails the test, so a pull request that changes them updates the table,
+//! `tests/data/remote_budget.txt`: COGs, Zarr stores, a GeoParquet file, FlatGeobuf files and a
+//! GeoPackage opened by URL. Any change fails the test, so a pull request that changes them updates the table,
 //! and its diff shows what it saves or costs. Write the table again with
 //! `TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget`.
 //!
@@ -21,6 +21,7 @@
     feature = "zarr",
     feature = "parquet",
     feature = "flatgeobuf",
+    feature = "sqlite",
     not(feature = "gdal")
 ))]
 
@@ -40,17 +41,43 @@ const SIDE: usize = 2048;
 const LATENCY: std::time::Duration = std::time::Duration::from_millis(100);
 const BUDGET: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/remote_budget.txt");
 
-/// A `SIDE` × `SIDE` UInt16 raster of noise.
-fn noise(bands: usize) -> RasterDataset {
-    let values: Vec<f64> = (0..(SIDE * SIDE * bands) as u64).map(|i| ((i.wrapping_mul(2_654_435_761) >> 9) % 4000) as f64).collect();
-    let cfg = RasterConfig { cols: SIDE, rows: SIDE, bands, data_type: DataType::U16, ..Default::default() };
+/// A `side` × `side` UInt16 raster of noise.
+fn noise(side: usize, bands: usize) -> RasterDataset {
+    let values: Vec<f64> = (0..(side * side * bands) as u64).map(|i| ((i.wrapping_mul(2_654_435_761) >> 9) % 4000) as f64).collect();
+    let cfg = RasterConfig { cols: side, rows: side, bands, data_type: DataType::U16, ..Default::default() };
     let mut ds = RasterDataset::new(Raster::from_data(cfg, values).unwrap(), false);
-    ds.set_geo_transform([0.0, 1.0, 0.0, SIDE as f64, 0.0, -1.0]);
+    ds.set_geo_transform([0.0, 1.0, 0.0, side as f64, 0.0, -1.0]);
     ds
 }
 
 fn write_raster(ds: &RasterDataset, path: &Path, options: terrio::RasterWriteOptions) {
     terrio::write_raster_dataset(ds, path.to_str().unwrap(), &options).unwrap();
+}
+
+/// [`squares`] with a date field, whose Arrow schema is chosen from the values.
+fn dated_squares() -> Layer {
+    let mut layer = squares();
+    layer.add_field(FieldDef::new("day", FieldType::Date));
+    for f in &mut layer.features {
+        f.attributes.push(FieldValue::Date(format!("2026-{:02}-{:02}", f.fid % 12 + 1, f.fid % 28 + 1)));
+    }
+    layer
+}
+
+/// 2,000 lines of 1,250 points, rows of about 20 KB, written in order: each row runs over several
+/// pages of a GeoPackage.
+fn long_lines() -> Layer {
+    let mut layer = Layer::new("lines").with_crs_epsg(32631);
+    layer.add_field(FieldDef::new("id", FieldType::Integer));
+    for k in 0..2000u64 {
+        let coords = (0..1250).map(|i| Coord::xy(i as f64, (k * 1250 + i) as f64 % 997.0)).collect();
+        layer.features.push(Feature {
+            fid: k,
+            geometry: Some(Geometry::line_string(coords)),
+            attributes: vec![FieldValue::Integer(k as i64)],
+        });
+    }
+    layer
 }
 
 /// 65,536 squares on a 256 × 256 grid over the raster, with an integer and a text field.
@@ -75,19 +102,26 @@ fn inputs(dir: &Path) {
         compression: Some("DEFLATE".into()),
         ..Default::default()
     };
-    write_raster(&noise(4), &dir.join("cog.tif"), cog);
+    let mut band_planes = cog.clone();
+    band_planes.creation_options.push(("INTERLEAVE".to_string(), "BAND".to_string()));
+    write_raster(&noise(SIDE, 4), &dir.join("cog.tif"), cog);
+    write_raster(&noise(1024, 12), &dir.join("bands.tif"), band_planes);
     let zarr = |shard: Option<&str>| {
         let mut o = terrio::RasterWriteOptions::default();
         o.creation_options.extend([("FORMAT".to_string(), "ZARR_V3".to_string()), ("BLOCKSIZE".to_string(), "256,256".to_string())]);
         o.creation_options.extend(shard.map(|s| ("SHARD_SIZE".to_string(), s.to_string())));
         o
     };
-    write_raster(&noise(1), &dir.join("chunks.zarr"), zarr(None));
-    write_raster(&noise(1), &dir.join("shards.zarr"), zarr(Some("1024,1024")));
+    write_raster(&noise(SIDE, 1), &dir.join("chunks.zarr"), zarr(None));
+    write_raster(&noise(SIDE, 1), &dir.join("shards.zarr"), zarr(Some("1024,1024")));
+    // Shards of 512 KB.
+    write_raster(&noise(1024, 1), &dir.join("small_shards.zarr"), zarr(Some("512,512")));
     let mut parquet = terrio::VectorWriteOptions::default();
     parquet.parquet.row_group_size = 1024;
     terrio::write_vector(&[squares()], dir.join("squares.parquet").to_str().unwrap(), &parquet).unwrap();
     terrio::write_vector(&[squares()], dir.join("squares.fgb").to_str().unwrap(), &Default::default()).unwrap();
+    terrio::write_vector(&[dated_squares()], dir.join("dated.fgb").to_str().unwrap(), &Default::default()).unwrap();
+    terrio::write_vector(&[long_lines()], dir.join("lines.gpkg").to_str().unwrap(), &Default::default()).unwrap();
 }
 
 fn window(url: &str, window: Window, bands: Vec<usize>, overview: Option<usize>) {
@@ -99,6 +133,17 @@ fn window(url: &str, window: Window, bands: Vec<usize>, overview: Option<usize>)
 fn features(url: &str, bbox: Option<(f64, f64, f64, f64)>) -> usize {
     let options = VectorOpenOptions { spatial_filter: bbox, ..Default::default() };
     terrio::open_vector(url, &options).unwrap().layers[0].features.len()
+}
+
+/// The features that `terrio convert` writes from `url` in the bounding box, or all of them, to a
+/// local file named `name`.
+fn convert(url: &str, name: &str, bbox: Option<(f64, f64, f64, f64)>) -> usize {
+    let out = tempfile::tempdir().unwrap();
+    let dst = out.path().join(name);
+    let options =
+        terrio::stream::ConvertOptions { open: VectorOpenOptions { spatial_filter: bbox, ..Default::default() }, ..Default::default() };
+    terrio::stream::convert(url, dst.to_str().unwrap(), &options).unwrap();
+    features(dst.to_str().unwrap(), None)
 }
 
 /// A bounding box over 8 × 8 squares near the centre.
@@ -113,6 +158,9 @@ fn cases() -> Vec<Case> {
         ("cog_tile_4_bands", "cog.tif", |u| window(u, Window::new(0, 0, 256, 256), vec![1, 2, 3, 4], None)),
         ("cog_window_9_tiles", "cog.tif", |u| window(u, Window::new(200, 200, 600, 600), vec![1], None)),
         ("cog_overview_whole", "cog.tif", |u| window(u, Window::new(0, 0, 512, 512), vec![1], Some(1))),
+        // One plane per band: a tile of each of 12 bands, 12 separate ranges, more than a fetch's
+        // first 8 requests in flight.
+        ("cog_band_planes_tile", "bands.tif", |u| window(u, Window::new(0, 0, 256, 256), (1..=12).collect(), None)),
         ("zarr_open", "chunks.zarr", |u| drop(terrio::open_raster_lazy(u).unwrap())),
         ("zarr_chunk", "chunks.zarr", |u| window(u, Window::new(0, 0, 256, 256), vec![1], None)),
         ("zarr_window_9_chunks", "chunks.zarr", |u| window(u, Window::new(200, 200, 600, 600), vec![1], None)),
@@ -133,12 +181,19 @@ fn cases() -> Vec<Case> {
             raster.read_window(Window::new(0, 0, 512, 512), &WindowOptions { bands: vec![1], overview: None }).unwrap();
             clone.read_window(Window::new(128, 0, 512, 512), &WindowOptions { bands: vec![1], overview: None }).unwrap();
         }),
+        ("zarr_small_shards_all", "small_shards.zarr", |u| window(u, Window::new(0, 0, 1024, 1024), vec![1], None)),
         ("parquet_layers", "squares.parquet", |u| assert_eq!(terrio::list_layers(u).unwrap().len(), 1)),
         ("parquet_bbox", "squares.parquet", |u| assert!(features(u, BBOX) >= 64)),
         ("parquet_all", "squares.parquet", |u| assert_eq!(features(u, None), 256 * 256)),
         ("fgb_layers", "squares.fgb", |u| assert_eq!(terrio::list_layers(u).unwrap().len(), 1)),
         ("fgb_bbox", "squares.fgb", |u| assert!(features(u, BBOX) >= 64)),
         ("fgb_all", "squares.fgb", |u| assert_eq!(features(u, None), 256 * 256)),
+        ("fgb_stream_dated_all", "dated.fgb", |u| {
+            let stream = terrio::stream::ArrowStream::open(u, None, &VectorOpenOptions::default(), &Default::default()).unwrap();
+            assert_eq!(stream.map(|b| b.unwrap().num_rows()).sum::<usize>(), 256 * 256);
+        }),
+        ("fgb_convert_bbox", "squares.fgb", |u| assert!(convert(u, "box.fgb", BBOX) >= 64)),
+        ("gpkg_long_rows_all", "lines.gpkg", |u| assert_eq!(convert(u, "lines.geojsonl", None), 2000)),
     ]
 }
 
@@ -185,8 +240,9 @@ fn remote_reads_take_the_requests_and_bytes_of_the_table() {
         std::thread::sleep(std::time::Duration::from_millis(200));
         assert_eq!(counts, (requests.load(Ordering::SeqCst), sent.load(Ordering::SeqCst)), "{name}: requests after the read");
         let whole = size(&dir.path().join(file));
-        // At most one download of the file, whatever the case.
-        assert!(counts.1 <= whole, "{name}: {} bytes of a {whole}-byte file", counts.1);
+        // At most one download of the file, whatever the case, and the indexes of a sharded store's
+        // small shards again: a whole read asks for each one's index with its first bytes.
+        assert!(counts.1 <= whole + whole / 100, "{name}: {} bytes of a {whole}-byte file", counts.1);
         if !name.ends_with("_all") && !name.ends_with("_layers") {
             // A window or a bounding box: the case measures what it skips, not a download.
             // Listing layers is kept as it is, whole downloads included, so that a fix shows.
