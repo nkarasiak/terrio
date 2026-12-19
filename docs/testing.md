@@ -1836,7 +1836,9 @@ TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remo
 FlatGeobuf, Zarr to COG) in its process on inputs of 1,024 and 4,096 pixels on a side, and
 compares the peak heap of each with the table in `crates/terrio-cli/tests/data/memory_scaling.txt`.
 The peak counts every thread, with one worker thread and a 4 MiB block cache. A peak that moves by
-more than 5% and 0.25 MiB fails the test; a pull request that changes one writes the table again:
+more than 5% and 0.25 MiB, and again on two more runs, fails the test (some commands hold a strip
+or two more when their threads run in another order; the table keeps the lowest of three runs); a
+pull request that changes one writes the table again:
 
 ```sh
 TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release
