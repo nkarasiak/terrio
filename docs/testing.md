@@ -1878,7 +1878,9 @@ daily and manual runs of `ci.yml` and `ci-platforms.yml`, in a pull request labe
 `ci-fix/` branch, and with every local `cargo test` and pytest run, but not in other pull requests
 or pushes: nextest's `pr` profile (`.config/nextest.toml`) and `PYTEST_ADDOPTS` leave them out there. A pull request that changes
 a value should still write its table again, with the commands below; otherwise the next daily run
-fails on it.
+fails on it. `exact-tables.yml` runs the three alone on Linux, macOS and Windows in about 10
+minutes, at each push to a `ci-fix/` branch or by hand on any branch (`gh workflow run
+exact-tables.yml --ref <branch>`), where the full macOS run takes an hour and a half.
 
 ## Requests and bytes of remote reads
 
