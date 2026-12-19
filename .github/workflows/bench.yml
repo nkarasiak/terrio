@@ -236,7 +236,7 @@ jobs:
           python3 scripts/bench_comment.py "$RUNNER_TEMP/in/pr.json" --main "$RUNNER_TEMP/in/main.json" --base "$base" --head "$HEAD_SHA" > "$RUNNER_TEMP/bench/bench.md"
           dir=$RUNNER_TEMP/in
           if ! cmp -s "$dir/main.cpu" "$dir/pr.cpu"; then
-            printf '\n<sub>main ran on%s, the pull request on%s: code dispatched by CPU features may count differently.</sub>\n' \
+            printf '\n<sub>main and the pull request used different machine models (main:%s; pull request:%s): the metrics can be noisier.</sub>\n' \
               "$(cat "$dir/main.cpu" 2>/dev/null)" "$(cat "$dir/pr.cpu")" >> "$RUNNER_TEMP/bench/bench.md"
           fi
           echo "$PR" > "$RUNNER_TEMP/bench/pr-number.txt"
