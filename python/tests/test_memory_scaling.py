@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import terrio
 import terrio.rio as rio
 
 # A child can reset its peak (`/proc/self/clear_refs`) and call glibc's `prctl` and `malloc_trim`,
@@ -61,6 +62,23 @@ CASES = {
         "import xarray, terrio.xarray\n"
         "a = xarray.open_dataarray(f'{d}/dem.tif', engine='terrio').load()",
         "a.terrio.to_raster(o + '.zarr', format='ZARR_V3')",
+    ),
+    # The cells of the benchmark matrix.
+    "mosaic_cog_resampled": (
+        "",
+        "terrio.mosaic([f'{d}/left.tif', f'{d}/right.tif'], o + '.tif', tr=(45.0, 45.0),"
+        " resampling='bilinear', format='COG', compress='DEFLATE')",
+    ),
+    "mosaic_vrt": ("", "terrio.mosaic([f'{d}/left.tif', f'{d}/right.tif'], o + '.vrt')"),
+    "open_fgb": ("", "terrio.open_vector(f'{d}/squares.fgb')"),
+    "reproject_numpy": (
+        "import xarray, terrio.xarray\n"
+        "a = xarray.open_dataarray(f'{d}/dem.tif', engine='terrio').load()",
+        "a.terrio.reproject('EPSG:4326')",
+    ),
+    "write_gpkg": (
+        "v = terrio.open_vector(f'{d}/squares.geojson')",
+        "terrio.write_vector(v, o + '.gpkg')",
     ),
 }
 
@@ -107,7 +125,8 @@ def _write(path, data, **profile):
 
 def _inputs(d, side):
     """A Float32 terrain with noise (also cut in two halves), a Byte raster of 4 classes in
-    patches of 8 pixels and GeoJSON squares of 16 pixels, at 30 m in UTM zone 31N."""
+    patches of 8 pixels and squares of 16 pixels (GeoJSON and FlatGeobuf), at 30 m in UTM zone
+    31N."""
     d.mkdir()
     transform = rio.transform.from_origin(400_000.0, 5_100_000.0, 30.0, 30.0)
     geo = dict(crs="EPSG:32631", transform=transform)
@@ -133,6 +152,7 @@ def _inputs(d, side):
     (d / "squares.geojson").write_text(
         '{"type":"FeatureCollection",' + crs + ',"features":[' + ",".join(features) + "]}"
     )
+    terrio.write_vector(terrio.open_vector(str(d / "squares.geojson")), str(d / "squares.fgb"))
 
 
 def _peak(name, d, o, warm):
