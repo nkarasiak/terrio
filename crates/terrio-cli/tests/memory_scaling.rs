@@ -4,8 +4,7 @@
 //! `SMALL` and of `LARGE` pixels on a side (16 times the pixels). The peak is the most heap held at
 //! once beyond what was held when the command started, counted on every thread. A command that
 //! holds its input grows with it; one that works piece by piece would hold about as much at both
-//! sizes. A peak that moves by more than 5% (and 0.25 MiB) from the table, on its run and on two
-//! more, fails the test; the table keeps the lowest peaks of three runs. A
+//! sizes. A peak that moves by more than 5% (and 0.25 MiB) from the table fails the test; a
 //! pull request that changes one writes the table again and shows the change in its diff:
 //!
 //! `TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release`
@@ -61,9 +60,10 @@ const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/memory_scal
 
 /// `name`, then the command; `{in}` is a directory of inputs, `{out}` a new output path.
 /// Not `zonal-stats`: it reads strips ahead on other threads, and how many it holds at its peak
-/// depends on how fast each runs (32 to 48 MiB at the large size).
+/// depends on how fast each runs (32 to 48 MiB at the large size). Nor a GeoTIFF translated to a
+/// COG, for the same reason (148 to 169 MiB, 169 when only the dependencies are optimized): the
+/// daily benchmark measures its heap under Valgrind, which runs one thread at a time.
 const CASES: &[(&str, &str)] = &[
-    ("cog", "translate -f COG --compress DEFLATE {in}/dem.tif {out}.tif"),
     ("warp", "warp -r bilinear --t-srs EPSG:4326 {in}/dem.tif {out}.tif"),
     ("zarr", "translate -f Zarr {in}/dem.tif {out}.zarr"),
     ("polygonize", "polygonize {in}/classes.tif {out}.fgb"),
@@ -140,35 +140,16 @@ fn commands_take_the_peak_memory_of_the_table() {
         inputs(d, side);
     }
     let mib = |b: usize| b as f64 / (1 << 20) as f64;
-    // The lowest peaks of `runs` runs of case `i`: some commands hold a strip or two more when
-    // their threads run in another order (148 to 169 MiB for `cog` at the large size).
-    let run = std::cell::Cell::new(0);
-    let out = |kind: &str| {
-        run.set(run.get() + 1);
-        dir.path().join(format!("{kind}{}", run.get()))
-    };
-    let lowest = |i: usize, runs: usize| -> (f64, f64) {
-        let command = CASES[i].1;
+    let mut table = String::from("# case peak_small_MiB peak_large_MiB: written by tests/memory_scaling.rs\n");
+    for (i, (name, command)) in CASES.iter().enumerate() {
         // A first run loads the EPSG table and fills the caches the counted runs then find.
-        peak(command, &small, &out("warm"));
-        let (s, l) = (0..runs)
-            .map(|_| (peak(command, &small, &out("small")), peak(command, &large, &out("large"))))
-            .fold((usize::MAX, usize::MAX), |(a, b), (s, l)| (a.min(s), b.min(l)));
-        (mib(s), mib(l))
-    };
-    let update = std::env::var_os("TERRIO_UPDATE_MEMORY_SCALING").is_some();
-    let mut got: Vec<(String, f64, f64)> = (0..CASES.len())
-        .map(|i| {
-            let (s, l) = lowest(i, if update { 3 } else { 1 });
-            (CASES[i].0.to_string(), s, l)
-        })
-        .collect();
-    let write = |got: &[(String, f64, f64)]| {
-        let rows: String = got.iter().map(|(name, s, l)| format!("{name} {s:.1} {l:.1}\n")).collect();
-        format!("# case peak_small_MiB peak_large_MiB: written by tests/memory_scaling.rs\n{rows}")
-    };
-    if update {
-        std::fs::write(TABLE, write(&got)).unwrap();
+        peak(command, &small, &dir.path().join(format!("warm{i}")));
+        let s = peak(command, &small, &dir.path().join(format!("small{i}")));
+        let l = peak(command, &large, &dir.path().join(format!("large{i}")));
+        table.push_str(&format!("{name} {:.1} {:.1}\n", mib(s), mib(l)));
+    }
+    if std::env::var_os("TERRIO_UPDATE_MEMORY_SCALING").is_some() {
+        std::fs::write(TABLE, &table).unwrap();
         return;
     }
     let expected = std::fs::read_to_string(TABLE).unwrap();
@@ -181,21 +162,10 @@ fn commands_take_the_peak_memory_of_the_table() {
             })
             .collect()
     };
-    // Rounded as the table is.
-    got = parse(&write(&got));
-    let want = parse(&expected);
+    let (got, want) = (parse(&table), parse(&expected));
     let names = |t: &[(String, f64, f64)]| t.iter().map(|c| c.0.clone()).collect::<Vec<_>>();
-    assert_eq!(names(&got), names(&want), "the cases of the table:\n{}", write(&got));
+    assert_eq!(names(&got), names(&want), "the cases of the table:\n{table}");
     let moved = |a: f64, b: f64| (a - b).abs() > (0.05 * b).max(0.25);
-    // A case that moved is run twice more, and keeps its lowest peaks: a peak that grew does so on
-    // every run.
-    for (i, w) in want.iter().enumerate() {
-        if moved(got[i].1, w.1) || moved(got[i].2, w.2) {
-            let (s, l) = lowest(i, 2);
-            got[i] = parse(&write(&[(w.0.clone(), s.min(got[i].1), l.min(got[i].2))]))[0].clone();
-        }
-    }
-    let table = write(&got);
     let changed: Vec<String> = got
         .iter()
         .zip(&want)
