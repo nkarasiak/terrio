@@ -1797,11 +1797,11 @@ flagged change with a timing on real data before acting on it.
 
 ## Exact tables, checked daily
 
-The next test compares what it measures with a table in the repository. It runs in the daily and
-manual runs of `ci.yml` and `ci-platforms.yml`, in a pull request labelled `ci:all` or from a
+The next two tests compare what they measure with a table in the repository. They run in the daily
+and manual runs of `ci.yml` and `ci-platforms.yml`, in a pull request labelled `ci:all` or from a
 `ci-fix/` branch, and with every local `cargo test`, but not in other pull requests or pushes:
-nextest's `pr` profile (`.config/nextest.toml`) leaves it out there. A pull request that changes a
-value should still write its table again, with the command below; otherwise the next daily run
+nextest's `pr` profile (`.config/nextest.toml`) leaves them out there. A pull request that changes
+a value should still write its table again, with the commands below; otherwise the next daily run
 fails on it.
 
 ## Requests and bytes of remote reads
@@ -1824,6 +1824,21 @@ diff shows what it saves or costs:
 ```sh
 TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget
 ```
+
+## Peak memory at two sizes
+
+`crates/terrio-cli/tests/memory_scaling.rs` runs commands (warp, Zarr, polygonize, GeoJSON to
+FlatGeobuf, Zarr to COG) in its process on inputs of 1,024 and 4,096 pixels on a side, and
+compares the peak heap of each with the table in `crates/terrio-cli/tests/data/memory_scaling.txt`.
+The peak counts every thread, with one worker thread and a 4 MiB block cache. A peak that moves by
+more than 5% and 0.25 MiB fails the test; a pull request that changes one writes the table again:
+
+```sh
+TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release
+```
+
+The two sizes show how a command's memory grows: one that holds its input grows 16 times, one that
+works piece by piece would keep about the same peak. All five grow today, between 9 and 16 times.
 
 ## Native thread budget
 
