@@ -2,6 +2,7 @@
 
 import datetime as dt
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -54,3 +55,12 @@ def test_two_runs_of_one_commit_are_both_kept_oldest_first(tmp_path):
     assert [r["time"] for r in doc["runs"]] == ["2026-12-19T15:00:00Z", "2026-12-19T16:00:00Z"]
     assert json.loads((data / "timed.json").read_text()) == doc
 
+
+
+def test_the_page_links_only_to_http_urls():
+    """Each link of the dashboard is a fixed https:// address, or a URL from the data checked to be
+    http(s): the data can come from any repository or URL, and a javascript: link would run there."""
+    page = (Path(__file__).resolve().parents[2] / "docs" / "bench" / "index.html").read_text(encoding="utf-8")
+    for line in page.splitlines():
+        for value in re.findall(r"\.href = ([^;]+);", line):
+            assert value.startswith("`https://") or f"/^https?:\\/\\//.test({value} " in line, line.strip()
