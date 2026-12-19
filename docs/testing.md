@@ -1829,7 +1829,7 @@ TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remo
 ## Peak memory at two sizes
 
 `crates/terrio-cli/tests/memory_scaling.rs` runs commands (COG, warp, Zarr, polygonize, GeoJSON to
-FlatGeobuf) in its process on inputs of 1,024 and 4,096 pixels on a side, and
+FlatGeobuf, Zarr to COG) in its process on inputs of 1,024 and 4,096 pixels on a side, and
 compares the peak heap of each with the table in `crates/terrio-cli/tests/data/memory_scaling.txt`.
 The peak counts every thread, with one worker thread and a 4 MiB block cache. A peak that moves by
 more than 5% and 0.25 MiB fails the test; a pull request that changes one writes the table again:
@@ -1839,12 +1839,14 @@ TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --
 ```
 
 The two sizes show how a command's memory grows: one that holds its input grows 16 times, one that
-works piece by piece would keep about the same peak. All five grow today, between 9 and 16 times.
+works piece by piece would keep about the same peak. All six grow today, between 9 and 16 times.
 
 ## Peak memory of Python operations at two sizes
 
 `python/tests/test_memory_scaling.py` runs Python operations (`convert` to a COG, `warp`, `mosaic`,
-`polygonize`, `open_vector` of a GeoJSON file, an xarray array written to Zarr) each in a child
+`polygonize`, `open_vector` of a GeoJSON file, an xarray array written to Zarr, a `mosaic` resampled
+to a COG and one to a VRT, `open_vector` of a FlatGeobuf file, the reprojection of an xarray array
+in memory, `write_vector` to a GeoPackage) each in a child
 process, on inputs of 1,024 and 4,096 pixels on a side, and compares the peak resident memory of
 each with `python/tests/data/memory_scaling.txt`. The child runs on one thread, with a 4 MiB block
 cache and no transparent huge pages, and counts from what it holds after a first run. A peak that

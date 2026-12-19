@@ -67,6 +67,9 @@ const CASES: &[(&str, &str)] = &[
     ("zarr", "translate -f Zarr {in}/dem.tif {out}.zarr"),
     ("polygonize", "polygonize {in}/classes.tif {out}.fgb"),
     ("geojson_to_fgb", "convert {in}/squares.geojson {out}.fgb"),
+    // The cells of the benchmark matrix. Last: the Zarr reader keeps up to 3 chunk buffers on its
+    // thread once it has run, which the cases after it would start with.
+    ("zarr_to_cog", "translate -f COG --compress DEFLATE {in}/dem.zarr {out}.tif"),
 ];
 
 fn write(ds: &RasterDataset, path: &Path) {
@@ -80,8 +83,8 @@ fn write(ds: &RasterDataset, path: &Path) {
 }
 
 /// The inputs at `side` pixels on a side, 30 m pixels in UTM zone 31N: a Float32 terrain with
-/// noise, a Byte raster of 4 classes in patches of 8 pixels, and squares of 16 x 16 pixels
-/// (`squares.geojson`).
+/// noise (also as Zarr, `dem.zarr`), a Byte raster of 4 classes in patches of 8 pixels, and
+/// squares of 16 x 16 pixels (`squares.geojson`).
 fn inputs(dir: &Path, side: usize) {
     let hash = |i: usize| (i.wrapping_mul(2_654_435_761) >> 7) % 1000;
     let grid = |data_type, value: &dyn Fn(usize, usize) -> f64| {
@@ -92,7 +95,9 @@ fn inputs(dir: &Path, side: usize) {
         ds
     };
     let dem = |r: usize, c: usize| 500.0 + 200.0 * (c as f64 / 97.0).sin() * (r as f64 / 131.0).cos() + hash(r * side + c) as f64 / 20.0;
-    write(&grid(DataType::F32, &dem), &dir.join("dem.tif"));
+    let dem = grid(DataType::F32, &dem);
+    write(&dem, &dir.join("dem.tif"));
+    terrio::write_raster_dataset(&dem, dir.join("dem.zarr").to_str().unwrap(), &Default::default()).unwrap();
     let classes = |r: usize, c: usize| [1.0, 3.0, 5.0, 7.0][hash(c / 8 * 7919 + r / 8) % 4];
     write(&grid(DataType::U8, &classes), &dir.join("classes.tif"));
     let squares = |pixels: usize| {
