@@ -1811,8 +1811,10 @@ points at the change.
 
 ## Requests and bytes of remote reads
 
-`crates/terrio/tests/remote_budget.rs` reads a COG, Zarr stores (chunked and sharded), a GeoParquet
-file and a FlatGeobuf file by URL from a local port, and compares the requests and bytes each read
+`crates/terrio/tests/remote_budget.rs` reads COGs (bands interleaved, and one plane per band), Zarr
+stores (chunked, sharded, and with shards under 1 MiB), a GeoParquet file, FlatGeobuf files (opened,
+streamed with a date field, and converted in a box) and a GeoPackage of 20 KB rows (converted) by URL
+from a local port, and compares the requests and bytes each read
 takes with the table in `crates/terrio/tests/data/remote_budget.txt`. The counts are exact: each case
 has its own server, so caches start cold, and runs on one thread. The requests are every one
 answered, a "not found" to a probe for a file the store does not have included. The server answers
