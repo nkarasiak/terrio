@@ -60,9 +60,10 @@ const TABLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/memory_scal
 
 /// `name`, then the command; `{in}` is a directory of inputs, `{out}` a new output path.
 /// Not `zonal-stats`: it reads strips ahead on other threads, and how many it holds at its peak
-/// depends on how fast each runs (32 to 48 MiB at the large size).
+/// depends on how fast each runs (32 to 48 MiB at the large size). Nor a GeoTIFF translated to a
+/// COG, for the same reason (148 to 169 MiB, 169 when only the dependencies are optimized): the
+/// daily benchmark measures its heap under Valgrind, which runs one thread at a time.
 const CASES: &[(&str, &str)] = &[
-    ("cog", "translate -f COG --compress DEFLATE {in}/dem.tif {out}.tif"),
     ("warp", "warp -r bilinear --t-srs EPSG:4326 {in}/dem.tif {out}.tif"),
     ("zarr", "translate -f Zarr {in}/dem.tif {out}.zarr"),
     ("polygonize", "polygonize {in}/classes.tif {out}.fgb"),
