@@ -1,0 +1,40 @@
+name: Exact tables
+
+# The exact tables of remote reads and command memory (docs/testing.md) on Linux, macOS and
+# Windows, and nothing else: about 20 minutes, where the full macOS run takes an hour and a half.
+# Each push to a `bench/` or `ci-fix/` branch runs them, so a table that moves shows before the
+# daily run does; the daily runs of ci.yml and ci-platforms.yml still run them with every test.
+on:
+  push:
+    branches: ["bench/**", "ci-fix/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exact-tables-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tables:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+      - name: Requests and bytes of remote reads
+        run: cargo nextest run -p terrio --test remote_budget
+      - name: Peak memory of commands
+        run: cargo nextest run -p terrio-cli --test memory_scaling
