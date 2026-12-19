@@ -69,6 +69,7 @@ CASES = {
         "terrio.mosaic([f'{d}/left.tif', f'{d}/right.tif'], o + '.tif', tr=(45.0, 45.0),"
         " resampling='bilinear', format='COG', compress='DEFLATE')",
     ),
+    # Reads no pixels: a guard that the VRT stays a few headers.
     "mosaic_vrt": ("", "terrio.mosaic([f'{d}/left.tif', f'{d}/right.tif'], o + '.vrt')"),
     "open_fgb": ("", "terrio.open_vector(f'{d}/squares.fgb')"),
     "reproject_numpy": (
