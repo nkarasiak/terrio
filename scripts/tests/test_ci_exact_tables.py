@@ -1,5 +1,5 @@
-"""The exact tables of remote reads and command memory run daily, in daily-failure fixes and
-`ci:all` pull requests, and nowhere else (docs/testing.md, "Exact tables, checked daily")."""
+"""The exact tables of remote reads and memory run daily, in daily-failure fixes and `ci:all` pull
+requests, and nowhere else (docs/testing.md, "Exact tables, checked daily")."""
 
 import re
 from pathlib import Path
@@ -42,6 +42,7 @@ def test_the_tables_run_daily_and_in_fixes_only():
         (("merge_group",), False),
     ]
     for workflow in WORKFLOWS:
-        profile = env(workflow, "NEXTEST_PROFILE")
+        profile, addopts = env(workflow, "NEXTEST_PROFILE"), env(workflow, "PYTEST_ADDOPTS")
         for args, run in cases:
             assert evaluate(profile, *args) == ("default" if run else "pr"), (workflow.name, args)
+            assert evaluate(addopts, *args) == ("" if run else "--ignore=tests/test_memory_scaling.py"), (workflow.name, args)
