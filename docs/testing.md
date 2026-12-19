@@ -1875,10 +1875,12 @@ and `issues: write` and runs only on the schedule or by hand on main, runs
   to the commit, read from git. It measures nothing, and the dashboard shows the latest tables with
   each change since the first.
 - **Environment.** The Rust toolchain (`rustc -V`), the gungraun and Valgrind versions, the
-  architecture, and the CPU vendor and the flags run-time dispatch reads (AVX2, BMI2, FMA, ERMS...;
-  AVX-512 is left out, as Valgrind hides it). Any of these changes the counts without the code
-  changing. The CPU model is recorded and shown, but runners of one vendor and feature set count
-  alike, since Callgrind simulates fixed caches.
+  architecture, and the CPU flags run-time dispatch reads (AVX2, BMI2, FMA, ERMS...; AVX-512 is
+  left out, as Valgrind hides it). Any of these changes the counts without the code changing. The
+  CPU vendor and model are recorded and shown, but runners of one feature set count alike, since
+  Callgrind simulates fixed caches (an Intel Xeon 6973P-C and an AMD EPYC 9V74 matched on 64 of 66
+  benchmarks within 3%). A comparison of runs on different machine models (on the page, in the
+  issue and on a pull request) says so: the metrics can be noisier.
 - **Check.** It compares the run with the latest earlier run of main **in the same
   environment**, at 2% for instructions, 5% for estimated cycles and 5% and 64 KiB for peak heap
   (`--threshold`, `--cycles-threshold`, `--memory-threshold`, `--memory-floor`): counts repeat

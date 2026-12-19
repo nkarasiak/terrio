@@ -486,6 +486,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     return "same";
   }
 
+  // A note when the runs shown used more than one machine model.
+  function machines(runs) {
+    const n = new Set(runs.map((r) => r.cpu || "unknown")).size;
+    return n > 1 ? ` These runs used ${n} machine models, so the metrics can be noisier.` : "";
+  }
+
   function runLines(p, m, name) {
     const out = [];
     if (name) out.push([name]);
@@ -494,6 +500,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     out.push([`${LONG[m]}: ${count(p.v, m)} (${p.v.toLocaleString("en")})`]);
     if (p.prev) out.push([`${p.flag > 0 ? "▲ worse: " : p.flag < 0 ? "▼ better: " : ""}${pct(p.step)} vs ${short(p.prev.run.sha)}, same environment`, p.flag > 0 ? "worse" : p.flag < 0 ? "better" : "m"]);
     else out.push(["First run in this environment", "m"]);
+    if (p.prev && p.prev.run.cpu !== p.run.cpu) out.push([`Another machine model than ${short(p.prev.run.sha)} (${p.prev.run.cpu || "unknown"}): the step can be noisier`, "m"]);
     if (p.envChange === "same") out.push(["Environment change on this commit: its two records give the link", "m"]);
     else if (p.envChange === "new") out.push(["New environment, no commit recorded in both: its line starts again at 0", "m"]);
     out.push([`${pct(p.rel)} since the start of its line`, "m"], [`${p.run.cpu || "CPU unknown"} · env ${p.run.env}`, "m"]);
@@ -858,7 +865,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     hit.addEventListener("click", (e) => { const n = nearest(e); if (n) open(commitUrl(n.p.run.sha)); });
     highlight(null);
     const right = h("div", { class: "panel big" }, h("h2", {}, `${LONG[m]}, % since ${from}, ${runs.length} runs`), svg,
-      h("div", { class: "note" }, `Grey: benchmarks under the threshold; shaded band: ±${THRESHOLDS[m]}%. Dashed lines are releases, dotted ones environment changes. Hover a line or a bar to pick one out.`));
+      h("div", { class: "note" }, `Grey: benchmarks under the threshold; shaded band: ±${THRESHOLDS[m]}%. Dashed lines are releases, dotted ones environment changes. Hover a line or a bar to pick one out.${machines(runs)}`));
     return h("div", { class: "layout" }, left, right);
   }
 
