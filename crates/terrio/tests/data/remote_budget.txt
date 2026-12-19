@@ -16,7 +16,7 @@ zarr_small_shards_all 16 2116226 7
 parquet_layers 2 531972 2
 parquet_bbox 4 728580 4
 parquet_all 10 2350596 10
-fgb_layers 2 13282736 2
+fgb_layers 1 16384 1
 fgb_bbox 8 589824 4
 fgb_all 2 10502064 2
 fgb_stream_dated_all 2 11550640 2
