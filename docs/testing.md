@@ -1800,6 +1800,67 @@ cargo bench -p terrio-cli --bench commands                           # the comma
 Instructions are not time: memory stalls, SIMD width and contention are not counted. Confirm a
 flagged change with a timing on real data before acting on it.
 
+## Exact tables, checked daily
+
+The next three tests compare what they measure with a table in the repository. They run in the
+daily and manual runs of `ci.yml` and `ci-platforms.yml`, in a pull request labelled `ci:all` or from a
+`ci-fix/` branch, and with every local `cargo test` and pytest run, but not in other pull requests
+or pushes: nextest's `pr` profile (`.config/nextest.toml`) and `PYTEST_ADDOPTS` leave them out there. A pull request that changes
+a value should still write its table again, with the commands below; otherwise the next daily run
+fails on it.
+
+## Requests and bytes of remote reads
+
+`crates/terrio/tests/remote_budget.rs` reads COGs (bands interleaved, and one plane per band), Zarr
+stores (chunked, sharded, and with shards under 1 MiB), a GeoParquet file, FlatGeobuf files (opened,
+streamed with a date field, and converted in a box) and a GeoPackage of 20 KB rows (converted) by URL
+from a local port, and compares the requests and bytes each read
+takes with the table in `crates/terrio/tests/data/remote_budget.txt`. The counts are exact: each case
+has its own server, so caches start cold, and runs on one thread. The requests are every one
+answered, a "not found" to a probe for a file the store does not have included. The server answers
+each request after 100 ms, and the table also has each read's round trips: its longest chain of requests each
+sent after an earlier one's answer. On a cloud store a read takes about its round trips times the
+store's latency, plus its bytes over its bandwidth. Any change fails the test (where a read's
+requests overlap, its round trips may differ by one; they are checked on Linux only, as other systems
+schedule overlapping requests less evenly), so a pull request that changes how much a
+remote read fetches, or how many answers it waits for, writes the table again, and the table's
+diff shows what it saves or costs:
+
+```sh
+TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget
+```
+
+## Peak memory at two sizes
+
+`crates/terrio-cli/tests/memory_scaling.rs` runs commands (warp, Zarr, polygonize, GeoJSON to
+FlatGeobuf, Zarr to COG) in its process on inputs of 1,024 and 4,096 pixels on a side, and
+compares the peak heap of each with the table in `crates/terrio-cli/tests/data/memory_scaling.txt`.
+The peak counts every thread, with one worker thread and a 4 MiB block cache. A peak that moves by
+more than 5% and 0.25 MiB fails the test; a pull request that changes one writes the table again:
+
+```sh
+TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release
+```
+
+The two sizes show how a command's memory grows: one that holds its input grows 16 times, one that
+works piece by piece would keep about the same peak. All five grow today, between 9 and 16 times.
+
+## Peak memory of Python operations at two sizes
+
+`python/tests/test_memory_scaling.py` runs Python operations (`convert` to a COG, `warp`, `mosaic`,
+`polygonize`, `open_vector` of a GeoJSON file, an xarray array written to Zarr, a `mosaic` resampled
+to a COG and one to a VRT, `open_vector` of a FlatGeobuf file, the reprojection of an xarray array
+in memory, `write_vector` to a GeoPackage) each in a child
+process, on inputs of 1,024 and 4,096 pixels on a side, and compares the peak resident memory of
+each with `python/tests/data/memory_scaling.txt`. The child runs on one thread, with a 4 MiB block
+cache and no transparent huge pages, and counts from what it holds after a first run. A peak that
+moves by more than 10% and 2 MiB fails the test; a pull request that changes one writes the table
+again:
+
+```sh
+TERRIO_UPDATE_MEMORY_SCALING=1 pytest python/tests/test_memory_scaling.py
+```
+
 ## Benchmark history on main
 
 The daily `bench` run on main also keeps its results, so main can be compared with an earlier
@@ -1869,67 +1930,6 @@ cargo bench -p terrio --bench instructions -- --output-format=json > main.json
 python3 scripts/bench_history.py record main.json --sha "$(git rev-parse HEAD)" --data ../bench-data
 python3 scripts/bench_history.py check --sha "$(git rev-parse HEAD)" --data ../bench-data
 python -m pytest scripts/tests/test_bench_history.py
-```
-
-## Exact tables, checked daily
-
-The next three tests compare what they measure with a table in the repository. They run in the
-daily and manual runs of `ci.yml` and `ci-platforms.yml`, in a pull request labelled `ci:all` or from a
-`ci-fix/` branch, and with every local `cargo test` and pytest run, but not in other pull requests
-or pushes: nextest's `pr` profile (`.config/nextest.toml`) and `PYTEST_ADDOPTS` leave them out there. A pull request that changes
-a value should still write its table again, with the commands below; otherwise the next daily run
-fails on it.
-
-## Requests and bytes of remote reads
-
-`crates/terrio/tests/remote_budget.rs` reads COGs (bands interleaved, and one plane per band), Zarr
-stores (chunked, sharded, and with shards under 1 MiB), a GeoParquet file, FlatGeobuf files (opened,
-streamed with a date field, and converted in a box) and a GeoPackage of 20 KB rows (converted) by URL
-from a local port, and compares the requests and bytes each read
-takes with the table in `crates/terrio/tests/data/remote_budget.txt`. The counts are exact: each case
-has its own server, so caches start cold, and runs on one thread. The requests are every one
-answered, a "not found" to a probe for a file the store does not have included. The server answers
-each request after 100 ms, and the table also has each read's round trips: its longest chain of requests each
-sent after an earlier one's answer. On a cloud store a read takes about its round trips times the
-store's latency, plus its bytes over its bandwidth. Any change fails the test (where a read's
-requests overlap, its round trips may differ by one; they are checked on Linux only, as other systems
-schedule overlapping requests less evenly), so a pull request that changes how much a
-remote read fetches, or how many answers it waits for, writes the table again, and the table's
-diff shows what it saves or costs:
-
-```sh
-TERRIO_UPDATE_REMOTE_BUDGET=1 cargo test -p terrio --features remote --test remote_budget
-```
-
-## Peak memory at two sizes
-
-`crates/terrio-cli/tests/memory_scaling.rs` runs commands (warp, Zarr, polygonize, GeoJSON to
-FlatGeobuf, Zarr to COG) in its process on inputs of 1,024 and 4,096 pixels on a side, and
-compares the peak heap of each with the table in `crates/terrio-cli/tests/data/memory_scaling.txt`.
-The peak counts every thread, with one worker thread and a 4 MiB block cache. A peak that moves by
-more than 5% and 0.25 MiB fails the test; a pull request that changes one writes the table again:
-
-```sh
-TERRIO_UPDATE_MEMORY_SCALING=1 cargo test -p terrio-cli --test memory_scaling --release
-```
-
-The two sizes show how a command's memory grows: one that holds its input grows 16 times, one that
-works piece by piece would keep about the same peak. All five grow today, between 9 and 16 times.
-
-## Peak memory of Python operations at two sizes
-
-`python/tests/test_memory_scaling.py` runs Python operations (`convert` to a COG, `warp`, `mosaic`,
-`polygonize`, `open_vector` of a GeoJSON file, an xarray array written to Zarr, a `mosaic` resampled
-to a COG and one to a VRT, `open_vector` of a FlatGeobuf file, the reprojection of an xarray array
-in memory, `write_vector` to a GeoPackage) each in a child
-process, on inputs of 1,024 and 4,096 pixels on a side, and compares the peak resident memory of
-each with `python/tests/data/memory_scaling.txt`. The child runs on one thread, with a 4 MiB block
-cache and no transparent huge pages, and counts from what it holds after a first run. A peak that
-moves by more than 10% and 2 MiB fails the test; a pull request that changes one writes the table
-again:
-
-```sh
-TERRIO_UPDATE_MEMORY_SCALING=1 pytest python/tests/test_memory_scaling.py
 ```
 
 ## Native thread budget
