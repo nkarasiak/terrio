@@ -190,6 +190,362 @@
        2
       ]
      }
+    },
+    {
+     "sha": "2192bff6cafdc793455a42d531bbcee43cbce7fa",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #69 from nkarasiak/bench/remote-trips-probes",
+     "columns": [
+      "requests",
+      "bytes",
+      "round_trips"
+     ],
+     "rows": {
+      "cog_open": [
+       1,
+       16384,
+       1
+      ],
+      "cog_tile": [
+       2,
+       212992,
+       2
+      ],
+      "cog_tile_4_bands": [
+       2,
+       212992,
+       2
+      ],
+      "cog_window_9_tiles": [
+       5,
+       2113536,
+       2
+      ],
+      "cog_overview_whole": [
+       2,
+       606208,
+       2
+      ],
+      "zarr_open": [
+       8,
+       34449,
+       6
+      ],
+      "zarr_chunk": [
+       9,
+       165521,
+       7
+      ],
+      "zarr_window_9_chunks": [
+       24,
+       2131601,
+       7
+      ],
+      "zarr_sharded_chunk": [
+       10,
+       166248,
+       8
+      ],
+      "zarr_sharded_window_9_chunks": [
+       11,
+       2132328,
+       8
+      ],
+      "zarr_sharded_overlapping_windows": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_sharded_clone": [
+       13,
+       1345896,
+       9
+      ],
+      "parquet_layers": [
+       2,
+       531972,
+       2
+      ],
+      "parquet_bbox": [
+       4,
+       728580,
+       4
+      ],
+      "parquet_all": [
+       10,
+       2350596,
+       10
+      ],
+      "fgb_layers": [
+       2,
+       13282736,
+       2
+      ],
+      "fgb_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "fgb_all": [
+       2,
+       10502064,
+       2
+      ]
+     }
+    },
+    {
+     "sha": "d549095e18dde41f1365fbfec5ccd70b3e37af40",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #72 from nkarasiak/bench/matrix-remote-cells",
+     "columns": [
+      "requests",
+      "bytes",
+      "round_trips"
+     ],
+     "rows": {
+      "cog_open": [
+       1,
+       16384,
+       1
+      ],
+      "cog_tile": [
+       2,
+       212992,
+       2
+      ],
+      "cog_tile_4_bands": [
+       2,
+       212992,
+       2
+      ],
+      "cog_window_9_tiles": [
+       5,
+       2113536,
+       2
+      ],
+      "cog_overview_whole": [
+       2,
+       606208,
+       2
+      ],
+      "cog_band_planes_tile": [
+       13,
+       1523712,
+       2
+      ],
+      "zarr_open": [
+       8,
+       34449,
+       6
+      ],
+      "zarr_chunk": [
+       9,
+       165521,
+       7
+      ],
+      "zarr_window_9_chunks": [
+       24,
+       2131601,
+       7
+      ],
+      "zarr_sharded_chunk": [
+       10,
+       166248,
+       8
+      ],
+      "zarr_sharded_window_9_chunks": [
+       11,
+       2132328,
+       8
+      ],
+      "zarr_sharded_overlapping_windows": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_sharded_clone": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_small_shards_all": [
+       16,
+       2116226,
+       7
+      ],
+      "parquet_layers": [
+       2,
+       531972,
+       2
+      ],
+      "parquet_bbox": [
+       4,
+       728580,
+       4
+      ],
+      "parquet_all": [
+       10,
+       2350596,
+       10
+      ],
+      "fgb_layers": [
+       2,
+       13282736,
+       2
+      ],
+      "fgb_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "fgb_all": [
+       2,
+       10502064,
+       2
+      ],
+      "fgb_stream_dated_all": [
+       2,
+       11550640,
+       2
+      ],
+      "fgb_convert_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "gpkg_long_rows_all": [
+       29,
+       41082880,
+       9
+      ]
+     }
+    },
+    {
+     "sha": "c0c32505e700d05d6644da0e1a45e336f1f2082c",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #76 from nkarasiak/ci-fix/sync-dec19",
+     "columns": [
+      "requests",
+      "bytes",
+      "round_trips"
+     ],
+     "rows": {
+      "cog_open": [
+       1,
+       16384,
+       1
+      ],
+      "cog_tile": [
+       2,
+       212992,
+       2
+      ],
+      "cog_tile_4_bands": [
+       2,
+       212992,
+       2
+      ],
+      "cog_window_9_tiles": [
+       5,
+       2113536,
+       2
+      ],
+      "cog_overview_whole": [
+       2,
+       606208,
+       2
+      ],
+      "cog_band_planes_tile": [
+       13,
+       1523712,
+       2
+      ],
+      "zarr_open": [
+       8,
+       34449,
+       6
+      ],
+      "zarr_chunk": [
+       9,
+       165521,
+       7
+      ],
+      "zarr_window_9_chunks": [
+       24,
+       2131601,
+       7
+      ],
+      "zarr_sharded_chunk": [
+       10,
+       166248,
+       8
+      ],
+      "zarr_sharded_window_9_chunks": [
+       11,
+       2132328,
+       8
+      ],
+      "zarr_sharded_overlapping_windows": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_sharded_clone": [
+       13,
+       1345896,
+       9
+      ],
+      "zarr_small_shards_all": [
+       16,
+       2116226,
+       7
+      ],
+      "parquet_layers": [
+       2,
+       531972,
+       2
+      ],
+      "parquet_bbox": [
+       4,
+       728580,
+       4
+      ],
+      "parquet_all": [
+       10,
+       2350596,
+       10
+      ],
+      "fgb_layers": [
+       1,
+       16384,
+       1
+      ],
+      "fgb_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "fgb_all": [
+       2,
+       10502064,
+       2
+      ],
+      "fgb_stream_dated_all": [
+       2,
+       11550640,
+       2
+      ],
+      "fgb_convert_bbox": [
+       8,
+       589824,
+       4
+      ],
+      "gpkg_long_rows_all": [
+       29,
+       41082880,
+       9
+      ]
+     }
     }
    ]
   },
@@ -242,6 +598,37 @@
        15.2,
        155.5
       ],
+      "warp": [
+       16.4,
+       187.8
+      ],
+      "zarr": [
+       4.8,
+       70.4
+      ],
+      "polygonize": [
+       13.0,
+       208.2
+      ],
+      "geojson_to_fgb": [
+       4.4,
+       40.2
+      ],
+      "zarr_to_cog": [
+       15.4,
+       149.2
+      ]
+     }
+    },
+    {
+     "sha": "d549095e18dde41f1365fbfec5ccd70b3e37af40",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #72 from nkarasiak/bench/matrix-remote-cells",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
       "warp": [
        16.4,
        187.8
@@ -342,6 +729,61 @@
       "mosaic_cog_resampled": [
        10.8,
        150.1
+      ],
+      "mosaic_vrt": [
+       0.1,
+       0.1
+      ],
+      "open_fgb": [
+       2.6,
+       38.9
+      ],
+      "reproject_numpy": [
+       8.6,
+       140.3
+      ],
+      "write_gpkg": [
+       2.8,
+       22.1
+      ]
+     }
+    },
+    {
+     "sha": "c0c32505e700d05d6644da0e1a45e336f1f2082c",
+     "date": "2026-12-19",
+     "subject": "Merge pull request #76 from nkarasiak/ci-fix/sync-dec19",
+     "columns": [
+      "peak_small_MiB",
+      "peak_large_MiB"
+     ],
+     "rows": {
+      "convert_cog": [
+       12.4,
+       150.5
+      ],
+      "warp": [
+       8.7,
+       127.1
+      ],
+      "mosaic": [
+       9.2,
+       128.0
+      ],
+      "polygonize": [
+       15.5,
+       208.4
+      ],
+      "open_geojson": [
+       3.4,
+       27.5
+      ],
+      "xarray_to_zarr": [
+       12.0,
+       191.8
+      ],
+      "mosaic_cog_resampled": [
+       14.9,
+       150.0
       ],
       "mosaic_vrt": [
        0.1,
