@@ -1,0 +1,105 @@
+{
+ "schema": 1,
+ "sha": "50666a9588a661231d589adf57ecd0e1e042dd5f",
+ "time": "2026-12-20T02:56:33Z",
+ "url": "https://github.com/nkarasiak/terrio/actions/runs/50570671378",
+ "cpu": "AMD EPYC 7763 64-Core Processor",
+ "threads": 4,
+ "cells": {
+  "t1 geotiff-write u16_deflate_p2_t512 gtiff local": [
+   0.1995278550000421,
+   0.20224333700002717,
+   0.9865731942507223
+  ],
+  "t1 geotiff-write u16_deflate_p2_t512 cog local": [
+   0.29445679100012967,
+   0.41324937900003533,
+   0.7125401899275559
+  ],
+  "t2 zarr v3_blosc_lz4_shuffle full http": [
+   0.08970870600001035,
+   0.6778114220001044,
+   0.13235053746261086
+  ],
+  "t2 zarr v3_blosc_lz4_shuffle windows16 http": [
+   0.38860201599982247,
+   0.7081388209999204,
+   0.5487653048749691
+  ],
+  "t2 zarr v3_blosc_lz4_shuffle threads4 http": [
+   0.1422523189999083,
+   0.6612648569998782,
+   0.2151215469778617
+  ],
+  "t2 zarr v3_shard2048_c256 full http": [
+   0.13087999200001832,
+   0.4342199720001645,
+   0.30141403076680395
+  ],
+  "t2 zarr v3_shard2048_c256 windows16 http": [
+   0.4841199609998057,
+   0.8779753960000107,
+   0.5514049291192208
+  ],
+  "t2 zarr v3_shard2048_c256 threads4 http": [
+   0.19867644400005702,
+   0.4931681599998683,
+   0.40285740263546227
+  ],
+  "t3 zarr-convert f32_c512 zstd local": [
+   0.3721889519999877,
+   0.573996495999836,
+   0.6484167666418891
+  ],
+  "t3 zarr-convert u16_c512 zstd local": [
+   0.21205830500002776,
+   0.2957148699999834,
+   0.7171039623406142
+  ],
+  "t5a warped-vrt rgb_lzw_band_strip1 tiles local": [
+   0.7034853069999372,
+   0.8862318369999684,
+   0.7937937655019747
+  ],
+  "t5a warped-vrt rgb_lzw_band_strip1 threads4 local": [
+   0.6648651569998947,
+   0.5906089499999325,
+   1.1257282115348415
+  ],
+  "t5a warped-vrt rgb_lzw_band_strip128 tiles local": [
+   0.7833391659999052,
+   0.7701800520001143,
+   1.0170857632129233
+  ],
+  "t5a warped-vrt rgb_lzw_band_strip128 threads4 local": [
+   0.7043306339999162,
+   0.45215094599984695,
+   1.5577334079052323
+  ],
+  "t5a warped-vrt rgb_lzw_band_tiled256 tiles local": [
+   0.589089180999963,
+   0.5899198879999403,
+   0.9985918308284304
+  ],
+  "t5a warped-vrt rgb_lzw_band_tiled256 threads4 local": [
+   0.5541267940000125,
+   0.3096208750000642,
+   1.7896945546707652
+  ],
+  "t5b warp f32_none bilinear local": [
+   0.18587375600009182,
+   0.24196288100006313,
+   0.7681912003686355
+  ],
+  "t6 flatgeobuf poly_index full local": [
+   0.6143374440000571,
+   0.22474972899999557,
+   2.7334290756811956
+  ],
+  "t6 flatgeobuf poly_index full http": [
+   0.6541536850002103,
+   2.240110267999853,
+   0.2920185199562923
+  ]
+ }
+}
