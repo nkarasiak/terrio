@@ -1,0 +1,438 @@
+{
+ "date": "2026-12-21T03:30:03+01:00",
+ "describe": null,
+ "env": "4fce958d1a",
+ "environment": {
+  "arch": "x86_64",
+  "cpu_flags": "adx aes avx avx2 bmi1 bmi2 erms f16c fma fsrm abm movbe pclmulqdq popcnt sha_ni sse4_1 sse4_2 ssse3 vaes vpclmulqdq gfni",
+  "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "cpu_vendor": "GenuineIntel",
+  "gungraun": "0.20.1",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "valgrind": "3.26.0"
+ },
+ "position": 1484,
+ "ran": "2026-12-21T02:49:13+00:00",
+ "release": null,
+ "schema": 1,
+ "sha": "62a63d307ebc85d2647a0c7cc00d5000a3942be0",
+ "subject": "Merge opengeos/terrio main into the fork",
+ "url": "https://github.com/nkarasiak/terrio/actions/runs/50714696838",
+ "values": {
+  "cli buffer": [
+   449226063,
+   640050781,
+   8892616
+  ],
+  "cli calc": [
+   26742807,
+   52583256,
+   4726967
+  ],
+  "cli calc_classes": [
+   34719799,
+   58269135,
+   2703649
+  ],
+  "cli calc_ndvi": [
+   24523965,
+   48320903,
+   4728225
+  ],
+  "cli clip": [
+   72462934,
+   108261859,
+   3475031
+  ],
+  "cli cog_deflate": [
+   254446421,
+   361922319,
+   6245602
+  ],
+  "cli contour": [
+   346214040,
+   466558908,
+   4207277
+  ],
+  "cli dem_aspect": [
+   31345074,
+   52982363,
+   3222540
+  ],
+  "cli dem_hillshade": [
+   25183291,
+   40311266,
+   3483497
+  ],
+  "cli dem_roughness": [
+   19950074,
+   38148760,
+   3353353
+  ],
+  "cli dem_slope": [
+   28246768,
+   49274717,
+   3222538
+  ],
+  "cli dem_tpi": [
+   19638764,
+   37837104,
+   3222534
+  ],
+  "cli dem_tri": [
+   21584944,
+   39815088,
+   3222534
+  ],
+  "cli fgb_to_gpkg": [
+   37423512,
+   60881007,
+   6099039
+  ],
+  "cli fgb_to_parquet": [
+   36991557,
+   60509405,
+   6447616
+  ],
+  "cli fill_nodata": [
+   73044781,
+   108913542,
+   6138129
+  ],
+  "cli geoarrow_bbox": [
+   21510740,
+   36698021,
+   2706597
+  ],
+  "cli gpkg_to_fgb": [
+   35046963,
+   54981986,
+   3536503
+  ],
+  "cli matrix_calc_abs_i16": [
+   25539854,
+   43391842,
+   2703611
+  ],
+  "cli matrix_calc_clamp_i16": [
+   25467085,
+   42788418,
+   2703591
+  ],
+  "cli matrix_calc_ndi_to_i16": [
+   42858076,
+   75909491,
+   6300636
+  ],
+  "cli matrix_cog_overview_u16x4": [
+   135671881,
+   185602686,
+   5324853
+  ],
+  "cli matrix_cog_window_u16x4": [
+   34333894,
+   50663202,
+   2700752
+  ],
+  "cli matrix_cog_write_u16x4": [
+   1868530674,
+   2667159403,
+   29495350
+  ],
+  "cli matrix_mosaic_cog_u16x4": [
+   633925663,
+   930091355,
+   8738395
+  ],
+  "cli matrix_read_lzw_u16x4": [
+   147014051,
+   228334709,
+   3746913
+  ],
+  "cli matrix_vrt_mosaic_u16x4": [
+   70638859,
+   106069392,
+   4596303
+  ],
+  "cli matrix_vrt_warped_u16x4": [
+   458323943,
+   642706086,
+   9730384
+  ],
+  "cli matrix_warp_bilinear_gdal313_f32": [
+   166327609,
+   233056575,
+   3051550
+  ],
+  "cli matrix_warp_bilinear_u16x4": [
+   686551278,
+   950691872,
+   14095972
+  ],
+  "cli matrix_warp_lanczos_gdal_grid_rgb": [
+   805345655,
+   1037910247,
+   9509871
+  ],
+  "cli matrix_warp_near_u16x4": [
+   288698301,
+   425479056,
+   14095968
+  ],
+  "cli matrix_zarr_blosc_u16x4": [
+   61364778,
+   92934890,
+   3686603
+  ],
+  "cli matrix_zarr_overviews_u16x4": [
+   2266304618,
+   3421971945,
+   67728745
+  ],
+  "cli matrix_zarr_rechunk_u16x4": [
+   367791591,
+   540467669,
+   37943780
+  ],
+  "cli netcdf_read": [
+   23502693,
+   44079119,
+   3189110
+  ],
+  "cli netcdf_write": [
+   17973326,
+   32281407,
+   3240652
+  ],
+  "cli overviews": [
+   30161282,
+   49659380,
+   4276212
+  ],
+  "cli parquet_bbox": [
+   19184898,
+   31757380,
+   2706595
+  ],
+  "cli parquet_to_fgb": [
+   33304990,
+   52096504,
+   3539273
+  ],
+  "cli polygonize": [
+   108679803,
+   149721508,
+   3424955
+  ],
+  "cli proximity": [
+   143037241,
+   189126039,
+   4463512
+  ],
+  "cli rasterize": [
+   46968326,
+   78510256,
+   6961572
+  ],
+  "cli read_deflate_p2_i16": [
+   25251989,
+   40901106,
+   2700404
+  ],
+  "cli read_deflate_p3_f32": [
+   45593876,
+   74091829,
+   2700400
+  ],
+  "cli read_deflate_u8": [
+   16046795,
+   27219850,
+   2700402
+  ],
+  "cli read_jpeg_u8": [
+   17137520,
+   28697344,
+   2700396
+  ],
+  "cli read_jxl_u8": [
+   73374288,
+   107508303,
+   2700394
+  ],
+  "cli read_lerc_f32": [
+   36143392,
+   62587048,
+   2700388
+  ],
+  "cli read_lzw_u8": [
+   16010984,
+   28089982,
+   2700394
+  ],
+  "cli read_none_u8": [
+   15270646,
+   26617272,
+   2700386
+  ],
+  "cli read_packbits_u8": [
+   16971086,
+   28631313,
+   2700404
+  ],
+  "cli read_webp_rgb": [
+   110044595,
+   147006141,
+   2700388
+  ],
+  "cli read_zstd_u8": [
+   16327851,
+   27680587,
+   2700396
+  ],
+  "cli resample": [
+   43466057,
+   67774424,
+   5445375
+  ],
+  "cli sieve": [
+   15751529,
+   27732488,
+   2702828
+  ],
+  "cli simplify": [
+   124304485,
+   184542606,
+   6091004
+  ],
+  "cli warp_bilinear": [
+   152654507,
+   215168614,
+   3051550
+  ],
+  "cli warp_cubic": [
+   217318681,
+   296935796,
+   3051547
+  ],
+  "cli warp_near": [
+   51567263,
+   80668274,
+   3023122
+  ],
+  "cli write_deflate_p2_i16": [
+   80985723,
+   119068619,
+   2702117
+  ],
+  "cli write_deflate_p3_f32": [
+   116222055,
+   172310584,
+   3025326
+  ],
+  "cli write_deflate_u8": [
+   31869893,
+   47457586,
+   2701295
+  ],
+  "cli write_jpeg_u8": [
+   17785738,
+   29842305,
+   2701286
+  ],
+  "cli write_jxl_u8": [
+   155480513,
+   195616213,
+   2701283
+  ],
+  "cli write_lerc_f32": [
+   83328057,
+   128658881,
+   2701278
+  ],
+  "cli write_lzw_u8": [
+   20368976,
+   34087126,
+   2701283
+  ],
+  "cli write_packbits_u8": [
+   17765287,
+   29047943,
+   2701298
+  ],
+  "cli write_webp_rgb": [
+   243877912,
+   314265492,
+   2701734
+  ],
+  "cli write_zstd_u8": [
+   20254536,
+   34510255,
+   2701286
+  ],
+  "cli zarr_read": [
+   13690894,
+   29454592,
+   2700390
+  ],
+  "cli zarr_window": [
+   10203229,
+   19149480,
+   2700758
+  ],
+  "cli zarr_write": [
+   12291252,
+   24038564,
+   2700381
+  ],
+  "cli zonal_stats": [
+   91221495,
+   137721404,
+   6906785
+  ],
+  "dem_f32 hillshade": [
+   52701961,
+   68234491,
+   5242880
+  ],
+  "dem_f32 slope": [
+   53923466,
+   73840121,
+   4196872
+  ],
+  "read_geotiff_f32 deflate_predictor3": [
+   129559009,
+   183428762,
+   4806331
+  ],
+  "warp_f32 half_pixel_shift_near": [
+   331317195,
+   495828205,
+   13699327
+  ],
+  "warp_f32 reproject_bilinear": [
+   1363830714,
+   1879929262,
+   14298584
+  ],
+  "warp_f32 reproject_cubic": [
+   1747512355,
+   2365865565,
+   14298584
+  ],
+  "warp_f32 reproject_near": [
+   314027181,
+   473204936,
+   14185280
+  ],
+  "warp_f32 reproject_near_gdal_grid": [
+   287755362,
+   433637470,
+   14178607
+  ],
+  "zonal_stats_f32 octagons": [
+   123518794,
+   172504659,
+   6434721
+  ]
+ }
+}
