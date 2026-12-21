@@ -38,6 +38,12 @@ NULL
 }
 
 
+`tr_contour_impl` <- function(`r`, `band`, `interval`, `offset`, `exp_base`, `levels`, `nodata`, `ignore_nodata`, `with_z`, `field_name`, `polygons`, `min_field_name`, `max_field_name`, `layer_name`) {
+  `r` <- .savvy_extract_ptr(`r`, "terrio::TrRast")
+  .savvy_wrap_TrVect(.Call(savvy_tr_contour_impl__impl, `r`, `band`, `interval`, `offset`, `exp_base`, `levels`, `nodata`, `ignore_nodata`, `with_z`, `field_name`, `polygons`, `min_field_name`, `max_field_name`, `layer_name`))
+}
+
+
 `tr_crop_bbox_impl` <- function(`r`, `ext`) {
   `r` <- .savvy_extract_ptr(`r`, "terrio::TrRast")
   .savvy_wrap_TrRast(.Call(savvy_tr_crop_bbox_impl__impl, `r`, `ext`))
@@ -82,6 +88,11 @@ NULL
 }
 
 
+`tr_open_bytes_impl` <- function(`raw`, `filename`, `lazy`) {
+  .Call(savvy_tr_open_bytes_impl__impl, `raw`, `filename`, `lazy`)
+}
+
+
 `tr_parse_crs_impl` <- function(`crs`) {
   .Call(savvy_tr_parse_crs_impl__impl, `crs`)
 }
@@ -92,8 +103,26 @@ NULL
 }
 
 
+`tr_rasterize_impl` <- function(`v`, `burn`, `attribute`, `where_clause`, `res`, `extent`, `size`, `target_aligned_pixels`, `datatype`, `init`, `nodata`, `all_touched`, `add`, `crs`, `like` = NULL, `background` = NULL) {
+  `v` <- .savvy_extract_ptr(`v`, "terrio::TrVect")
+  `like` <- .savvy_extract_ptr(`like`, "terrio::TrRast")
+  `background` <- .savvy_extract_ptr(`background`, "terrio::TrRast")
+  .savvy_wrap_TrRast(.Call(savvy_tr_rasterize_impl__impl, `v`, `burn`, `attribute`, `where_clause`, `res`, `extent`, `size`, `target_aligned_pixels`, `datatype`, `init`, `nodata`, `all_touched`, `add`, `crs`, `like`, `background`))
+}
+
+
 `tr_threads_impl` <- function(`n`) {
   .Call(savvy_tr_threads_impl__impl, `n`)
+}
+
+
+`tr_validate_cog_bytes_impl` <- function(`raw`, `strict`, `profile`, `has_full_check`, `full_check`) {
+  .Call(savvy_tr_validate_cog_bytes_impl__impl, `raw`, `strict`, `profile`, `has_full_check`, `full_check`)
+}
+
+
+`tr_validate_cog_path_impl` <- function(`path`, `strict`, `profile`, `has_full_check`, `full_check`) {
+  .Call(savvy_tr_validate_cog_path_impl__impl, `path`, `strict`, `profile`, `has_full_check`, `full_check`)
 }
 
 
@@ -167,6 +196,12 @@ NULL
   }
 }
 
+`TrRast_info_text` <- function(self) {
+  function() {
+    .Call(savvy_TrRast_info_text__impl, `self`)
+  }
+}
+
 `TrRast_is_lazy` <- function(self) {
   function() {
     .Call(savvy_TrRast_is_lazy__impl, `self`)
@@ -188,6 +223,12 @@ NULL
 `TrRast_res` <- function(self) {
   function() {
     .Call(savvy_TrRast_res__impl, `self`)
+  }
+}
+
+`TrRast_to_bytes` <- function(self) {
+  function(`filename`, `driver`, `compress`, `cog`, `tile_size`, `overviews`, `co_keys`, `co_vals`) {
+    .Call(savvy_TrRast_to_bytes__impl, `self`, `filename`, `driver`, `compress`, `cog`, `tile_size`, `overviews`, `co_keys`, `co_vals`)
   }
 }
 
@@ -225,10 +266,12 @@ NULL
   e$`driver_name` <- `TrRast_driver_name`(ptr)
   e$`extent` <- `TrRast_extent`(ptr)
   e$`info_json` <- `TrRast_info_json`(ptr)
+  e$`info_text` <- `TrRast_info_text`(ptr)
   e$`is_lazy` <- `TrRast_is_lazy`(ptr)
   e$`overviews` <- `TrRast_overviews`(ptr)
   e$`read_window` <- `TrRast_read_window`(ptr)
   e$`res` <- `TrRast_res`(ptr)
+  e$`to_bytes` <- `TrRast_to_bytes`(ptr)
   e$`values` <- `TrRast_values`(ptr)
   e$`with_band_names` <- `TrRast_with_band_names`(ptr)
   e$`with_crs` <- `TrRast_with_crs`(ptr)
@@ -320,6 +363,12 @@ class(`TrRast`) <- c("terrio::TrRast__bundle", "savvy_terrio__sealed")
   }
 }
 
+`TrVect_info_text` <- function(self) {
+  function() {
+    .Call(savvy_TrVect_info_text__impl, `self`)
+  }
+}
+
 `TrVect_layer_names` <- function(self) {
   function() {
     .Call(savvy_TrVect_layer_names__impl, `self`)
@@ -335,6 +384,18 @@ class(`TrRast`) <- c("terrio::TrRast__bundle", "savvy_terrio__sealed")
 `TrVect_subset_rows` <- function(self) {
   function(`indices_1based`) {
     .savvy_wrap_TrVect(.Call(savvy_TrVect_subset_rows__impl, `self`, `indices_1based`))
+  }
+}
+
+`TrVect_to_bytes` <- function(self) {
+  function(`filename`, `driver`, `co_keys`, `co_vals`, `all_layers`) {
+    .Call(savvy_TrVect_to_bytes__impl, `self`, `filename`, `driver`, `co_keys`, `co_vals`, `all_layers`)
+  }
+}
+
+`TrVect_to_crs` <- function(self) {
+  function(`crs`) {
+    .savvy_wrap_TrVect(.Call(savvy_TrVect_to_crs__impl, `self`, `crs`))
   }
 }
 
@@ -380,9 +441,12 @@ class(`TrRast`) <- c("terrio::TrRast__bundle", "savvy_terrio__sealed")
   e$`field_names` <- `TrVect_field_names`(ptr)
   e$`geom_type` <- `TrVect_geom_type`(ptr)
   e$`info_json` <- `TrVect_info_json`(ptr)
+  e$`info_text` <- `TrVect_info_text`(ptr)
   e$`layer_names` <- `TrVect_layer_names`(ptr)
   e$`subset_cols` <- `TrVect_subset_cols`(ptr)
   e$`subset_rows` <- `TrVect_subset_rows`(ptr)
+  e$`to_bytes` <- `TrVect_to_bytes`(ptr)
+  e$`to_crs` <- `TrVect_to_crs`(ptr)
   e$`with_active_layer` <- `TrVect_with_active_layer`(ptr)
   e$`with_crs` <- `TrVect_with_crs`(ptr)
   e$`wkb_list` <- `TrVect_wkb_list`(ptr)
@@ -426,3 +490,4 @@ class(`TrVect`) <- c("terrio::TrVect__bundle", "savvy_terrio__sealed")
 `print.terrio::TrVect__bundle` <- function(x, ...) {
   cat('terrio::TrVect\n')
 }
+

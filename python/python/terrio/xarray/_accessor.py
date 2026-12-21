@@ -1676,7 +1676,8 @@ class TerrioArray(XRasterBase):
             drop: Crop to the geometries' extent.
             invert: Keep the pixels outside the geometries instead.
             from_disk: Read only the geometries' window from the file (arrays opened with
-                `open_rasterio`).
+                `open_rasterio`). An array read through a `WarpedVRT` has no file of its own: it
+                is clipped from the array instead.
 
         Returns:
             xarray.DataArray: The clipped array.
@@ -1855,6 +1856,8 @@ class TerrioArray(XRasterBase):
         Returns:
             xarray.DataArray | None: The clipped array, or None when the file is not known.
         """
+        if self._source is not None and self._source.warped is not None:
+            return None  # no file to mask: the clip reads the warped array in memory
         if self._source is None or self._source.overview is not None:
             warnings.warn("File object not available, clipping in-memory.", stacklevel=3)
             return None
@@ -2709,6 +2712,16 @@ class TerrioDataset(XRasterBase):
                 "All nodata values must be the same when exporting to raster. "
                 f"Current values: {nodatavals}"
             )
+        # The variables are the bands: named so in a Zarr store, or as xarray's `to_array` names
+        # them when the dataset has a `band` already. Renamed first: the accessor's settings below
+        # would not follow a renamed array.
+        free = [
+            n
+            for n in ("band", "variable")
+            if n not in data_array.dims and n not in data_array.coords
+        ]
+        if free:
+            data_array = data_array.rename({variable_dim: free[0]})
         if self.crs is not None:
             data_array.terrio.write_crs(self.crs, inplace=True)
         data_array.terrio.set_spatial_dims(x_dim=self.x_dim, y_dim=self.y_dim, inplace=True)
