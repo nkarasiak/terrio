@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       cells:
-        description: "Cells to run (space-separated: t1 t2 t3 t5 t6), empty for all"
+        description: "Cells to run (space-separated: t1 t2 t3 t5 t6 t7), empty for all"
         required: false
         type: string
 
@@ -37,7 +37,7 @@ jobs:
         with:
           environment-name: perf
           # As perf-matrix.yml: GDAL 3.13.3 and the readers the harness compares with.
-          create-args: python=3.12 gdal=3.13.3 libgdal-core=3.13.3 libgdal-arrow-parquet pyogrio pyarrow zarr>=3 numpy>=1.21 affine>=2.3 pip maturin
+          create-args: python=3.12 gdal=3.13.3 libgdal-core=3.13.3 libgdal-arrow-parquet pyogrio pyarrow zarr>=3 numpy>=1.21 affine>=2.3 xarray dask-core shapely pip maturin
           cache-environment: true
       - uses: Swatinem/rust-cache@v2
         with:
@@ -52,7 +52,7 @@ jobs:
         if: steps.fixtures.outputs.cache-hit != 'true'
         shell: micromamba-shell {0}
         run: |
-          for f in geotiff zarr zarr-convert warp warped-vrt flatgeobuf; do
+          for f in geotiff zarr zarr-convert warp warped-vrt flatgeobuf stac-cube; do
             start=$(date +%s)
             python scripts/perf_matrix.py fixtures --format "$f" --dir "$RUNNER_TEMP/matrix"
             echo "$f fixtures: $(( $(date +%s) - start )) s"
@@ -77,9 +77,9 @@ jobs:
           mkdir -p out
           cell() {
             name=$1; shift
-            case " ${CELLS:-t1 t2 t3 t5 t6} " in *" ${name%[ab]} "*) ;; *) return 0 ;; esac
+            case " ${CELLS:-t1 t2 t3 t5 t6 t7} " in *" ${name%[ab]} "*) ;; *) return 0 ;; esac
             start=$(date +%s)
-            python scripts/perf_matrix.py run "$@" --threads "$threads" --samples 3 --dir "$RUNNER_TEMP/matrix" \
+            python scripts/perf_matrix.py run --samples 3 "$@" --threads "$threads" --dir "$RUNNER_TEMP/matrix" \
               --out "out/$name.jsonl" > "out/$name.log" 2>&1 || { tail -n 20 "out/$name.log"; exit 1; }
             echo "$name: $(( $(date +%s) - start )) s"
           }
@@ -90,6 +90,10 @@ jobs:
           cell t5a --format warped-vrt --access tiles threads4
           cell t5b --format warp --access bilinear
           cell t6 --format flatgeobuf --only poly_index --access full
+          # The delay of a server near the data, and of a far one. One sample of the second: it waits
+          # for most of its time, which is the same from run to run.
+          cell t7a --format stac-cube --latency-ms 30
+          cell t7b --format stac-cube --latency-ms 500 --samples 1
       - name: Summary
         if: always()
         run: |

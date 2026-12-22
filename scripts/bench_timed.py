@@ -22,8 +22,9 @@ SCHEMA = 1
 
 
 def rows(out):
-    """The results in `out/<cell>.jsonl`: {key: [terrio s, GDAL s, terrio / GDAL]}, None where a
-    tool failed, and the machine of the first file."""
+    """The results in `out/<cell>.jsonl`: {key: [terrio s, GDAL s, terrio / GDAL, terrio's counts]},
+    None where a tool failed, and the machine of the first file. The counts are of a read over HTTP
+    only, and None otherwise: requests, bytes received and peak memory in MB."""
     cells, machine = {}, {}
     for path in sorted(Path(out).glob("*.jsonl")):
         cell = path.stem
@@ -34,7 +35,9 @@ def rows(out):
                 continue
             seconds = lambda tool: r[tool]["total_s"] if isinstance(r.get(tool), dict) else None
             key = f"{cell} {r['format']} {r['fixture']} {r['access']} {r['source']}"
-            cells[key] = [seconds("terrio"), seconds("gdal"), r.get("time_ratio")]
+            t = r.get("terrio")
+            counts = [t["requests"], t["read_bytes"], round(t["rss_mb"])] if isinstance(t, dict) and "requests" in t else None
+            cells[key] = [seconds("terrio"), seconds("gdal"), r.get("time_ratio"), counts]
     return cells, machine
 
 

@@ -227,7 +227,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   <h2 style="margin-top: 22px">Timed against GDAL</h2>
   <p class="sub">Wall time of terrio and GDAL 3.13.3 on one GitHub runner, for operations whose gains come from
     threads, which Valgrind runs one at a time. The figure is terrio's time over GDAL's in the same run (below 1:
-    terrio is faster), which leaves out most of the runner's speed. Shown only: shared runners move these by more
+    terrio is faster), which leaves out most of the runner's speed. Requests, bytes and memory are terrio's, of the
+    reads over HTTP. The cells t7a and t7b are one time series of remote images, from a server that answers after
+    30 ms and after 500 ms. Shown only: shared runners move these by more
     than the thresholds above, so no change here opens an issue.</p>
   <div id="timed" class="panel" style="overflow-x: auto">Loading…</div>
 
@@ -259,9 +261,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
     if (!runs.length) { out.append("No timed run yet."); return; }
     const last = runs[runs.length - 1];
     const table = el("table"), head = el("tr");
-    for (const h of ["cell", "operation", "access", "source", "terrio", "GDAL", "terrio / GDAL", "range", "runs"]) head.append(el("th", null, h));
+    for (const h of ["cell", "operation", "access", "source", "terrio", "GDAL", "terrio / GDAL", "range", "runs", "requests", "received", "peak memory"]) head.append(el("th", null, h));
     table.append(head);
-    for (const [key, [t, g, r]] of Object.entries(last.cells)) {
+    // Runs recorded before the counts were have three values a cell.
+    for (const [key, [t, g, r, counts]] of Object.entries(last.cells)) {
       const [cell, format, fixture, access, source] = key.split(" ");
       const seen = runs.map((run) => run.cells[key]).filter((c) => c && c[2] != null).map((c) => c[2]);
       const tr = el("tr");
@@ -271,6 +274,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
       if (r != null && r > 1) ratio.className = "slower";
       tr.append(ratio, el("td", null, seen.length > 1 ? `${x(Math.min(...seen))} to ${x(Math.max(...seen))}` : "–"),
         el("td", null, String(seen.length)));
+      const [requests, bytes, memory] = counts || [];
+      tr.append(el("td", null, requests == null ? "–" : String(Math.round(requests))),
+        el("td", null, bytes == null ? "–" : `${(bytes / 1e6).toFixed(1)} MB`), el("td", null, memory == null ? "–" : `${memory} MB`));
       table.append(tr);
     }
     out.append(table);
