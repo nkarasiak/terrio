@@ -40,10 +40,19 @@ def test_a_run_is_recorded_by_cell_and_a_failed_tool_is_none(tmp_path):
     rec = json.loads(path.read_text())
     assert rec["cpu"] == "AMD EPYC 9V74 80-Core Processor" and rec["threads"] == 4 and rec["url"] == "https://run"
     assert rec["cells"] == {
-        "t1 geotiff-write u16 gtiff local": [0.2, 0.4, 0.5],
-        "t1 geotiff-write u16 cog local": [None, 0.4, None],
-        "t2 geotiff-write z full http": [0.1, 0.5, 0.2],
+        "t1 geotiff-write u16 gtiff local": [0.2, 0.4, 0.5, None],
+        "t1 geotiff-write u16 cog local": [None, 0.4, None, None],
+        "t2 geotiff-write z full http": [0.1, 0.5, 0.2, None],
     }
+
+
+def test_the_counts_of_a_remote_read_are_kept(tmp_path):
+    out = tmp_path / "out"
+    remote = result("u16_6dates", "zonal", "http")
+    remote["terrio"] |= {"requests": 95, "read_bytes": 34_000_000, "rss_mb": 298.7}
+    write(out, "t7a", [remote])
+    cells, _ = bt.rows(out)
+    assert cells == {"t7a geotiff-write u16_6dates zonal http": [0.2, 0.4, 0.5, [95, 34_000_000, 299]]}
 
 
 def test_two_runs_of_one_commit_are_both_kept_oldest_first(tmp_path):
