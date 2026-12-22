@@ -12,10 +12,19 @@ This package is experimental and its API may change before the first release.
 - Read and write rasters (`tr_raster()`, `tr_write()`), including Cloud Optimized
   GeoTIFF, with lazy window reads (`tr_read_window()`) and overviews.
 - Read and write vectors (`tr_vector()`): GeoPackage, FlatGeobuf, GeoJSON,
-  Shapefile and the other formats `terrio` supports by default.
+  Shapefile, GeoParquet and the other formats `terrio` supports by default.
+- Open, lazily slice/transpose, and convert multidimensional scientific datasets
+  (`tr_multidim()`, `tr_isel()`, `tr_slice()`) across Zarr v2/v3, GeoZarr, NetCDF,
+  and HDF5.
+- Read remote HTTP(S) and cloud object storage (`s3://`, `gs://`, `az://`)
+  datasets lazily by byte range across COG, GeoParquet, FlatGeobuf, Zarr, and
+  PMTiles, with network statistics, `/vsicurl/` cache control, and prefix-scoped
+  HTTP options (`tr_network_stats()`, `tr_set_path_specific_option()`).
+- Exchange vector layers via GeoArrow C Data Streams and Arrow IPC
+  (`tr_to_arrow()`, `tr_from_arrow()`).
 - Reproject (`tr_warp()`, `tr_transform_points()`), crop and mask
-  (`tr_clip()`), zonal statistics (`tr_zonal_stats()`) and terrain products
-  (`tr_dem()`).
+  (`tr_clip()`), sample pixel values (`tr_sample()`), zonal statistics
+  (`tr_zonal_stats()`) and terrain products (`tr_dem()`).
 - Convert to and from `terra` and `sf` (`as_terra()`, `as_sf()`, `as_terrio()`).
 
 ## Installation
@@ -31,12 +40,16 @@ R CMD INSTALL r
 `install_github(subdir = "r")`, R-universe and CRAN packages are not available
 yet.
 
-The package builds the engine without its optional Cargo features except
-`zarr`, `flatgeobuf`, `tiles`, `webp`, `crs-fallback` and `vector-ops`, to keep the build small. Formats and codecs
-behind other features, such as LZMA, LERC, JPEG 2000, JPEG XL and AVIF
-compression, NetCDF/HDF5, GRIB, Parquet, point clouds and remote (HTTP/S3)
-reads, give a "built without the ... feature" error. To include some, name
-the engine's features in `SAVVY_FEATURES` when installing, for example
+The package builds the engine with `parquet`, `remote` (on native builds), `zarr`,
+`netcdf-hdf5`, `flatgeobuf`, `tiles`, `webp`, `crs-fallback` and `vector-ops`,
+keeping the build self-contained. Enabling `remote` also compiles the PROJ
+datum-grid transport, which stays off by default unless `TERRIO_NETWORK=ON` or
+`PROJ_NETWORK=ON` is set; saving a URL-backed object with `saveRDS()` keeps the
+source URL verbatim (including query-string credentials) for `readRDS()`.
+Formats and codecs behind other optional
+features, such as LZMA, LERC, JPEG 2000, JPEG XL and AVIF compression, GRIB, and
+point clouds, give a "built without the ... feature" error. To include
+some, name the engine's features in `SAVVY_FEATURES` when installing, for example
 `SAVVY_FEATURES=terrio/lzma,terrio/lerc R CMD INSTALL r`.
 
 ## Quick start

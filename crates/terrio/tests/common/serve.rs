@@ -13,7 +13,8 @@ use std::time::{Duration, Instant};
 pub type Log = Arc<Mutex<Vec<(Instant, Instant)>>>;
 
 /// Serves the files of `root` on a local port, with range requests. Returns the base URL, the
-/// requests answered and the body bytes sent. A file's `ETag` is its length, and its date its year.
+/// requests answered and the body bytes sent. A file's `ETag` is its length, and its date its year;
+/// a file next to a `<name>.denied` is answered 403.
 #[allow(dead_code)]
 pub fn serve(root: PathBuf) -> (String, Arc<AtomicU64>, Arc<AtomicU64>) {
     let (url, requests, sent, _) = serve_slow(root, Duration::ZERO);
@@ -91,6 +92,10 @@ fn answer(
         return format!("HTTP/1.1 302 Found\r\nLocation: {to}/{rest}\r\nContent-Length: 0\r\n\r\n").into_bytes();
     }
     let path = root.join(name);
+    // A file next to a `<name>.denied` is refused, as a server refuses a reader without access.
+    if root.join(format!("{name}.denied")).exists() {
+        return b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".to_vec();
+    }
     let Ok(data) = std::fs::read(&path) else {
         return b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec();
     };

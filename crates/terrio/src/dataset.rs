@@ -2018,7 +2018,7 @@ fn wbvector_fallback_allowed() -> bool {
 
 /// Whether the option `key` is `YES` (or `TRUE`, `ON`, `1`), see [`crate::config`].
 fn option_enabled(key: &str) -> bool {
-    crate::config::get(key).is_some_and(|v| matches!(v.trim().to_ascii_uppercase().as_str(), "YES" | "TRUE" | "ON" | "1"))
+    crate::config::get(key).is_some_and(|v| crate::config::is_yes(v.trim()))
 }
 
 fn read_legacy_raster(path: &str, driver: RasterDriver, fallback_ascii: bool) -> Result<Raster> {
@@ -2214,7 +2214,16 @@ pub(crate) fn select_layers(layers: Vec<Layer>, path: &str, options: &VectorOpen
 /// Missing requests use one diagnostic across readers and operations. Unlike GDAL 3.13.3,
 /// Terrio also accepts this file-stem alias. SQLite table lookup remains case-insensitive.
 pub(crate) fn layer_selection(requested: &[String], available: &[&str], path: Option<&str>, ignore_case: bool) -> Result<Vec<bool>> {
-    let stem = path.and_then(|p| Path::new(p).file_stem()).and_then(|s| s.to_str()).filter(|s| !s.is_empty());
+    // A remote file's name, as a download names it: without its query or fragment (a signed query may
+    // hold a `/`). A location with no file name (a trailing `/`) keeps the path.
+    let name = path.map(|p| {
+        let location = crate::vfs::Location::parse(p);
+        match location.file_name() {
+            n if !location.is_local_backed() && !n.is_empty() => n,
+            _ => p.to_string(),
+        }
+    });
+    let stem = name.as_deref().and_then(|p| Path::new(p).file_stem()).and_then(|s| s.to_str()).filter(|s| !s.is_empty());
     let matches = |layer: &str, name: &str| {
         layer == name || (ignore_case && layer.eq_ignore_ascii_case(name)) || (available.len() == 1 && stem == Some(name))
     };
@@ -2423,12 +2432,17 @@ impl BigTiffPolicy {
     /// The policy of a `BIGTIFF` value, case-insensitive; `None` for other values (which GDAL
     /// warns about and reads as `YES`, unless they mean no).
     pub fn parse(value: &str) -> Option<Self> {
-        Some(match value.trim().to_ascii_uppercase().as_str() {
+        let value = value.trim();
+        Some(match value.to_ascii_uppercase().as_str() {
             "IF_NEEDED" => Self::IfNeeded,
             "IF_SAFER" => Self::IfSafer,
-            "YES" | "TRUE" | "ON" | "1" => Self::Yes,
-            "NO" | "FALSE" | "OFF" | "0" => Self::No,
-            _ => return None,
+            _ => {
+                if crate::config::parse_bool(value)? {
+                    Self::Yes
+                } else {
+                    Self::No
+                }
+            }
         })
     }
 
@@ -2564,14 +2578,43 @@ pub fn write_raster_dataset(ds: &RasterDataset, path: &str, options: &RasterWrit
     if tiff && (pam || has_categories || band1_ct.is_some()) {
         refuse_remote_sidecar(path)?;
     }
+    // A GeoTIFF or COG written over a file replaces its `.aux.xml` sidecar too (GDAL deletes it);
+    // one beside no file is kept and updated.
+    let replacing = tiff && Path::new(path).exists();
+    // Over a file, it is written to a temporary file beside it and renamed over it with the
+    // sidecar, so that a write that fails leaves both (see `gtiff_update::stage_existing`).
+    let staged = if tiff { crate::drivers::gtiff_update::stage_existing(path)? } else { None };
+    if let Some(staged) = staged {
+        // The temporary name tells no format.
+        let options = RasterWriteOptions { driver, ..options };
+        let temporary = staged.path().to_str().unwrap_or(path);
+        write_raster_with_nodata(&ds.raster, tag, &resolved_band_nodata, ds.complex, temporary, &options, Some(&values))?;
+        let nodata_pam = pam.then_some(values.as_slice());
+        let xml = if pam || has_categories || band1_ct.is_some() {
+            let old = crate::drivers::common::read_pam_bytes(Path::new(&format!("{path}.aux.xml")), true)?;
+            Some(crate::drivers::common::band_pam_xml(&old, nodata_pam, Some(&options.band_metadata), band1_ct)?)
+        } else {
+            None
+        };
+        crate::drivers::gtiff_update::persist_with_sidecar(staged, path, xml.as_deref())?;
+        if xml.is_none() {
+            let _ = std::fs::remove_file(format!("{path}.aux.xml"));
+        }
+        if !options.keep_mask_sidecar {
+            remove_stale_mask(path);
+        }
+        return Ok(());
+    }
     write_raster_with_nodata(&ds.raster, tag, &resolved_band_nodata, ds.complex, path, &options, Some(&values))?;
     if tiff {
         let mut aux = std::ffi::OsString::from(path);
         aux.push(".aux.xml");
-        let exists = crate::memfs::exists(Path::new(&aux));
-        if pam || exists || has_categories || band1_ct.is_some() {
-            let nodata_pam = (pam || exists).then_some(values.as_slice());
-            crate::drivers::common::write_band_pam(Path::new(path), nodata_pam, Some(&options.band_metadata), band1_ct)?;
+        let orphan = !replacing && crate::memfs::exists(Path::new(&aux));
+        if pam || orphan || has_categories || band1_ct.is_some() {
+            let nodata_pam = (pam || orphan).then_some(values.as_slice());
+            crate::drivers::common::write_band_pam(Path::new(path), nodata_pam, Some(&options.band_metadata), band1_ct, replacing)?;
+        } else if replacing {
+            let _ = std::fs::remove_file(&aux);
         }
     }
     Ok(())
@@ -4038,6 +4081,23 @@ mod tests {
     }
 
     #[test]
+    fn layer_selection_names_a_remote_file_without_its_query() {
+        let select = |name: &str, path: &str| super::layer_selection(&[name.to_string()], &["pts"], Some(path), false).is_ok();
+        for path in [
+            "https://h/data.gpkg",
+            "https://h/data.gpkg?v=1.2",
+            "https://h/data.gpkg?sig=a/y#p",
+            "https://h/data.zip?sig=a/y",
+            "https://h/data.gdb/",
+        ] {
+            assert!(select("data", path), "{path}");
+        }
+        // A local name keeps its `?` and `#`.
+        assert!(select("data#1", "dir/data#1.gpkg") && select("data?1", "dir/data?1.gpkg"));
+        assert!(!select("data", "https://h/other.gpkg?sig=a/data"));
+    }
+
+    #[test]
     fn layer_selection_preserves_order_and_rejects_aliases_for_multiple_layers() {
         let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let available = ["roads", "rivers"];
@@ -4514,6 +4574,36 @@ mod tests {
                 assert!(error.contains(shown) && !error.contains("FAKE-TOKEN"), "{entry}('{name}'): {error}");
             }
         }
+    }
+
+    #[test]
+    fn boolean_option_words_parse_as_gdal_words() {
+        use super::BigTiffPolicy::*;
+        // BIGTIFF: trimmed and case-insensitive; an unknown word is `None`.
+        for (value, policy) in [
+            (" if_needed ", Some(IfNeeded)),
+            ("IF_SAFER", Some(IfSafer)),
+            ("yes", Some(Yes)),
+            (" On ", Some(Yes)),
+            ("1", Some(Yes)),
+            ("TRUE", Some(Yes)),
+            ("no", Some(No)),
+            (" off", Some(No)),
+            ("0", Some(No)),
+            ("False", Some(No)),
+            ("", None),
+            ("maybe", None),
+            ("2", None),
+        ] {
+            assert_eq!(super::BigTiffPolicy::parse(value), policy, "BIGTIFF={value:?}");
+        }
+        // A fallback option: only a true word enables it, padded or not.
+        for (value, enabled) in [("YES", true), (" true ", true), ("On", true), ("1", true), ("NO", false), ("", false), ("maybe", false)] {
+            crate::config::with_options(&[("TERRIO_TEST_OPTION_ENABLED", value)], || {
+                assert_eq!(super::option_enabled("TERRIO_TEST_OPTION_ENABLED"), enabled, "{value:?}");
+            });
+        }
+        assert!(!super::option_enabled("TERRIO_TEST_OPTION_ENABLED"));
     }
 }
 

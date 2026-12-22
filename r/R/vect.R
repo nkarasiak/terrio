@@ -11,6 +11,8 @@
     filter_bbox = numeric(),
     skip = 0L,
     max_features = -1L,
+    open_opt_keys = character(),
+    open_opt_vals = character(),
     crs_overrides = list()) {
   env <- new.env(parent = emptyenv())
   env$handle <- handle
@@ -22,6 +24,8 @@
   env$filter_bbox <- filter_bbox
   env$skip <- as.integer(skip)[1L]
   env$max_features <- as.integer(max_features)[1L]
+  env$open_opt_keys <- as.character(open_opt_keys)
+  env$open_opt_vals <- as.character(open_opt_vals)
   env$crs_overrides <- crs_overrides
   class(env) <- "terrio_vect"
   env
@@ -45,6 +49,8 @@
     filter_bbox = x$filter_bbox %||% numeric(),
     skip = x$skip %||% 0L,
     max_features = x$max_features %||% -1L,
+    open_opt_keys = x$open_opt_keys %||% character(),
+    open_opt_vals = x$open_opt_vals %||% character(),
     crs_overrides = crs_overrides
   )
 }
@@ -59,14 +65,16 @@
     bb <- as.double(x$filter_bbox %||% numeric())
     sk <- as.integer(x$skip %||% 0L)[1L]
     mf <- as.integer(x$max_features %||% -1L)[1L]
+    oo_keys <- as.character(x$open_opt_keys %||% character())
+    oo_vals <- as.character(x$open_opt_vals %||% character())
     if (!is.null(x$raw) && is.raw(x$raw)) {
-      h <- TrVect$open_bytes(x$raw, x$raw_name %||% "rehydrated.fgb", olyr, bb, sk, mf)
+      h <- TrVect$open_bytes(x$raw, x$raw_name %||% "rehydrated.fgb", olyr, bb, sk, mf, oo_keys, oo_vals)
     } else if (!is.null(x$path) && nzchar(x$path) && file.exists(x$path)) {
-      h <- TrVect$open_path(x$path, olyr, bb, sk, mf)
+      h <- TrVect$open_path(x$path, olyr, bb, sk, mf, oo_keys, oo_vals)
     } else if (!is.null(x$path) && nzchar(x$path)) {
       # Core opens subdataset strings such as ZARR:"store.zarr":/arr, which file.exists() misses.
-      h <- tryCatch(TrVect$open_path(x$path, olyr, bb, sk, mf), error = function(e) {
-        stop(sprintf("Can't reopen this vector's source '%s' after `readRDS()`: %s", x$path, conditionMessage(e)), call. = FALSE)
+      h <- tryCatch(TrVect$open_path(x$path, olyr, bb, sk, mf, oo_keys, oo_vals), error = function(e) {
+        stop(sprintf("Can't reopen this vector's source '%s' after `readRDS()`: %s", .redact_url_query(x$path), conditionMessage(e)), call. = FALSE)
       })
     } else {
       stop(
@@ -121,12 +129,15 @@
 #'
 #' Opens vector datasets (`FlatGeobuf`, `GeoPackage`, `GeoJSON`, `GeoJSONSeq`,
 #' `TopoJSON`, `Shapefile`, `KML`/`KMZ`, `GML`, `GPX`, `CSV`, `MapInfo`,
-#' `CityJSON`, `PMTiles`, `MBTiles`), parses WKT/GeoJSON strings, or converts `sf` and
-#' coordinate `data.frame` objects.
+#' `CityJSON`, `PMTiles`, `MBTiles`, `Parquet` / `GeoParquet`), parses WKT/GeoJSON
+#' strings, or converts `sf`, `nanoarrow_array_stream`, and coordinate `data.frame`
+#' objects.
 #'
-#' @param x A file path, WKT/GeoJSON text string, `raw` byte
-#'   vector, `data.frame` / `matrix` of `(x, y)` coordinates, `sf`/`sfc`,
-#'   'wk' vector (`wk::wkb()`, `wk::wkt()`, `wk::xy()`, ...), or `SpatVector`.
+#' @param x A file path, remote URL (on native builds with the `remote`
+#'   feature enabled), WKT/GeoJSON text string, `raw` byte vector,
+#'   `data.frame` / `matrix` of `(x, y)` coordinates, `sf`/`sfc`,
+#'   'wk' vector (`wk::wkb()`, `wk::wkt()`, `wk::xy()`, ...),
+#'   `nanoarrow_array_stream`, or `SpatVector`.
 #' @param layer Optional layer name for multi-layer containers (`GeoPackage`,
 #'   `KML`, `PMTiles`).
 #' @param ext Optional spatial filter extent: a named numeric
@@ -134,19 +145,34 @@
 #'   `sf::st_bbox()` or `terrio_bounds`, in the layer's CRS. Unnamed numerics are
 #'   an error.
 #' @param crs Coordinate reference system string when constructing from text,
-#'   WKB, or coordinates. For `sf`, `sfc`, 'wk' and `SpatVector` input it replaces
-#'   the object's own CRS. It is an error for a file or raw bytes.
+#'   WKB, or coordinates. For `sf`, `sfc`, 'wk', `nanoarrow_array_stream`, and
+#'   `SpatVector` input it replaces the object's own CRS. It is an error for a
+#'   file, URL or raw bytes.
 #' @param skip Number of initial features to skip (`0L` default).
 #' @param max_features Maximum number of features to read (`-1L` for all).
-#'   `ext`, `skip` and `max_features` apply when reading a file or raw bytes;
-#'   they are an error for other input.
+#'   `ext`, `skip`, `max_features` and `open_options` apply when reading a file,
+#'   URL or raw bytes; they are an error for other input.
 #' @param geom_cols Character vector of length 2 naming coordinate columns when
 #'   `x` is a point `data.frame` (defaults to auto-detecting `x`/`y` or
 #'   `lon`/`lat`).
 #' @param attrs Optional `data.frame` of feature attributes when `x` is a
-#'   character vector of WKT geometries or a 'wk' vector.
+#'   character vector of WKT geometries or a 'wk' vector. `bit64::integer64`
+#'   columns are stored as 64-bit integer fields; when reading attributes
+#'   with `as.data.frame()`, 64-bit integer fields with values outside
+#'   `[-2^53, 2^53]` return `bit64::integer64` if optional 'bit64' is
+#'   installed (or lossless `character` when 'bit64' is absent, when
+#'   `options(terrio.use_bit64 = FALSE)` is set, or when a column contains
+#'   `-2^63`, which 'bit64' reserves for `NA_integer64_`).
 #' @param name Virtual filename hint when `x` is a `raw` vector.
-#' @return An object of class `"terrio_vect"`.
+#' @param open_options Driver open options as a named vector (coerced to
+#'   character) or `"KEY=VALUE"` strings (e.g. `c(ZOOM_LEVEL = "2", CLIP = "NO")`
+#'   for `PMTiles`/`MBTiles`, `X_POSSIBLE_NAMES`/`Y_POSSIBLE_NAMES` for `CSV`).
+#'   Applies only when reading a file, URL or raw bytes.
+#' @return An object of class `"terrio_vect"`. Saving a file- or URL-backed
+#'   vector with `saveRDS()` stores the source location and `open_options`
+#'   verbatim in plaintext (including any query-string or option credentials) so
+#'   `readRDS()` can reopen it; avoid sharing `.rds` files saved with
+#'   credential-bearing URLs or options.
 #' @export
 #' @examples
 #' poly <- tr_vector("POLYGON ((-100 18, -98 18, -98 20, -100 20, -100 18))", crs = "EPSG:4326")
@@ -161,10 +187,12 @@ tr_vector <- function(
     max_features = -1L,
     geom_cols = NULL,
     attrs = NULL,
-    name = "memory.geojson") {
+    name = "memory.geojson",
+    open_options = character()) {
+  oo <- .split_kv_options(open_options, "open_options")
   if (inherits(x, "terrio_vect")) {
-    if (!is.null(ext) || !identical(as.integer(skip)[1L], 0L) || !identical(as.integer(max_features)[1L], -1L)) {
-      stop("`ext`, `skip` and `max_features` apply only when reading a file or raw bytes.", call. = FALSE)
+    if (!is.null(ext) || !identical(as.integer(skip)[1L], 0L) || !identical(as.integer(max_features)[1L], -1L) || length(oo$keys) > 0L) {
+      stop("`ext`, `skip`, `max_features` and `open_options` apply only when reading a file, URL or raw bytes.", call. = FALSE)
     }
     if (!is.null(crs) && !identical(crs, "")) {
       stop("`crs` doesn't apply to a `terrio_vect`; set it with `tr_assign_crs()`.", call. = FALSE)
@@ -182,14 +210,19 @@ tr_vector <- function(
   if (!is.numeric(max_features) || length(max_features) != 1L || is.na(max_features) || max_features < -1 || max_features != floor(max_features)) {
     stop("`max_features` must be `-1L` (all) or a non-negative integer.", call. = FALSE)
   }
-  # Only file paths and raw bytes are read with a filter; refuse it elsewhere rather than drop it.
   is_wk <- inherits(x, c("wk_vctr", "wk_rcrd"))
-  from_memory <- is_wk || (!is.raw(x) && !(is.character(x) && length(x) == 1L && is.null(attrs) && file.exists(x[1L])))
-  if (from_memory && (!is.null(ext) || !identical(as.integer(skip)[1L], 0L) || !identical(as.integer(max_features)[1L], -1L))) {
-    stop("`ext`, `skip` and `max_features` apply only when reading a file or raw bytes.", call. = FALSE)
+  if (!is_wk && is.character(x) && length(x) == 1L && is.null(attrs) && (is.na(x[1L]) || !nzchar(trimws(x[1L])))) {
+    stop("`x` must be a non-empty file path, URL, or geometry string.", call. = FALSE)
+  }
+  # Only file paths, remote URLs and raw bytes are read with a filter; refuse it elsewhere rather than drop it.
+  is_single_dataset_str <- !is_wk && is.character(x) && length(x) == 1L && !is.na(x[1L]) &&
+    is.null(attrs) && (file.exists(x[1L]) || !isTRUE(tr_is_geometry_text_impl(x[1L])))
+  from_memory <- is_wk || (!is.raw(x) && !is_single_dataset_str)
+  if (from_memory && (!is.null(ext) || !identical(as.integer(skip)[1L], 0L) || !identical(as.integer(max_features)[1L], -1L) || length(oo$keys) > 0L)) {
+    stop("`ext`, `skip`, `max_features` and `open_options` apply only when reading a file, URL or raw bytes.", call. = FALSE)
   }
   if (!from_memory && nzchar(crs)) {
-    stop("`crs` doesn't apply to a file or raw bytes, which carry their own; set it after reading with `tr_assign_crs()`.", call. = FALSE)
+    stop("`crs` doesn't apply to a file, URL or raw bytes, which carry their own; set it after reading with `tr_assign_crs()`.", call. = FALSE)
   }
   if (is_wk) {
     return(.wk_to_terrio_vect(
@@ -197,6 +230,16 @@ tr_vector <- function(
       attrs = attrs,
       layer_name = if (nzchar(layer)) as.character(layer)[1L] else "wk",
       crs_override = if (nzchar(crs)) as.character(crs)[1L] else NULL
+    ))
+  }
+  if (inherits(x, "nanoarrow_array_stream")) {
+    if (!is.null(attrs) || !is.null(geom_cols)) {
+      stop("`attrs` and `geom_cols` do not apply to a `nanoarrow_array_stream`.", call. = FALSE)
+    }
+    return(tr_from_arrow(
+      x,
+      layer = if (nzchar(layer)) as.character(layer)[1L] else NULL,
+      crs = if (nzchar(crs)) as.character(crs)[1L] else NULL
     ))
   }
   if (inherits(x, c("sf", "sfc", "SpatVector"))) {
@@ -211,7 +254,7 @@ tr_vector <- function(
     lyr_str <- as.character(layer)[1L]
     sk_int <- as.integer(skip)[1L]
     mf_int <- as.integer(max_features)[1L]
-    h <- TrVect$open_bytes(x, nm_str, lyr_str, bbox_vec, sk_int, mf_int)
+    h <- TrVect$open_bytes(x, nm_str, lyr_str, bbox_vec, sk_int, mf_int, oo$keys, oo$vals)
     return(.new_terrio_vect(
       h,
       raw = x,
@@ -220,7 +263,9 @@ tr_vector <- function(
       active_layer = h$active_layer_name(),
       filter_bbox = bbox_vec,
       skip = sk_int,
-      max_features = mf_int
+      max_features = mf_int,
+      open_opt_keys = oo$keys,
+      open_opt_vals = oo$vals
     ))
   }
   if (is.matrix(x) && is.numeric(x) && ncol(x) >= 2L) {
@@ -257,7 +302,7 @@ tr_vector <- function(
       h <- TrVect$from_text(trimmed, lname, as.character(crs)[1L])
       return(.new_terrio_vect(h))
     }
-    norm_path <- normalizePath(src, mustWork = TRUE)
+    norm_path <- if (file.exists(src)) normalizePath(src, mustWork = TRUE) else src
     lyr_str <- as.character(layer)[1L]
     sk_int <- as.integer(skip)[1L]
     mf_int <- as.integer(max_features)[1L]
@@ -266,7 +311,9 @@ tr_vector <- function(
       lyr_str,
       bbox_vec,
       sk_int,
-      mf_int
+      mf_int,
+      oo$keys,
+      oo$vals
     )
     return(.new_terrio_vect(
       h,
@@ -275,7 +322,9 @@ tr_vector <- function(
       active_layer = h$active_layer_name(),
       filter_bbox = bbox_vec,
       skip = sk_int,
-      max_features = mf_int
+      max_features = mf_int,
+      open_opt_keys = oo$keys,
+      open_opt_vals = oo$vals
     ))
   }
   stop(sprintf("Cannot construct `terrio_vect` from object of class '%s'.", class(x)[1L]), call. = FALSE)
@@ -329,6 +378,10 @@ tr_vector <- function(
   .new_terrio_vect(h)
 }
 
+.use_bit64 <- function() {
+  isTRUE(getOption("terrio.use_bit64", TRUE)) && requireNamespace("bit64", quietly = TRUE)
+}
+
 .prepare_vect_attrs <- function(attr_df, n_geom) {
   if (ncol(attr_df) > 0L && nrow(attr_df) != n_geom) {
     stop(
@@ -351,6 +404,12 @@ tr_vector <- function(
     if (inherits(col, "Date")) {
       col_types[j] <- "date"
       cols_list[[j]] <- format(col, "%Y-%m-%d")
+    } else if (inherits(col, "integer64")) {
+      if (!is.double(col)) {
+        stop(sprintf("Invalid `integer64` attribute column '%s': expected double storage mode.", col_names[j]), call. = FALSE)
+      }
+      col_types[j] <- "integer64"
+      cols_list[[j]] <- unclass(col)
     } else if (is.integer(col)) {
       col_types[j] <- "integer"
       cols_list[[j]] <- col
@@ -387,7 +446,8 @@ tr_vector <- function(
 #' Lists the layer names of a vector file or `terrio_vect`, as Python's
 #' `terrio.list_layers()` does.
 #'
-#' @param x A file path or `terrio_vect`.
+#' @param x A file path, remote URL (on native builds with the `remote`
+#'   feature enabled), or `terrio_vect`.
 #' @return A character vector of layer names.
 #' @export
 #' @examples
@@ -428,7 +488,7 @@ as.data.frame.terrio_vect <- function(x, row.names = NULL, optional = FALSE, geo
   geometry <- match.arg(geometry)
   h <- .vect_handle(x)
   n <- h$dims()[1L]
-  lst <- h$attributes_df()
+  lst <- h$attributes_df(.use_bit64())
   df <- if (length(lst)) {
     lst <- lapply(lst, function(col) if (is.list(col)) I(col) else col)
     as.data.frame(lst, stringsAsFactors = FALSE, check.names = FALSE)
@@ -524,7 +584,15 @@ as.data.frame.terrio_vect <- function(x, row.names = NULL, optional = FALSE, geo
 # Coordinates as doubles: a factor column gives its labels, not its level codes; reject
 # non-numeric columns and non-finite (Inf/-Inf) coordinates while allowing NA.
 .coord_double <- function(v) {
-  if (is.factor(v)) {
+  if (inherits(v, "integer64")) {
+    if (!is.double(v)) {
+      stop("Invalid `integer64` coordinate column: expected double storage mode.", call. = FALSE)
+    }
+    if (!requireNamespace("bit64", quietly = TRUE)) {
+      stop("Package 'bit64' is required to convert `integer64` coordinate columns.", call. = FALSE)
+    }
+    out <- as.double(v)
+  } else if (is.factor(v)) {
     raw_chr <- as.character(v)
     out <- suppressWarnings(as.double(raw_chr))
     if (any(!is.na(raw_chr) & is.na(out))) {

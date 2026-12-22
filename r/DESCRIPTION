@@ -34,7 +34,9 @@ Copyright: file inst/COPYRIGHTS
 Depends: R (>= 4.2.0)
 Imports: tools
 Suggests:
+    bit64,
     jsonlite,
+    nanoarrow,
     sf,
     terra (>= 1.7-46),
     testthat (>= 3.1.7),

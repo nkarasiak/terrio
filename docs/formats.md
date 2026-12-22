@@ -322,13 +322,13 @@ interleaving and NONE, LZW, DEFLATE, PACKBITS or ZSTD compression. Packed sample
 `PREDICTOR=1` when compression uses a predictor; NONE ignores it. GDAL emits an
 ignored-option warning for NONE, while Terrio retains its existing quiet behavior.
 Signed, floating-point and complex `NBITS` requests are refused.
-With GDAL 3.13 compatibility selected, unscaled CUBIC/cubic-spline/Lanczos translation
+With GDAL 3.13 compatibility, the default, unscaled CUBIC/cubic-spline/Lanczos translation
 to Byte/UInt16/UInt32 output respects the source packed domain, consistently for
 eager and lazy reads. Signed/floating outputs and scaled
 work retain their interpolation range before final conversion, as in GDAL 3.13.3.
 Type-changing translations also retain interpolation precision for unpacked sources
-before the final output conversion in that mode. With the default GDAL 3.12
-compatibility mode, resampled values first round and clamp to the source type,
+before the final output conversion in that mode. With GDAL 3.12
+compatibility selected, resampled values first round and clamp to the source type,
 then scale or convert the result; convolution kernels also respect the stored
 bit width. SUM retains its widened accumulation in both modes. Select the reference
 version with `TERRIO_GDAL_COMPAT=3.12` or `3.13`.
@@ -673,15 +673,17 @@ dataset's first dimension is its bands; `_FillValue` is its nodata value. Files 
 block (JPSS products) are read too. The CF `grid_mapping` of a two-dimensional dataset gives its
 CRS, and NISAR's coordinates its geotransform, as GDAL 3.13 reads them.
 
-A window of a netCDF variable or HDF5 dataset, named by a local file with a recognized netCDF or
-HDF5 extension (extensionless files open by content and decode whole) or by an explicit
-`NETCDF:"file":variable` or `HDF5:"file"://dataset` name (a remote file is downloaded once per
-open; with GDAL built, eligible failures fall back to GDAL, which downloads it again, while
-resource refusals are terminal), is read from the chunks it covers, or the rows of a contiguous
-variable, not from the whole variable: the lazy openers (`terrio.rio.open`, `LazyRaster::open`) do
-so for a plain numeric variable in the standard layout (the last two dimensions as rows and
-columns), except that a full-extent window requesting all bands in their natural order still takes
-the whole-dataset decoder and its whole-read memory check. Complex, pixel-interleaved, half-float
+A window of a netCDF variable or HDF5 dataset, named by a local or remote file with a recognized
+netCDF or HDF5 extension (extensionless files open by content and decode whole) or by an explicit
+`NETCDF:"file":variable` or `HDF5:"file"://dataset` name (a remote file is read by range requests,
+its first 16 KiB showing netCDF or HDF5, as GDAL's `/vsicurl/` reads it, with a read-ahead for runs
+of rows; one the window reader does not open is downloaded once per open; with GDAL built, eligible
+failures fall back to GDAL, which downloads it again, while resource refusals are terminal), is read
+from the chunks it covers, or the rows of a contiguous variable, not from the whole variable: the
+lazy openers (`terrio.rio.open`, `LazyRaster::open`) do so for a plain numeric variable in the
+standard layout (the last two dimensions as rows and columns), except that a full-extent window
+requesting all bands in their natural order still takes the whole-dataset decoder and its whole-read
+memory check. Complex, pixel-interleaved, half-float
 and geolocated variables, HDF-EOS fields with their own dimension order, HDF5 datasets that are
 one-dimensional or have more than three dimensions, one-dimensional netCDF variables,
 user-block files opened through the HDF5 driver on targets without Unix or Windows positional

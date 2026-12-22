@@ -206,7 +206,7 @@ fn collect_polygons(g: &crate::vector::Geometry, out: &mut Polygons) {
 /// ([`super::dem::DemOptions`]) takes it explicitly only.
 ///
 /// The default is [`KernelVersion::configured`]: the `TERRIO_GDAL_COMPAT` configuration option
-/// (`3.12` or `3.13`), else GDAL 3.12.
+/// (`3.12` or `3.13`), else GDAL 3.13.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KernelVersion {
     /// Window-ratio scales and the GDAL 3.12 bilinear/cubic threshold.
@@ -229,12 +229,12 @@ impl KernelVersion {
     }
 
     /// The version `TERRIO_GDAL_COMPAT` selects for the calling thread (see [`crate::config::get`]),
-    /// else GDAL 3.12. An unsupported value is reported as a warning and ignored.
+    /// else GDAL 3.13. An unsupported value is reported as a warning and ignored.
     pub fn configured() -> Self {
-        crate::config::get(GDAL_COMPAT_OPTION).map_or(Self::Gdal312, |v| {
+        crate::config::get(GDAL_COMPAT_OPTION).map_or(Self::Gdal313, |v| {
             Self::parse(&v).unwrap_or_else(|_| {
-                crate::warnings::warn(format!("{GDAL_COMPAT_OPTION}={v} is not 3.12 or 3.13: GDAL 3.12 behavior is used"));
-                Self::Gdal312
+                crate::warnings::warn(format!("{GDAL_COMPAT_OPTION}={v} is not 3.12 or 3.13: GDAL 3.13 behavior is used"));
+                Self::Gdal313
             })
         })
     }
@@ -345,6 +345,9 @@ pub struct WarpOptions {
     pub cutline: Option<Cutline>,
     /// Set the output extent to the cutline's (`-crop_to_cutline`).
     pub crop_to_cutline: bool,
+    /// Keep every pixel the cutline touches, not only those whose centre is inside it (GDAL's
+    /// `CUTLINE_ALL_TOUCHED=YES` warp option, as of GDAL 3.13.3).
+    pub cutline_all_touched: bool,
     /// Maximum error, in pixels, of the approximate transformer (`-et`; 0 for exact transforms).
     pub error_threshold: f64,
     /// Working-memory estimate per chunk, in bytes (`-wm`), which decides how output is split.
@@ -516,6 +519,7 @@ impl Default for WarpOptions {
             output_type: None,
             cutline: None,
             crop_to_cutline: false,
+            cutline_all_touched: false,
             error_threshold: 0.125,
             memory_limit: 64.0 * 1024.0 * 1024.0,
             gcps: Vec::new(),
@@ -1879,6 +1883,9 @@ impl<'a> Plan<'a> {
             t.check_policy()?;
             te = Some(bounds?);
         }
+        if o.cutline_all_touched && o.cutline.is_none() {
+            crate::warnings::warn("cutline_all_touched does nothing without a cutline".into());
+        }
         // The cutline, in each source's pixel space, and its extent.
         if o.crop_to_cutline {
             let c = o.cutline.as_ref().ok_or_else(|| Error::InvalidArgument("cropping to the cutline needs a cutline".into()))?;
@@ -2313,7 +2320,7 @@ fn warp_data_masked(
             None => (None, None),
         };
         let mut cut_mask = match &o.cutline {
-            Some(c) => Some(cutline_mask(c, s)?),
+            Some(c) => Some(cutline_mask(c, s, o.cutline_all_touched)?),
             None => None,
         };
         if let Some(mask) = masks.get(k).and_then(Option::as_ref) {
@@ -3529,7 +3536,8 @@ fn cutline_extent(c: &Cutline, s: &Source, dst_srs: &SpatialRef, has_res: bool) 
 }
 
 /// Rasterizes the cutline in a source's pixel space: pixels whose centre is inside are valid.
-fn cutline_mask(c: &Cutline, s: &Source) -> Result<Vec<bool>> {
+/// With `all_touched`, pixels the cutline touches are valid too.
+fn cutline_mask(c: &Cutline, s: &Source, all_touched: bool) -> Result<Vec<bool>> {
     let to_src: Option<Transformer> = match &c.srs {
         Some(cs) if !same_crs(cs, &s.srs) => Some(Transformer::with_options(cs, &s.srs, &s.transform_options)?),
         _ => None,
@@ -3545,7 +3553,16 @@ fn cutline_mask(c: &Cutline, s: &Source) -> Result<Vec<bool>> {
     if let Some(t) = &to_src {
         t.check_policy()?;
     }
-    Ok(rasterize_polygons(&polys, s.grid.width, s.grid.height))
+    let (w, h) = (s.grid.width, s.grid.height);
+    if !all_touched {
+        return Ok(rasterize_polygons(&polys, w, h));
+    }
+    use crate::vector::{Coord, Geometry, Ring};
+    let ring = |r: &Vec<(f64, f64)>| Ring::new(r.iter().map(|&(x, y)| Coord::xy(x, y)).collect());
+    let parts = polys.iter().filter(|p| !p.is_empty()).map(|p| (ring(&p[0]), p[1..].iter().map(ring).collect())).collect();
+    let g = Geometry::MultiPolygon(parts);
+    let burned = super::rasterize::burn_geometries([(&g, 1.0)], [0.0, 1.0, 0.0, 0.0, 0.0, 1.0], (w, h), 0.0, true);
+    Ok(burned.into_iter().map(|v| v != 0.0).collect())
 }
 
 /// Burns polygons (in pixel coordinates) into a mask with GDAL's pixel-centre rule (even-odd
@@ -7173,10 +7190,12 @@ fn alongside<R>(background: impl FnOnce() + Send, foreground: impl FnOnce() -> R
         // Keep ownership outside the spawned closure so a failed spawn can run the same task
         // on the caller instead. A resource-constrained process still completes sequentially.
         let pending = std::sync::Mutex::new(Some(background));
+        // The caller's scoped thread limit is thread-local: the background thread takes it too.
+        let limit = crate::par::scoped_thread_limit();
         let run_background = || {
             let task = pending.lock().unwrap_or_else(|e| e.into_inner()).take();
             if let Some(task) = task {
-                task();
+                crate::par::with_optional_limit(limit, task);
             }
         };
         std::thread::scope(|s| {
@@ -13245,6 +13264,27 @@ mod tests {
         }
     }
 
+    #[test]
+    fn kernel_version_configuration_warns_and_falls_back_for_unknown_values() {
+        for (value, expected, warns) in [
+            (None, KernelVersion::Gdal313, false),
+            (Some("3.12"), KernelVersion::Gdal312, false),
+            (Some(" 3.13 "), KernelVersion::Gdal313, false),
+            (Some("9.99"), KernelVersion::Gdal313, true),
+        ] {
+            let _ = crate::warnings::take();
+            crate::config::push_scope(std::collections::HashMap::from([(GDAL_COMPAT_OPTION.into(), value.map(Into::into))]));
+            let actual = KernelVersion::configured();
+            let warnings = crate::warnings::take();
+            crate::config::pop_scope();
+            assert_eq!(actual, expected, "{value:?}");
+            assert_eq!(!warnings.is_empty(), warns, "{value:?}: {warnings:?}");
+            if warns {
+                assert!(warnings[0].contains("GDAL 3.13 behavior is used"), "{warnings:?}");
+            }
+        }
+    }
+
     /// With stable sampling (`grid_invariant: true`), each method's pixels in about 15 chunks and in
     /// more than 100 are within 1e-7 of those in one chunk, in both kernel versions, with the
     /// coordinates transformed exactly and interpolated.
@@ -14599,8 +14639,9 @@ mod tests {
                 src_nodata: Nodata::Values(vec![-9999.0]),
                 memory_limit,
                 error_threshold: 0.0,
-                // Historical GDAL chunk-dependent checksums stay exact in reference mode.
+                // Historical GDAL 3.12 chunk-dependent checksums stay exact in reference mode.
                 grid_invariant: false,
+                kernel_version: KernelVersion::Gdal312,
                 ..Default::default()
             };
             let sum = |d: &RasterDataset| {
@@ -16306,6 +16347,21 @@ mod tests {
             assert!(!output.exists(), "late cancellation must remove the partial output");
         }
     }
+
+    /// The thread that sums a strip while the next is read takes the caller's thread limit, a limit of
+    /// 1 included; without one it has none.
+    #[test]
+    fn the_summing_thread_takes_the_callers_thread_limit() {
+        let background_limit = || {
+            let seen = std::sync::Mutex::new(None);
+            let ran = alongside(|| *seen.lock().unwrap() = Some(crate::par::scoped_thread_limit()), || Ok(()));
+            assert!(ran.is_ok());
+            seen.into_inner().unwrap()
+        };
+        assert_eq!(crate::par::with_thread_limit(1, background_limit), Some(Some(1)));
+        assert_eq!(crate::par::with_thread_limit(2, background_limit), Some(Some(2)));
+        assert_eq!(background_limit(), Some(None));
+    }
 }
 
 #[cfg(test)]
@@ -17144,6 +17200,38 @@ mod overview_tests {
         )
         .unwrap();
         assert_eq!(as_u8(&cut_out), &[50, 255]);
+    }
+
+    /// Reference: GDAL 3.13.3 `gdalwarp -cutline tri.geojson -wo CUTLINE_ALL_TOUCHED=YES` on a 10x10
+    /// raster over [0,10]x[0,10] and a triangle (1.2,1.3), (8.7,1.3), (8.7,8.8): 36 pixels without
+    /// the option, 43 with it.
+    #[test]
+    fn cutline_all_touched_keeps_pixels_the_cutline_touches() {
+        let src = make_byte_dataset(10, 10, [0.0, 1.0, 0.0, 10.0, 0.0, -1.0], 4326, &[&[1u8; 100]], &["Gray"]);
+        let cutline = Cutline { polygons: vec![vec![vec![(1.2, 1.3), (8.7, 1.3), (8.7, 8.8), (1.2, 1.3)]]], srs: None };
+        let run = |all_touched| {
+            let o = WarpOptions {
+                cutline: Some(cutline.clone()),
+                cutline_all_touched: all_touched,
+                dst_nodata: Nodata::Values(vec![0.0]),
+                ..Default::default()
+            };
+            as_u8(&warp(&[&src], &o).unwrap()).iter().map(|&v| v != 0).collect::<Vec<_>>()
+        };
+        let (centre, touched) = (run(false), run(true));
+        assert_eq!(centre.iter().filter(|&&v| v).count(), 36);
+        assert_eq!(touched.iter().filter(|&&v| v).count(), 43);
+        assert!(centre.iter().zip(&touched).all(|(&c, &t)| !c || t));
+    }
+
+    #[test]
+    fn cutline_all_touched_without_a_cutline_warns_and_changes_nothing() {
+        let src = make_byte_dataset(10, 10, [0.0, 1.0, 0.0, 10.0, 0.0, -1.0], 4326, &[&[1u8; 100]], &["Gray"]);
+        let plain = warp(&[&src], &WarpOptions::default()).unwrap();
+        let o = WarpOptions { cutline_all_touched: true, ..Default::default() };
+        let (out, warnings) = crate::warnings::capture(|| warp(&[&src], &o).unwrap());
+        assert_eq!(as_u8(&out), as_u8(&plain));
+        assert!(warnings.iter().any(|w| w.contains("cutline_all_touched does nothing without a cutline")), "{warnings:?}");
     }
 
     /// Reference: GDAL 3.13.3 (`alg/gdalwarpoperation.cpp`). With `UNIFIED_SRC_NODATA=NO` and

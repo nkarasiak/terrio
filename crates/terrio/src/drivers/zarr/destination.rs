@@ -71,7 +71,7 @@ fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         }
     };
     let made = opened.is_ok();
-    let created = opened.and_then(|mut f| std::io::Write::write_all(&mut f, bytes));
+    let created = opened.and_then(|mut f| std::io::Write::write_all(&mut f, bytes).map(|()| f));
     match created {
         // A folder that takes no new file: written in place, as `gtiff_update::stage_existing` does.
         Err(e) if matches!(e.kind(), std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem) => {
@@ -79,7 +79,7 @@ fn replace_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
         }
         written => {
             let written = written
-                .and_then(|()| std::fs::set_permissions(&temporary, std::fs::metadata(path)?.permissions()))
+                .and_then(|f| crate::vsi::keep_permissions(&f, std::fs::metadata(path)?.permissions()))
                 .and_then(|()| std::fs::rename(&temporary, path));
             if written.is_err() && made {
                 let _ = std::fs::remove_file(&temporary);
@@ -929,5 +929,26 @@ pub(crate) mod remote_tests {
         ] {
             assert!(!Destination::new(Path::new(name)).is_remote(), "{name}");
         }
+    }
+
+    /// A copy to a remote location from a source that is not local goes through a temporary file in
+    /// the directory `TERRIO_TMPDIR` names, not the system's (a server whose `/tmp` is memory).
+    #[test]
+    fn a_copy_to_a_remote_location_spools_in_the_configured_directory() {
+        with_bucket(|bucket| {
+            crate::memfs::write(Path::new("/vsimem/spool-dir-source.bin"), b"spooled bytes").unwrap();
+            let copy = || crate::vsi::copy("/vsimem/spool-dir-source.bin", "s3://bucket/copied.bin", &Default::default());
+            let spool = tempfile::tempdir().unwrap();
+            let missing = spool.path().join("missing");
+            // A directory that does not exist fails the copy, naming it (the system's would not).
+            let error = crate::config::with_options(&[("TERRIO_TMPDIR", missing.to_str().unwrap())], copy).unwrap_err();
+            assert!(error.to_string().contains("missing"), "{error}");
+            assert!(bucket.lock().unwrap().objects.is_empty());
+            // One that exists is used, and the file is gone once the copy is.
+            std::fs::create_dir(&missing).unwrap();
+            crate::config::with_options(&[("TERRIO_TMPDIR", missing.to_str().unwrap())], copy).unwrap();
+            assert_eq!(bucket.lock().unwrap().objects["/bucket/copied.bin"], b"spooled bytes");
+            assert_eq!(std::fs::read_dir(&missing).unwrap().count(), 0);
+        });
     }
 }

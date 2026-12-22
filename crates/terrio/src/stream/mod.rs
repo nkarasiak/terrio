@@ -669,7 +669,8 @@ fn open_untyped_layers(path: &str, options: &VectorOpenOptions, batch: usize) ->
         // As the download it replaces checked it: by name and by content.
         crate::formats::check_allowed(path, Some(crate::formats::Kind::Vector))?;
         let (reader, http) = open_remote_gpkg(&remote)?;
-        return open_gpkg(path, options, batch, || sqlite::FileDb::open_remote(reader.clone(), &http));
+        // Pinned, as the download rejects a file that changes while it is read.
+        return open_gpkg(path, options, batch, || sqlite::FileDb::open_remote_with(reader.clone(), &http, None, true));
     }
     // A remote shapefile read without a box streams its `.shp` and `.dbf`; with one, its `.qix`
     // comes first (see `open_vector`).
@@ -806,11 +807,17 @@ impl FeatureSource for OsmSource {
                     let (path, mut wanted) = (self.path.clone(), [false; 5]);
                     wanted[self.layer] = true;
                     let cancel = self.cancel.clone();
+                    // The thread reads blocks on the pool: it takes the caller's thread limit and options.
+                    let settings = crate::par::CallerSettings::capture();
                     std::thread::spawn(move || {
-                        let read = File::open(&path).map_err(Error::from).and_then(|mut file| {
-                            osm::read_sorted_pbf_until(&mut file, wanted, &cancel, &mut |_, features| {
-                                // The reader is gone: the stream was dropped.
-                                tx.send(OsmMessage::Features(features)).map_err(|_| Error::InvalidData("the stream was closed".into()))
+                        let read = settings.run(|| {
+                            #[cfg(test)]
+                            crate::par::note_helper("TERRIO_TEST_HELPER");
+                            File::open(&path).map_err(Error::from).and_then(|mut file| {
+                                osm::read_sorted_pbf_until(&mut file, wanted, &cancel, &mut |_, features| {
+                                    // The reader is gone: the stream was dropped.
+                                    tx.send(OsmMessage::Features(features)).map_err(|_| Error::InvalidData("the stream was closed".into()))
+                                })
                             })
                         });
                         let _ = tx.send(OsmMessage::End(read));
@@ -3112,18 +3119,24 @@ impl ParquetSink {
             let (tx, rx) = std::sync::mpsc::sync_channel::<geoparquet::EncodedBatch>(2);
             let abort = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
             let aborted = abort.clone();
+            // The thread writing row groups encodes them on the pool: it takes the caller's thread limit and options.
+            let settings = crate::par::CallerSettings::capture();
             let handle = std::thread::spawn(move || {
-                for batch in rx {
-                    // Dropped unfinished: the rest is not encoded.
-                    if aborted.load(std::sync::atomic::Ordering::SeqCst) {
-                        break;
+                settings.run(|| {
+                    #[cfg(test)]
+                    crate::par::note_helper("TERRIO_TEST_HELPER");
+                    for batch in rx {
+                        // Dropped unfinished: the rest is not encoded.
+                        if aborted.load(std::sync::atomic::Ordering::SeqCst) {
+                            break;
+                        }
+                        writer.push(batch)?;
                     }
-                    writer.push(batch)?;
-                }
-                if !aborted.load(std::sync::atomic::Ordering::SeqCst) {
-                    writer.close()?.flush()?;
-                }
-                Ok(())
+                    if !aborted.load(std::sync::atomic::Ordering::SeqCst) {
+                        writer.close()?.flush()?;
+                    }
+                    Ok(())
+                })
             });
             Self { enc, remote, failed: false, encoder: Some((tx, handle)), abort }
         }

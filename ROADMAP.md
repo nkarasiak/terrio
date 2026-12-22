@@ -119,6 +119,8 @@ and drivers below.
 - [x] Fill nodata: inverse-distance and nearest interpolation, validity masks, maximum
       pixel distance and smoothing, preserving valid source pixels. Done in
       [#239](https://github.com/opengeos/terrio/pull/239), through Rust, CLI/MCP, Python and JavaScript.
+- [x] Interpolate missing pixels from all the valid ones, like rioxarray's `interpolate_na`: nearest,
+      linear and cubic methods, without SciPy (`interpolate-na`, and `.terrio.interpolate_na`).
 - [x] Overview creation progress and cancellation in Rust/Python, and external overview
       add/refresh/delete beside read-only GeoTIFFs (#612, #618). Cancellation preserves
       the source and any existing sidecar.
@@ -259,6 +261,12 @@ Command-group progress:
       Rust, CLI/MCP, Python and JavaScript. Landed in
       [#419](https://github.com/opengeos/terrio/pull/419), with 27 GDAL 3.13.3
       comparisons and measured remote template I/O.
+- [ ] Raster clipping as `gdal raster clip`: bbox, geometry and vector/raster
+      templates, `--only-bbox`, `--allow-bbox-outside-source` and `--add-alpha`,
+      with lazy window reads and dataset masks kept, through Rust, CLI/MCP and
+      Python (R crops through the same core window). Done except the JavaScript
+      binding.
+      39 GDAL 3.13.3 comparisons, with counted known differences.
 
 - [x] Polygon coverage validation: indexed overlap, shared-node and narrow-gap
       checks through Rust, CLI/MCP, Python and JavaScript. Landed in

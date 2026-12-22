@@ -519,7 +519,8 @@ fn write_vector(
 ///     format: The output format's short name (`"GTiff"`, `"COG"`, `"GPKG"`,
 ///         `"ESRI Shapefile"`...). By default, chosen from the output's extension.
 ///     layers: Only these layers of a vector dataset.
-///     t_srs: Reproject into this CRS (rasters are warped with nearest neighbour; see `warp`).
+///     t_srs: Reproject into this CRS (rasters are warped with nearest neighbour; see `warp`,
+///         which applies a dataset mask: `convert` refuses a masked raster).
 ///     compress: GeoTIFF/COG compression.
 ///     tile_size: GeoTIFF/COG tile size.
 ///     bigtiff: Write a BigTIFF.
@@ -739,6 +740,14 @@ fn convert(
         {
             return r.write(dst, options);
         }
+        // As the CLI's convert: only a GeoTIFF or a COG keeps the dataset mask of a source, so any other
+        // raster format refuses a masked one, whichever path below writes it.
+        if plain_raster
+            && output.is_some_and(|d| !matches!(d, D::GTiff | D::Cog))
+            && terrio::open_raster_lazy(src).is_ok_and(|r| r.has_mask())
+        {
+            return Err(terrio::Error::InvalidArgument("this output format does not preserve dataset masks; write GeoTIFF or COG".into()));
+        }
         // A raster written as a GeoTIFF, a COG or a Zarr store (its overviews each from the level
         // above) is read and written a strip of rows at a time, as the CLI's convert does.
         if plain_raster
@@ -750,6 +759,8 @@ fn convert(
             r.keep_unreferenced(&mut options, dst);
             return r.write(dst, &options);
         }
+        // The source's mask, read with the pixels: `open` and `read_window` return pixels only.
+        let mut source_mask = None;
         let ds = if srcwin.is_some() || overview.is_some() {
             let mut r = terrio::open_raster_lazy(src)?;
             let (lw, lh) = match overview {
@@ -762,6 +773,7 @@ fn convert(
                 Some(w) => w.resolve_window(lw, lh)?,
                 None => Window::full(lw, lh),
             };
+            source_mask = r.read_mask(window, overview)?;
             Dataset::Raster(r.read_window(window, &WindowOptions { bands: Vec::new(), overview })?)
         } else {
             // Readers with a spatial index skip the features outside the `spat` rectangle.
@@ -785,6 +797,19 @@ fn convert(
                     .ok_or_else(|| terrio::Error::InvalidArgument(format!("unknown raster format '{}'", format.unwrap_or_default())))?;
                 let mut r = r;
                 let mut options = options;
+                // As the CLI's convert: only a GeoTIFF or a COG keeps a mask, and a reprojection drops it.
+                let masked = source_mask.is_some() || (t_srs.is_some() && terrio::open_raster_lazy(src).is_ok_and(|s| s.has_mask()));
+                if masked && t_srs.is_some() {
+                    return Err(terrio::Error::InvalidArgument(
+                        "reprojection does not preserve dataset masks; use `terrio warp`, which applies them".into(),
+                    ));
+                }
+                if masked && !matches!(output, Some(D::GTiff | D::Cog)) {
+                    return Err(terrio::Error::InvalidArgument(
+                        "this output format does not preserve dataset masks; write GeoTIFF or COG".into(),
+                    ));
+                }
+                options.mask = source_mask;
                 if let Some(dst_srs) = t_srs {
                     let o = terrio::ops::warp::WarpOptions {
                         dst_srs: Some(dst_srs),
@@ -1716,6 +1741,8 @@ impl WarpCallbackError {
 ///     ot: The output data type.
 ///     cutline: Polygons masking the sources, as vector data (a path, a `Layer`, a GeoDataFrame,
 ///         GeoJSON, WKT, Shapely geometries...; see "Vector inputs" in the Python guide).
+///     cutline_all_touched: Keep every pixel the cutline touches, not only those whose centre it
+///         covers (GDAL's `-wo CUTLINE_ALL_TOUCHED=YES`).
 ///     crop_to_cutline: Set the output extent to the cutline's.
 ///     et: The maximum error of the approximate transformer, in pixels (0 for exact).
 ///         A `sum` transforms its output pixels' corners exactly, whatever the threshold.
@@ -1741,7 +1768,7 @@ impl WarpCallbackError {
 ///     wo: Warp options, as `gdalwarp -wo`: `SOURCE_EXTRA` and `SAMPLE_STEPS` (`ALL`); others
 ///         are ignored.
 ///     kernel_version: The GDAL release whose bilinear/cubic resampling to reproduce, "3.12" or
-///         "3.13". By default the `TERRIO_GDAL_COMPAT` option's, else "3.12".
+///         "3.13". By default the `TERRIO_GDAL_COMPAT` option's, else "3.13".
 ///     grid_invariant: Keep values independent of tiles/windows (default). False selects
 ///         GDAL's chunk-dependent sampling. None follows TERRIO_WARP_GRID.
 ///     periodic_longitude: Wrap interpolation across the stored edge of a geographic source
@@ -1762,7 +1789,7 @@ impl WarpCallbackError {
 #[pyfunction]
 #[pyo3(signature = (
     src, dst=None, *, s_srs=None, t_srs=None, tr=None, te=None, te_srs=None, ts=None, dst_transform=None, tap=false,
-    resampling="near", overview=None, srcnodata=None, dstnodata=None, src_alpha=None, dst_alpha=None, ot=None, cutline=None, crop_to_cutline=false, et=0.125,
+    resampling="near", overview=None, srcnodata=None, dstnodata=None, src_alpha=None, dst_alpha=None, ot=None, cutline=None, cutline_all_touched=false, crop_to_cutline=false, et=0.125,
     format=None, compress=None, tile_size=None, bigtiff=false, options=None, gcps=None, order=0, gcp_method="auto",
     rpc=None, to=None, wo=None, geoloc=false, geolocation=None, kernel_version=None, grid_invariant=None, init=None, _sum_scale=1.0, periodic_longitude=None, progress=None
 ))]
@@ -1787,6 +1814,7 @@ fn warp(
     dst_alpha: Option<&Bound<'_, PyAny>>,
     ot: Option<&str>,
     cutline: Option<&Bound<'_, PyAny>>,
+    cutline_all_touched: bool,
     crop_to_cutline: bool,
     et: f64,
     format: Option<&str>,
@@ -1860,6 +1888,7 @@ fn warp(
         dst_alpha: alpha_arg(dst_alpha)?,
         output_type: ot.map(terrio::ops::parse_data_type).transpose().py()?,
         cutline,
+        cutline_all_touched,
         crop_to_cutline,
         error_threshold: et,
         gcps: crate::raster::parse_gcps(gcps),
@@ -2073,12 +2102,13 @@ fn warp(
 }
 
 /// Mosaics rasters into one, like `terrio mosaic` (GDAL's `gdalbuildvrt` then
-/// `gdal_translate`). A `.vrt` destination is written as a virtual mosaic referencing the
-/// sources, which must then be paths.
+/// `gdal_translate`). A `.vrt` destination without `format`, or `format="VRT"`, is written as a
+/// virtual mosaic referencing the sources, which must then be paths.
 ///
 /// Args:
 ///     srcs: The rasters: paths or `Raster`s.
-///     dst: Also write the mosaic to this path (a `.vrt` writes a virtual mosaic). A lossless
+///     dst: Also write the mosaic to this path (a `.vrt`, or `format="VRT"`, writes a virtual mosaic; a
+///         `format` other than VRT writes that format whatever the extension). A lossless
 ///         GeoTIFF or COG of sources given as paths, named `.tif` or `.tiff` and not an existing file the
 ///         command writes in place (hard-linked, of another group, in a folder that refuses new
 ///         files), is what `terrio mosaic` writes with the same options, by strips of rows (sources
@@ -2105,7 +2135,8 @@ fn warp(
 /// Returns:
 ///     Raster | None: The mosaic, in memory, or read lazily from `dst` when it is a lossless
 ///     `.tif` or `.tiff` GeoTIFF or COG written from paths (see `dst`), with the COG's overviews,
-///     which reads at a lower resolution use as on any COG opened; `None` when a `.vrt` was written.
+///     which reads at a lower resolution use as on any COG opened; `None` when a virtual mosaic
+///     (VRT) was written.
 #[pyfunction]
 #[pyo3(signature = (
     srcs, dst=None, *, resolution="average", tr=None, te=None, tap=false, separate=false, bands=None, nodata=None,
@@ -2157,20 +2188,26 @@ fn mosaic(
         resampling: Resampling::parse(resampling).py()?,
         dst_srs: srs(t_srs)?,
     };
-    if options.is_some()
-        && dst.is_some_and(|path| format.is_some_and(|f| f.eq_ignore_ascii_case("VRT")) || path.to_ascii_lowercase().ends_with(".vrt"))
-    {
+    // As `terrio mosaic` decides: the format wins, else the extension.
+    let vrt_dst = dst.filter(|path| match format {
+        Some(f) => terrio::formats::RasterDriver::from_name(f) == Some(terrio::formats::RasterDriver::VRT),
+        None => path.to_ascii_lowercase().ends_with(".vrt"),
+    });
+    if options.is_some() && vrt_dst.is_some() {
         return Err(invalid("creation options do not apply to a VRT output"));
     }
-    if let Some(path) = dst.filter(|d| d.to_ascii_lowercase().ends_with(".vrt")) {
+    if let Some(path) = vrt_dst {
         // Only the headers of the sources are read, not their pixels.
         let mut inputs = Vec::new();
         for item in raster_items(srcs)? {
-            let Some(path) = raster_path(&item)? else {
-                return Err(invalid("a .vrt mosaic references its sources: give them as paths"));
+            let Some(src_path) = raster_path(&item)? else {
+                return Err(invalid("a virtual mosaic references its sources: give them as paths"));
             };
-            let source = crate::with_warnings(py, || terrio::open_raster_lazy_or_whole(&path))?;
-            inputs.push((path, source.into_lazy().header()));
+            if src_path == path || terrio::ops::same_file(&src_path, path) {
+                return Err(invalid("a virtual mosaic cannot overwrite one of its sources"));
+            }
+            let source = crate::with_warnings(py, || terrio::open_raster_lazy_or_whole(&src_path))?;
+            inputs.push((src_path, source.into_lazy().header()));
         }
         py.detach_result(|| {
             let sources: Vec<MosaicSource> = inputs.iter().map(|(p, ds)| MosaicSource { path: p.clone(), ds }).collect();
@@ -2302,7 +2339,7 @@ fn _window_converts(src: &str, work: &str) -> bool {
 ///         (positions in `src_crs`, WGS 84 as GDAL has it), with the RPC transformer's
 ///         `rpc_options` (`RPC_HEIGHT`, `RPC_DEM`...).
 ///     kernel_version: The GDAL release whose bilinear/cubic resampling to reproduce, "3.12" or
-///         "3.13". By default the `TERRIO_GDAL_COMPAT` option's, else "3.12".
+///         "3.13". By default the `TERRIO_GDAL_COMPAT` option's, else "3.13".
 ///     grid_invariant: Keep values independent of tiles/windows (default). False selects
 ///         GDAL's chunk-dependent sampling. None follows TERRIO_WARP_GRID.
 ///     periodic_longitude: Wrap interpolation across the stored edge of a geographic source
