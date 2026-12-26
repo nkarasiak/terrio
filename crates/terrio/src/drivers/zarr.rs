@@ -4179,10 +4179,13 @@ fn named_node<'a>(base: &Node, name: &'a str) -> (Node, &'a str, Vec<usize>) {
 fn sparse_node(objects: &std::sync::Arc<crate::sparse::SparseObjects>, name: &str, key: &str) -> Result<(Node, Vec<usize>)> {
     let key = key.trim_matches('/');
     let array = split_positions(key).0;
-    let node = match Node::sparse(objects.clone(), name, array) {
-        Err(_) if array != key && !objects.has_missing() => Node::sparse(objects.clone(), name, key),
-        node => node,
-    }?;
+    let node = if array == key {
+        Node::sparse(objects.clone(), name, key)?
+    } else if let Some(node) = Node::sparse_opt(objects.clone(), name, array)? {
+        node
+    } else {
+        Node::sparse(objects.clone(), name, key)?
+    };
     let (node, _, at) = named_node(&node.join("/"), key);
     Ok((node, at))
 }
@@ -7018,6 +7021,25 @@ mod tests {
             }
         };
         assert_eq!(opened.header().raster.bands, 1);
+        assert!(!asked.iter().any(|key| key.contains(':')), "{asked:?}");
+
+        // A malformed metadata document at the stripped path surfaces its parse error instead of
+        // falling back to probing a node named with the positions.
+        std::fs::create_dir_all(store.join("bad")).unwrap();
+        std::fs::write(store.join("bad/.zgroup"), "{not json").unwrap();
+        let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+        let mut asked = Vec::new();
+        let err = loop {
+            let result = ZarrArray::open_objects_epsg_only(objects.clone(), "s.zarr", "bad:2");
+            if !objects.has_missing() {
+                break result.err().unwrap().to_string();
+            }
+            for (key, range) in objects.missing() {
+                objects.insert(&key, range, std::fs::read(store.join(&key)).ok());
+                asked.push(key);
+            }
+        };
+        assert!(err.contains("not valid JSON"), "{err}");
         assert!(!asked.iter().any(|key| key.contains(':')), "{asked:?}");
     }
 
