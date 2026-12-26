@@ -1771,7 +1771,7 @@ fn scatter_strided(
     };
     let nd = cshape.len();
     let lo: Vec<usize> = (0..nd).map(|d| origin[d].max(start[d])).collect();
-    let hi: Vec<usize> = (0..nd).map(|d| (origin[d] + cshape[d]).min(start[d] + shape[d])).collect();
+    let hi: Vec<usize> = (0..nd).map(|d| origin[d].saturating_add(cshape[d]).min(start[d].saturating_add(shape[d]))).collect();
     if (0..nd).any(|d| lo[d] >= hi[d]) {
         return;
     }
@@ -1831,14 +1831,14 @@ fn place_elements(
     };
     let nd = cshape.len();
     let row = cshape[nd - 1].max(1);
-    let (lo, hi) = (origin[nd - 1].max(start[nd - 1]), (origin[nd - 1] + row).min(start[nd - 1] + shape[nd - 1]));
+    let (lo, hi) = (origin[nd - 1].max(start[nd - 1]), origin[nd - 1].saturating_add(row).min(start[nd - 1].saturating_add(shape[nd - 1])));
     let outer = &cshape[..nd - 1];
     // The row of the chunk's elements holding element `first`, and its index along each outer dimension.
     let mut r = first / row;
     let mut idx = unravel(r, outer);
     let end = first + count;
     while r * row < end {
-        let inside = (0..nd - 1).all(|d| (start[d]..start[d] + shape[d]).contains(&(origin[d] + idx[d])));
+        let inside = (0..nd - 1).all(|d| origin[d].checked_add(idx[d]).is_some_and(|p| p >= start[d] && p - start[d] < shape[d]));
         // The row's elements within the range and the region.
         let (a, b) = ((r * row).max(first).max(r * row + lo - origin[nd - 1]), (r * row + row).min(end).min(r * row + hi - origin[nd - 1]));
         if inside && a < b {
@@ -2054,7 +2054,8 @@ fn chunk_slot(a: &Array, idx: &[usize]) -> Option<usize> {
 /// Whether the region of shape `shape` at `start` covers only part of the chunk (or inner chunk)
 /// of shape `cshape` at `origin`, within the array.
 fn partly_covered(a: &Array, (start, shape): (&[usize], &[usize]), origin: &[usize], cshape: &[usize]) -> bool {
-    (0..origin.len()).any(|d| origin[d] < start[d] || (origin[d] + cshape[d]).min(a.shape[d]) > start[d] + shape[d])
+    (0..origin.len())
+        .any(|d| origin[d] < start[d] || origin[d].saturating_add(cshape[d]).min(a.shape[d]) > start[d].saturating_add(shape[d]))
 }
 
 /// The most bytes of decoded chunks an open array keeps in [`crate::block_cache`] under the default
@@ -2121,7 +2122,7 @@ fn part_read(a: &Array, origin: &[usize], (start, shape): Region) -> Option<Part
     for d in 0..a.chunks.len() {
         inner /= a.chunks[d];
         let lo = start[d].saturating_sub(origin[d]);
-        let hi = (start[d] + shape[d]).saturating_sub(origin[d]).min(a.chunks[d]);
+        let hi = start[d].saturating_add(shape[d]).saturating_sub(origin[d]).min(a.chunks[d]);
         let n = hi.checked_sub(lo).filter(|&n| n > 0)?;
         part.from += (lo * inner) as u64;
         part.origin[d] += lo;
@@ -2486,7 +2487,7 @@ fn fill_region(
     let nd = a.shape.len();
     let size = a.data_type.size_bytes();
     let first: Vec<usize> = (0..nd).map(|d| start[d] / a.chunks[d]).collect();
-    let counts: Vec<usize> = (0..nd).map(|d| (start[d] + shape[d] - 1) / a.chunks[d] - first[d] + 1).collect();
+    let counts: Vec<usize> = (0..nd).map(|d| (start[d] + (shape[d] - 1)) / a.chunks[d] - first[d] + 1).collect();
     // Fewer chunks than elements: the product of the counts does not overflow.
     let total: usize = counts.iter().product();
     let (at_once, inner_at_once, waiting) = read_plan(a, total, requests);
@@ -2505,8 +2506,9 @@ fn fill_region(
             place_elements(origin, cshape, (first, count), o, start, shape, size, write);
         });
     };
-    let wanted =
-        |iorigin: &[usize], ishape: &[usize]| (0..nd).all(|d| iorigin[d] < start[d] + shape[d] && iorigin[d] + ishape[d] > start[d]);
+    let wanted = |iorigin: &[usize], ishape: &[usize]| {
+        (0..nd).all(|d| iorigin[d].saturating_sub(start[d]) < shape[d] && start[d].saturating_sub(iorigin[d]) < ishape[d])
+    };
     let region = kept_region(a, start, shape);
     each(waiting, total, at_once, |i| {
         if let Some(c) = cancel {
@@ -2584,8 +2586,8 @@ impl<'a> Slabs<'a> {
             return;
         };
         let (from, to) = elements.map_or((0, cshape[dim]), |e| Self::indices(cshape, dim, e));
-        let lo = (origin[dim] + from).max(at) - at;
-        let hi = (origin[dim] + to).min(at + self.shape[dim]).saturating_sub(at);
+        let lo = origin[dim].saturating_add(from).max(at) - at;
+        let hi = origin[dim].saturating_add(to).min(at.saturating_add(self.shape[dim])).saturating_sub(at);
         if lo >= hi {
             return;
         }
@@ -2677,7 +2679,7 @@ fn read_points(a: &Array, sel: &[Vec<usize>], cancel: Option<&crate::cancel::Can
         let idx: Vec<usize> = (0..nd).map(|d| groups[d][k[d]].0).collect();
         // The selected elements inside a (sub)chunk of shape `cshape` at `origin`.
         let inside = |origin: &[usize], cshape: &[usize]| -> Vec<Vec<(usize, usize)>> {
-            (0..nd).map(|d| members[d].iter().copied().filter(|&(_, x)| x >= origin[d] && x < origin[d] + cshape[d]).collect()).collect()
+            (0..nd).map(|d| members[d].iter().copied().filter(|&(_, x)| x >= origin[d] && x - origin[d] < cshape[d]).collect()).collect()
         };
         let wanted = |origin: &[usize], cshape: &[usize]| inside(origin, cshape).iter().all(|m| !m.is_empty());
         let put = |bytes: &[u8], strides: &[usize], origin: &[usize], cshape: &[usize]| {
@@ -3068,6 +3070,8 @@ struct Level {
     /// dimension varying fastest (as GDAL numbers the bands of arrays of three or more
     /// dimensions).
     bds: Vec<usize>,
+    /// The dimensions read at one position, each with this position: see [`named_node`].
+    fixed: Vec<(usize, usize)>,
     /// Rows stored south first (latitudes increasing), read north-up.
     south_up: bool,
     /// An overview level's own north-up geotransform, from its array, its layout entry or the
@@ -3204,6 +3208,9 @@ impl Level {
             let hi = indices.iter().map(|i| i[k]).max().unwrap_or(0);
             start[d] = lo;
             shape[d] = hi - lo + 1;
+        }
+        for &(d, at) in &self.fixed {
+            start[d] = at;
         }
         // Saturating: a region the process cannot hold is refused by [`region_len`], whatever these hold.
         let strides: Vec<usize> = (0..nd).map(|d| shape[d + 1..].iter().fold(1usize, |n, &x| n.saturating_mul(x))).collect();
@@ -3371,6 +3378,7 @@ impl Level {
                     along
                 }
                 None if d == self.xd => cols.to_vec(),
+                None if d != self.yd => self.fixed.iter().filter(|f| f.0 == d).map(|f| f.1).collect(),
                 None => rows.iter().map(|&r| if self.south_up { height - 1 - r } else { r }).collect(),
             })
             .collect();
@@ -3550,14 +3558,15 @@ impl crate::cog::WindowSource for ZarrSource {
     }
 }
 
-/// Opens the raster of a store, group or array node: its header (without pixels) and reader.
-fn open_node(node: &Node, list_subdatasets: bool) -> Result<(RasterDataset, ZarrSource)> {
-    open_node_with::<true>(node, list_subdatasets)
+/// Opens the raster of a store, group or array node, at the positions `at` ([`named_node`]): its
+/// header (without pixels) and reader.
+fn open_node(node: &Node, at: &[usize], list_subdatasets: bool) -> Result<(RasterDataset, ZarrSource)> {
+    open_node_with::<true>(node, at, list_subdatasets)
 }
 
 /// [`open_node`], the CRS resolved by terrio's CRS engine or (`ENGINE` false) reduced to the EPSG
 /// code the store names: neither CF grid mapping parameters nor a GDAL sidecar are then read.
-fn open_node_with<const ENGINE: bool>(node: &Node, list_subdatasets: bool) -> Result<(RasterDataset, ZarrSource)> {
+fn open_node_with<const ENGINE: bool>(node: &Node, at: &[usize], list_subdatasets: bool) -> Result<(RasterDataset, ZarrSource)> {
     let (array, group, ms) = locate(node)?;
     let nd = array.shape.len();
     if nd < 2 {
@@ -3574,7 +3583,20 @@ fn open_node_with<const ENGINE: bool>(node: &Node, list_subdatasets: bool) -> Re
     let dim_size = |name: &str| array.dims.iter().position(|d| d == name).map(|i| array.shape[i]);
     let geo = geozarr::<ENGINE>(&attr_sets, |y, x| Some((dim_size(y)?, dim_size(x)?)));
     let (xd, yd) = axes(&array, &attr_sets);
-    let bds: Vec<usize> = (0..nd).filter(|d| *d != xd && *d != yd).collect();
+    let mut fixed: Vec<usize> = (0..nd).filter(|d| *d != xd && *d != yd).collect();
+    let dim_name = |d: usize| array.dims.get(d).filter(|n| !n.is_empty()).cloned().unwrap_or_else(|| format!("dim{d}"));
+    let others = |dims: &[usize]| match dims {
+        [] => "none".to_string(),
+        _ => dims.iter().map(|&d| format!("{} ({})", dim_name(d), array.shape[d])).collect::<Vec<_>>().join(", "),
+    };
+    if at.len() > fixed.len() {
+        return Err(bad(format!("too many positions ({}) for the dimensions other than x and y: {}", at.len(), others(&fixed))));
+    }
+    let bds = fixed.split_off(at.len());
+    if let Some((&d, i)) = fixed.iter().zip(at).find(|&(&d, &i)| i >= array.shape[d]) {
+        return Err(bad(format!("position {i} is past the {} of dimension {}", array.shape[d], dim_name(d))));
+    }
+    let fixed: Vec<(usize, usize)> = fixed.into_iter().zip(at.iter().copied()).collect();
     let (cols, rows) = (array.shape[xd], array.shape[yd]);
     // At most 65536 bands, as GDAL 3.12.1 exposes an array as a raster
     // (`GDALMDArray::AsClassicDataset`): a store declaring billions would have terrio describe
@@ -3582,7 +3604,14 @@ fn open_node_with<const ENGINE: bool>(node: &Node, list_subdatasets: bool) -> Re
     let mut bands = 1usize;
     for &d in &bds {
         if array.shape[d] > MAX_BANDS / bands.max(1) {
-            return Err(bad("Too many bands. Operate on a sliced view"));
+            let key = array.node.store_and_key().1;
+            let prefix = if key.is_empty() { "/" } else { key };
+            return Err(bad(format!(
+                "Too many bands. Operate on a sliced view: name positions after the array, such as {prefix}{}{}, of its dimensions {}",
+                at.iter().map(|i| format!(":{i}")).collect::<String>(),
+                ":0".repeat(bds.len()),
+                others(&fixed.iter().map(|f| f.0).chain(bds.iter().copied()).collect::<Vec<_>>())
+            )));
         }
         bands *= array.shape[d];
     }
@@ -3695,10 +3724,12 @@ fn open_node_with<const ENGINE: bool>(node: &Node, list_subdatasets: bool) -> Re
     };
     let mut header = RasterDataset::with_driver(raster, RasterDriver::Zarr, array.fill.is_some());
     header.geotransform_present = Some(has_gt);
+    // The first band read among those of the whole array, whose colors are listed.
+    let first = fixed.iter().fold(0usize, |n, &(d, at)| n.saturating_mul(array.shape[d]).saturating_add(at)).saturating_mul(bands);
     header.band_metadata = (0..bands)
         .map(|i| {
             let colors = &array.attrs["COLOR_INTERPRETATION"];
-            let color = if colors.is_string() { colors.as_str() } else { colors.get(i).and_then(Value::as_str) };
+            let color = if colors.is_string() { colors.as_str() } else { colors.get(first.saturating_add(i)).and_then(Value::as_str) };
             crate::BandMetadata { color_interp: Some(color.unwrap_or("Undefined").into()), ..Default::default() }
         })
         .collect();
@@ -3723,7 +3754,13 @@ fn open_node_with<const ENGINE: bool>(node: &Node, list_subdatasets: bool) -> Re
                 continue;
             }
             let (w, h) = (a.shape[xd], a.shape[yd]);
-            if w <= cols && h <= rows && (w, h) != (cols, rows) && w > 0 && h > 0 && bds.iter().all(|&d| a.shape[d] == array.shape[d]) {
+            if w <= cols
+                && h <= rows
+                && (w, h) != (cols, rows)
+                && w > 0
+                && h > 0
+                && (0..nd).filter(|&d| d != xd && d != yd).all(|d| a.shape[d] == array.shape[d])
+            {
                 let own = if has_gt {
                     multiscales_level_geo_transform(&a, &n, item, ms, &attr_sets, (xd, yd), (gt, cols, rows))
                 } else {
@@ -3744,12 +3781,12 @@ fn open_node_with<const ENGINE: bool>(node: &Node, list_subdatasets: bool) -> Re
                         continue;
                     }
                 };
-                levels.push(Level { array: a, xd, yd, bds: bds.clone(), south_up, gt: own });
+                levels.push(Level { array: a, xd, yd, bds: bds.clone(), fixed: fixed.clone(), south_up, gt: own });
             }
         }
     }
     levels.sort_by_key(|l| std::cmp::Reverse(l.size().0 * l.size().1));
-    levels.insert(0, Level { array, xd, yd, bds, south_up, gt: None });
+    levels.insert(0, Level { array, xd, yd, bds, fixed, south_up, gt: None });
     Ok((header, ZarrSource { levels: levels.into(), lists_subdatasets, redaction: None }))
 }
 
@@ -4061,11 +4098,11 @@ fn redacting_warnings<T>(redaction: &Option<std::sync::Arc<LocalRedaction>>, f: 
 pub(crate) fn read(path: &Path) -> Result<RasterDataset> {
     let node = Node::directory(path)?;
     let redaction = LocalRedaction::new(&node, None, path).map(std::sync::Arc::new);
-    redacting_warnings(&redaction, || read_node(&node)).map_err(|e| redact_local_error(&redaction, e))
+    redacting_warnings(&redaction, || read_node(&node, &[])).map_err(|e| redact_local_error(&redaction, e))
 }
 
-fn read_node(node: &Node) -> Result<RasterDataset> {
-    let (mut header, mut source) = open_node(node, false)?;
+fn read_node(node: &Node, at: &[usize]) -> Result<RasterDataset> {
+    let (mut header, mut source) = open_node(node, at, false)?;
     // What the array declares, before any chunk is read (see `crate::declared`).
     crate::declared::check_dataset(&header)?;
     let r = &header.raster;
@@ -4110,9 +4147,53 @@ pub(crate) fn parse_name(name: &str) -> Option<(String, Option<String>)> {
     }
 }
 
-/// Opens the node a dataset name designates (see [`parse_name`]), returning a redactor for
-/// local stores written as locations so open and lazy chunk-read errors do not leak credentials.
-fn open_name(store: &str, array: Option<&str>) -> Result<(Node, Option<std::sync::Arc<LocalRedaction>>)> {
+/// `name:3:0` as `name` and the positions `[3, 0]`.
+fn split_positions(name: &str) -> (&str, Vec<usize>) {
+    let (mut array, mut at) = (name, Vec::new());
+    while let Some((rest, i)) = array.rsplit_once(':')
+        && i.bytes().all(|b| b.is_ascii_digit())
+        && let Ok(i) = i.parse()
+    {
+        array = rest;
+        at.push(i);
+    }
+    at.reverse();
+    (array, at)
+}
+
+/// The node `name` designates below `base`, its name, and the positions it is read at along the first of
+/// the dimensions other than x and y: `/temperature:3:0`, as GDAL 3.13.3 names them (which needs one for
+/// each of these dimensions; here the others are bands). An array whose own name ends so is found when
+/// there is none by the name before it.
+fn named_node<'a>(base: &Node, name: &'a str) -> (Node, &'a str, Vec<usize>) {
+    let (array, at) = split_positions(name);
+    let node = base.join(array);
+    // Metadata that cannot be read, or is not fetched yet, is an error of the opening.
+    if at.is_empty() || [".zarray", ".zgroup", "zarr.json"].iter().any(|file| !matches!(node.json(file), Ok(None))) {
+        return (node, array, at);
+    }
+    (base.join(name), name, Vec::new())
+}
+
+/// [`named_node`] in a store whose objects the caller fetches.
+fn sparse_node(objects: &std::sync::Arc<crate::sparse::SparseObjects>, name: &str, key: &str) -> Result<(Node, Vec<usize>)> {
+    let key = key.trim_matches('/');
+    let array = split_positions(key).0;
+    let node = if array == key {
+        Node::sparse(objects.clone(), name, key)?
+    } else if let Some(node) = Node::sparse_opt(objects.clone(), name, array)? {
+        node
+    } else {
+        Node::sparse(objects.clone(), name, key)?
+    };
+    let (node, _, at) = named_node(&node.join("/"), key);
+    Ok((node, at))
+}
+
+/// Opens the node a dataset name designates (see [`parse_name`]) and the positions it is read at, returning
+/// a redactor for local stores written as locations so open and lazy chunk-read errors do not leak
+/// credentials.
+fn open_name(store: &str, array: Option<&str>) -> Result<(Node, Vec<usize>, Option<std::sync::Arc<LocalRedaction>>)> {
     let loc = crate::vfs::Location::parse(store);
     let (base, local_path) = match &loc {
         _ if store.starts_with(ICECHUNK_FILES) => {
@@ -4130,18 +4211,17 @@ fn open_name(store: &str, array: Option<&str>) -> Result<(Node, Option<std::sync
         crate::vfs::Location::Url(_) | crate::vfs::Location::S3 { .. } => (Node::remote_named(&loc, store)?, None),
         _ => return Err(Error::Unsupported(format!("Zarr stores at '{}' are not supported", crate::vfs::shown_local_path(store)))),
     };
-    let (node, redaction) = match array {
+    Ok(match array {
         Some(a) => {
-            let selected = base.join(a.trim_start_matches('/'));
+            let (selected, a, at) = named_node(&base, a.trim_start_matches('/'));
             let redaction = local_path.and_then(|p| LocalRedaction::new(&base, Some((&selected, a)), p)).map(std::sync::Arc::new);
-            (selected, redaction)
+            (selected, at, redaction)
         }
         None => {
             let redaction = local_path.and_then(|p| LocalRedaction::new(&base, None, p)).map(std::sync::Arc::new);
-            (base, redaction)
+            (base, Vec::new(), redaction)
         }
-    };
-    Ok((node, redaction))
+    })
 }
 
 /// Opens a Zarr store, group or array read by window, chunks read when a window needs them:
@@ -4151,9 +4231,9 @@ pub(crate) fn open_lazy(name: &str) -> Option<Result<crate::LazyRaster>> {
     let (store, array) = parse_name(name)?;
     // A local store is found by its layout whatever its name: read only if Zarr is allowed.
     Some(super::check_recognised(RasterDriver::Zarr, name).and_then(|()| open_name(&store, array.as_deref())).and_then(
-        |(node, redaction)| {
+        |(node, at, redaction)| {
             let (header, mut source) =
-                redacting_warnings(&redaction, || open_node(&node, true)).map_err(|e| redact_local_error(&redaction, e))?;
+                redacting_warnings(&redaction, || open_node(&node, &at, true)).map_err(|e| redact_local_error(&redaction, e))?;
             source.redaction = redaction;
             Ok(crate::LazyRaster::from_source(header, Box::new(source)))
         },
@@ -4163,8 +4243,8 @@ pub(crate) fn open_lazy(name: &str) -> Option<Result<crate::LazyRaster>> {
 /// Opens an array (or the single array of a group) of a store whose objects the caller fetches,
 /// read by window: see [`crate::LazyRaster::from_zarr_objects`].
 pub(crate) fn open_objects(objects: std::sync::Arc<crate::sparse::SparseObjects>, name: &str, key: &str) -> Result<crate::LazyRaster> {
-    let node = Node::sparse(objects.clone(), name, key)?;
-    let (header, source) = open_node(&node, true)?;
+    let (node, at) = sparse_node(&objects, name, key)?;
+    let (header, source) = open_node(&node, &at, true)?;
     if objects.has_missing() {
         return Err(bad("Zarr opening requires objects not fetched yet"));
     }
@@ -4175,11 +4255,9 @@ pub(crate) fn open_objects(objects: std::sync::Arc<crate::sparse::SparseObjects>
 /// Zarr dataset name.
 pub(crate) fn open_named(name: &str) -> Option<Result<RasterDataset>> {
     let (store, array) = parse_name(name)?;
-    Some(
-        super::check_recognised(RasterDriver::Zarr, name).and_then(|()| open_name(&store, array.as_deref())).and_then(
-            |(node, redaction)| redacting_warnings(&redaction, || read_node(&node)).map_err(|e| redact_local_error(&redaction, e)),
-        ),
-    )
+    Some(super::check_recognised(RasterDriver::Zarr, name).and_then(|()| open_name(&store, array.as_deref())).and_then(
+        |(node, at, redaction)| redacting_warnings(&redaction, || read_node(&node, &at)).map_err(|e| redact_local_error(&redaction, e)),
+    ))
 }
 
 /// The CRS of a GDAL `_CRS` attribute: its stored WKT, then its URL or PROJJSON identifier.
@@ -4333,8 +4411,8 @@ impl ZarrArray {
 
     fn open<const ENGINE: bool>(objects: std::sync::Arc<crate::sparse::SparseObjects>, name: &str, key: &str) -> Result<Self> {
         crate::formats::check_driver_allowed("Zarr", "a Zarr store", crate::formats::Kind::Raster)?;
-        let node = Node::sparse(objects.clone(), name, key)?;
-        let (header, source) = open_node_with::<ENGINE>(&node, false)?;
+        let (node, at) = sparse_node(&objects, name, key)?;
+        let (header, source) = open_node_with::<ENGINE>(&node, &at, false)?;
         if objects.has_missing() {
             return Err(bad("Zarr opening requires objects not fetched yet"));
         }
@@ -5880,7 +5958,7 @@ impl ZarrWriter {
             return Err(unsupported("its fill value is an integer that a float cannot hold exactly"));
         }
         // Rows stored south first are read north-up: a block's rows would be written in the other order.
-        let (_, source) = open_node_with::<false>(&node, false)?;
+        let (_, source) = open_node_with::<false>(&node, &[], false)?;
         if source.levels.first().is_some_and(|l| l.south_up) {
             return Err(unsupported("its rows are stored south first (read north-up)"));
         }
@@ -6662,6 +6740,309 @@ mod tests {
         );
     }
 
+    /// Writes the array `key` of a store: elements numbered in C order, in chunks of `chunks`, with the
+    /// elements past the edge 0.
+    fn write_numbered(root: &Path, v2: bool, key: &str, dims: &[&str], shape: &[usize], chunks: &[usize]) {
+        let dir = root.join(key);
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |file: &str, v: Value| std::fs::write(dir.join(file), v.to_string()).unwrap();
+        if v2 {
+            write(".zattrs", json!({"_ARRAY_DIMENSIONS": dims}));
+            write(
+                ".zarray",
+                json!({"zarr_format": 2, "shape": shape, "chunks": chunks, "dtype": "<i4", "compressor": null, "fill_value": 0,
+                    "order": "C", "filters": null}),
+            );
+        } else {
+            write(
+                "zarr.json",
+                json!({"zarr_format": 3, "node_type": "array", "shape": shape, "data_type": "int32", "fill_value": 0,
+                    "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": chunks}},
+                    "chunk_key_encoding": {"name": "default"}, "dimension_names": dims, "attributes": {},
+                    "codecs": [{"name": "bytes", "configuration": {"endian": "little"}}]}),
+            );
+        }
+        let grid: Vec<usize> = shape.iter().zip(chunks).map(|(n, c)| n.div_ceil(*c)).collect();
+        for chunk in 1..=grid.iter().product() {
+            let at = band_index(&grid, chunk);
+            let values = (1..=chunks.iter().product()).flat_map(|e| {
+                let place: Vec<usize> = band_index(chunks, e).iter().zip(&at).zip(chunks).map(|((e, a), c)| a * c + e).collect();
+                let inside = place.iter().zip(shape).all(|(p, n)| p < n);
+                let value = place.iter().zip(shape).fold(0, |v, (p, n)| v * n + p);
+                (if inside { value as i32 } else { 0 }).to_le_bytes()
+            });
+            let at: Vec<String> = at.iter().map(usize::to_string).collect();
+            let file = if v2 { dir.join(at.join(".")) } else { dir.join("c").join(at.join("/")) };
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, values.collect::<Vec<u8>>()).unwrap();
+        }
+    }
+
+    /// Runs `f` until it misses no object, fetching them from `store` in between.
+    fn fetching<T>(objects: &crate::sparse::SparseObjects, store: &Path, mut f: impl FnMut() -> Result<T>) -> Result<T> {
+        for _ in 0..32 {
+            let result = f();
+            if !objects.has_missing() {
+                return result;
+            }
+            for (key, range) in objects.missing() {
+                objects.insert(&key, range, std::fs::read(store.join(&key)).ok());
+            }
+        }
+        panic!("the fetches do not converge");
+    }
+
+    /// Positions after the name of an array fix its first dimensions other than x and y, and the others
+    /// are its bands: read whole, by window, by pixel and from objects the caller fetches, in either
+    /// version of the format, for any order of the dimensions and any number of positions.
+    #[test]
+    fn positions_after_the_name_of_an_array_fix_its_first_dimensions() {
+        let cases: &[(&[&str], &[usize])] = &[
+            (&["y", "x"], &[4, 5]),
+            (&["t", "y", "x"], &[3, 4, 5]),
+            (&["y", "t", "x"], &[4, 3, 5]),
+            (&["y", "x", "t"], &[4, 5, 3]),
+            (&["t", "z", "y", "x"], &[2, 3, 4, 5]),
+            (&["t", "y", "z", "x"], &[2, 4, 3, 5]),
+            (&["u", "t", "z", "y", "x"], &[2, 3, 2, 4, 5]),
+        ];
+        let dir = tempfile::tempdir().unwrap();
+        for (n, &(dims, shape)) in cases.iter().enumerate() {
+            for (v2, whole) in [(true, true), (true, false), (false, true), (false, false)] {
+                let store = dir.path().join(format!("{n}_{v2}_{whole}.zarr"));
+                let chunks: Vec<usize> = shape.iter().map(|&n| if whole { n } else { 2 }).collect();
+                write_numbered(&store, v2, "g/a", dims, shape, &chunks);
+                let group = if v2 {
+                    (".zgroup", json!({"zarr_format": 2}))
+                } else {
+                    ("zarr.json", json!({"zarr_format": 3, "node_type": "group"}))
+                };
+                for of in [store.clone(), store.join("g")] {
+                    std::fs::write(of.join(group.0), group.1.to_string()).unwrap();
+                }
+                let axis = |name: &str| dims.iter().position(|d| *d == name).unwrap();
+                let (y, x) = (axis("y"), axis("x"));
+                let others: Vec<usize> = (0..dims.len()).filter(|&d| d != y && d != x).collect();
+                for count in 0..=others.len() {
+                    // The last position of the first dimension, then the one before in the next...
+                    let at: Vec<usize> = others[..count].iter().enumerate().map(|(k, &d)| shape[d] - 1 - k % 2).collect();
+                    let suffix: String = at.iter().map(|i| format!(":{i}")).collect();
+                    let sizes: Vec<usize> = others[count..].iter().map(|&d| shape[d]).collect();
+                    let bands: usize = sizes.iter().product();
+                    let value = |band: usize, row: usize, col: usize| {
+                        let mut place = vec![0; dims.len()];
+                        let along = at.iter().copied().chain(band_index(&sizes, band));
+                        others.iter().zip(along).for_each(|(&d, i)| place[d] = i);
+                        (place[y], place[x]) = (row, col);
+                        place.iter().zip(shape).fold(0, |v, (p, n)| v * n + p) as f64
+                    };
+                    let expected = |bands: &[usize], rows: &[usize], cols: &[usize]| -> Vec<f64> {
+                        let pixels = |b| rows.iter().flat_map(move |&r| cols.iter().map(move |&c| value(b, r, c)));
+                        bands.iter().flat_map(|&b| pixels(b)).collect()
+                    };
+                    let all: Vec<usize> = (1..=bands).collect();
+                    let last_first: Vec<usize> = (1..=bands).rev().collect();
+                    let window = crate::Window::new(1, 1, 3, 2);
+                    for name in [format!("ZARR:\"{}\":/g/a{suffix}", store.display()), format!("ZARR:{}:/g/a{suffix}", store.display())] {
+                        let read = crate::open_raster(&name).unwrap().raster;
+                        assert_eq!((read.cols, read.rows, read.bands), (5, 4, bands), "{name}");
+                        assert_eq!(read.data.to_f64_vec(), expected(&all, &[0, 1, 2, 3], &[0, 1, 2, 3, 4]), "{name}");
+                        let mut lazy = crate::open_raster_lazy(&name).unwrap();
+                        assert_eq!(lazy.band_count(), bands, "{name}");
+                        let options = crate::WindowOptions { bands: last_first.clone(), overview: None };
+                        let part = lazy.read_window(window, &options).unwrap().raster.data;
+                        assert_eq!(part.to_f64_vec(), expected(&last_first, &[1, 2], &[1, 2, 3]), "{name}");
+                        let pixels = lazy.read_sampled(&[0, 4], &[3], &options).unwrap().unwrap();
+                        assert_eq!(pixels.to_f64_vec(), expected(&last_first, &[3], &[0, 4]), "{name}");
+                    }
+                    let key = format!("g/a{suffix}");
+                    let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+                    let read = fetching(&objects, &store, || {
+                        ZarrArray::open_objects_epsg_only(objects.clone(), "s.zarr", &key)?.read(window, &last_first)
+                    });
+                    assert_eq!(read.unwrap().to_f64_vec(), expected(&last_first, &[1, 2], &[1, 2, 3]), "{key}");
+                    let lazy = fetching(&objects, &store, || crate::LazyRaster::from_zarr_objects(objects.clone(), "s.zarr", &key));
+                    assert_eq!(lazy.unwrap().band_count(), bands, "{key}");
+                }
+            }
+        }
+    }
+
+    /// The levels of a multiscales layout are read at the positions of the array.
+    #[test]
+    fn overviews_are_read_at_the_positions_of_the_array() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        write_numbered(&store, false, "0", &["t", "z", "y", "x"], &[2, 3, 4, 4], &[1, 2, 2, 2]);
+        write_numbered(&store, false, "1", &["t", "z", "y", "x"], &[2, 3, 2, 2], &[1, 2, 2, 2]);
+        let attributes = json!({"multiscales": {"layout": [{"asset": "0"}, {"asset": "1"}]}});
+        let group = json!({"zarr_format": 3, "node_type": "group", "attributes": attributes});
+        std::fs::write(store.join("zarr.json"), group.to_string()).unwrap();
+        for (positions, band, first) in [(":1:2", 1, 20), (":1", 3, 20), ("", 6, 20), (":0:1", 1, 4)] {
+            let mut lazy = crate::open_raster_lazy(&format!("ZARR:\"{}\":/0{positions}", store.display())).unwrap();
+            assert_eq!(lazy.overviews(), [(2, 2)], "{positions}");
+            let options = crate::WindowOptions { bands: vec![band], overview: Some(0) };
+            let read = lazy.read_window(crate::Window::full(2, 2), &options).unwrap().raster.data;
+            assert_eq!(read.to_f64_vec(), (first..first + 4).map(f64::from).collect::<Vec<_>>(), "{positions}");
+        }
+    }
+
+    /// Too many positions, one past a dimension, and one that is no number are errors; an array whose own
+    /// name ends as positions do is read by it; an array of more bands than are read names its dimensions
+    /// in its error, and is read at a position.
+    #[test]
+    fn positions_an_array_does_not_have_are_errors() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        write_numbered(&store, false, "a", &["t", "z", "y", "x"], &[2, 3, 4, 5], &[2, 3, 4, 5]);
+        write_numbered(&store, false, "flat", &["y", "x"], &[4, 5], &[4, 5]);
+        std::fs::write(store.join("zarr.json"), json!({"zarr_format": 3, "node_type": "group"}).to_string()).unwrap();
+        let open = |array: &str| {
+            let name = format!("ZARR:\"{}\":/{array}", store.display());
+            let whole = crate::open_raster(&name).map(|r| r.raster.bands).map_err(|e| e.to_string());
+            assert_eq!(whole, crate::open_raster_lazy(&name).map(|r| r.band_count()).map_err(|e| e.to_string()), "{array}");
+            let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+            let fetched = fetching(&objects, &store, || crate::LazyRaster::from_zarr_objects(objects.clone(), "s.zarr", array));
+            assert_eq!(fetched.map(|r| r.band_count()).ok(), whole.clone().ok(), "{array}");
+            whole
+        };
+        assert_eq!(open("a:1:2"), Ok(1));
+        assert_eq!(open("a:1:2:0").unwrap_err(), "Zarr: too many positions (3) for the dimensions other than x and y: t (2), z (3)");
+        assert_eq!(open("flat:0").unwrap_err(), "Zarr: too many positions (1) for the dimensions other than x and y: none");
+        assert_eq!(open("a:2").unwrap_err(), "Zarr: position 2 is past the 2 of dimension t");
+        assert_eq!(open("a:1:3").unwrap_err(), "Zarr: position 3 is past the 3 of dimension z");
+        for absent in ["a:-1:0", "a:x", "a:", "a:1:", "missing:1", "a:99999999999999999999999"] {
+            assert!(open(absent).is_err(), "{absent}");
+        }
+        #[cfg(not(windows))]
+        {
+            write_numbered(&store, false, "2026-12-26T00:00", &["t", "y", "x"], &[3, 4, 5], &[3, 4, 5]);
+            assert_eq!(open("2026-12-26T00:00"), Ok(3));
+        }
+        write_numbered(&store, false, "long", &["t", "z", "y", "x"], &[1, 1, 1, 1], &[1, 1, 1, 1]);
+        let metadata = std::fs::read_to_string(store.join("long/zarr.json")).unwrap();
+        std::fs::write(store.join("long/zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[3997,61,1,1]")).unwrap();
+        let error = open("long").unwrap_err();
+        assert!(error.ends_with("such as long:0:0, of its dimensions t (3997), z (61)"), "{error}");
+        assert_eq!((open("long:3996"), open("long:3996:60")), (Ok(61), Ok(1)));
+        std::fs::write(store.join("long/zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[61,70000,1,1]")).unwrap();
+        let error = open("long:5").unwrap_err();
+        assert!(error.ends_with("such as long:5:0, of its dimensions t (61), z (70000)"), "{error}");
+        write_numbered(&store, false, "g/long", &["t", "z", "y", "x"], &[1, 1, 1, 1], &[1, 1, 1, 1]);
+        std::fs::write(store.join("g/zarr.json"), json!({"zarr_format": 3, "node_type": "group"}).to_string()).unwrap();
+        std::fs::write(store.join("g/long/zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[3997,61,1,1]")).unwrap();
+        let error = open("g/long").unwrap_err();
+        assert!(error.ends_with("such as g/long:0:0, of its dimensions t (3997), z (61)"), "{error}");
+        let root_array = dir.path().join("root.zarr");
+        write_numbered(&root_array, false, "", &["t", "z", "y", "x"], &[1, 1, 1, 1], &[1, 1, 1, 1]);
+        std::fs::write(root_array.join("zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[3997,61,1,1]")).unwrap();
+        let error = crate::open_raster_lazy(&format!("ZARR:\"{}\"", root_array.display())).map(|_| ()).unwrap_err().to_string();
+        assert!(error.ends_with("such as /:0:0, of its dimensions t (3997), z (61)"), "{error}");
+        assert_eq!(crate::open_raster_lazy(&format!("ZARR:\"{}\":/:0:0", root_array.display())).unwrap().band_count(), 1);
+        let name = format!("ZARR:\"{}\":/a:1", store.display());
+        let error = crate::multidim::open(&name).map(|_| ()).unwrap_err().to_string();
+        assert!(error.contains("without positions"), "{error}");
+    }
+
+    /// Selecting a position near `usize::MAX` in a chunked array does not overflow chunk-end
+    /// intersection checks in whole, window, or sampled reads.
+    #[test]
+    fn positions_near_usize_max_read_whole_window_and_sampled() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        let array_dir = store.join("a");
+        std::fs::create_dir_all(&array_dir).unwrap();
+        std::fs::write(store.join("zarr.json"), json!({"zarr_format": 3, "node_type": "group"}).to_string()).unwrap();
+        let shape = [usize::MAX, 2, 2];
+        let meta = json!({
+            "zarr_format": 3, "node_type": "array", "shape": shape, "data_type": "int32", "fill_value": 0,
+            "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": [2, 2, 2]}},
+            "chunk_key_encoding": {"name": "default"}, "dimension_names": ["t", "y", "x"], "attributes": {},
+            "codecs": [{"name": "bytes", "configuration": {"endian": "little"}}]
+        });
+        std::fs::write(array_dir.join("zarr.json"), meta.to_string()).unwrap();
+        let last = usize::MAX - 1;
+        let chunk_file = array_dir.join(format!("c/{}/0/0", last / 2));
+        std::fs::create_dir_all(chunk_file.parent().unwrap()).unwrap();
+        let vals: [i32; 8] = [11, 12, 13, 14, 21, 22, 23, 24];
+        let bytes: Vec<u8> = vals.iter().flat_map(|v| v.to_le_bytes()).collect();
+        std::fs::write(chunk_file, bytes).unwrap();
+        let expected: Vec<f64> = vals[(last % 2) * 4..(last % 2 + 1) * 4].iter().map(|&v| f64::from(v)).collect();
+        let name = format!("ZARR:\"{}\":/a:{last}", store.display());
+        let whole = crate::open_raster(&name).unwrap().raster;
+        assert_eq!(whole.data.to_f64_vec(), expected);
+        let mut lazy = crate::open_raster_lazy(&name).unwrap();
+        let opts = crate::WindowOptions { bands: vec![1], overview: None };
+        let one = lazy.read_window(crate::Window::new(1, 1, 1, 1), &opts).unwrap().raster.data;
+        assert_eq!(one.to_f64_vec(), vec![expected[3]]);
+        let full = lazy.read_window(crate::Window::full(2, 2), &opts).unwrap().raster.data;
+        assert_eq!(full.to_f64_vec(), expected);
+        let sampled = lazy.read_sampled(&[0, 1], &[1], &opts).unwrap().unwrap();
+        assert_eq!(sampled.to_f64_vec(), vec![expected[2], expected[3]]);
+    }
+
+    /// The bands at a position keep their own color, of the list the array has for all its bands.
+    #[test]
+    fn bands_at_a_position_have_their_own_color() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        write_numbered(&store, true, "a", &["t", "band", "y", "x"], &[2, 3, 4, 5], &[2, 3, 4, 5]);
+        std::fs::write(store.join(".zgroup"), json!({"zarr_format": 2}).to_string()).unwrap();
+        let colors = ["Red", "Green", "Blue", "Cyan", "Magenta", "Yellow"];
+        let attributes = json!({"_ARRAY_DIMENSIONS": ["t", "band", "y", "x"], "COLOR_INTERPRETATION": colors});
+        std::fs::write(store.join("a/.zattrs"), attributes.to_string()).unwrap();
+        for (positions, expected) in [("", &colors[..]), (":1", &colors[3..]), (":0:1", &colors[1..2]), (":1:2", &colors[5..])] {
+            let lazy = crate::open_raster_lazy(&format!("ZARR:\"{}\":/a{positions}", store.display())).unwrap();
+            let read: Vec<_> = lazy.header().band_metadata.iter().map(|b| b.color_interp.clone().unwrap()).collect();
+            assert_eq!(read, expected, "{positions}");
+        }
+    }
+
+    /// Positions after the name of a group whose array is read: nothing is asked for a node named with
+    /// them, which a server may refuse.
+    #[test]
+    fn positions_of_the_array_of_a_group_ask_for_no_node_named_with_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        write_numbered(&store, true, "g/0", &["t", "y", "x"], &[3, 4, 5], &[3, 4, 5]);
+        std::fs::write(store.join(".zgroup"), json!({"zarr_format": 2}).to_string()).unwrap();
+        std::fs::write(store.join("g/.zgroup"), json!({"zarr_format": 2}).to_string()).unwrap();
+        std::fs::write(store.join("g/.zattrs"), json!({"multiscales": {"layout": [{"asset": "0"}]}}).to_string()).unwrap();
+        let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+        let mut asked = Vec::new();
+        let opened = loop {
+            let opened = ZarrArray::open_objects_epsg_only(objects.clone(), "s.zarr", "g:2");
+            if !objects.has_missing() {
+                break opened.unwrap();
+            }
+            for (key, range) in objects.missing() {
+                objects.insert(&key, range, std::fs::read(store.join(&key)).ok());
+                asked.push(key);
+            }
+        };
+        assert_eq!(opened.header().raster.bands, 1);
+        assert!(!asked.iter().any(|key| key.contains(':')), "{asked:?}");
+
+        // A malformed metadata document at the stripped path surfaces its parse error instead of
+        // falling back to probing a node named with the positions.
+        std::fs::create_dir_all(store.join("bad")).unwrap();
+        std::fs::write(store.join("bad/.zgroup"), "{not json").unwrap();
+        let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+        let mut asked = Vec::new();
+        let err = loop {
+            let result = ZarrArray::open_objects_epsg_only(objects.clone(), "s.zarr", "bad:2");
+            if !objects.has_missing() {
+                break result.err().unwrap().to_string();
+            }
+            for (key, range) in objects.missing() {
+                objects.insert(&key, range, std::fs::read(store.join(&key)).ok());
+                asked.push(key);
+            }
+        };
+        assert!(err.contains("not valid JSON"), "{err}");
+        assert!(!asked.iter().any(|key| key.contains(':')), "{asked:?}");
+    }
+
     /// The projected grids of a product that names its CRS on its root group have it, at any depth, in
     /// either version of the format and spelling of the name, with the CRS engine or without. Not a grid
     /// of latitudes and longitudes, nor one that has its own CRS, and a code that names none gives none.
@@ -6724,7 +7105,7 @@ mod tests {
                 let node = Node::local(root).join(key);
                 let crs = |header: RasterDataset| header.raster.crs;
                 let (full, lean) =
-                    (crs(open_node_with::<true>(&node, false).unwrap().0), crs(open_node_with::<false>(&node, false).unwrap().0));
+                    (crs(open_node_with::<true>(&node, &[], false).unwrap().0), crs(open_node_with::<false>(&node, &[], false).unwrap().0));
                 assert_eq!((full.epsg, full.wkt.is_some()), (expected, expected.is_some()), "{what}");
                 assert_eq!((lean.epsg, lean.wkt), (expected, None), "{what}");
             }
@@ -7578,7 +7959,7 @@ mod tests {
             "compressor": null, "fill_value": 0, "order": "C", "filters": null}}"#
         );
         std::fs::write(path.join(".zarray"), zarray).unwrap();
-        let (_, source) = open_node(&Node::local(&path), false).unwrap();
+        let (_, source) = open_node(&Node::local(&path), &[], false).unwrap();
         let w = crate::Window::new(0, 0, side, side);
         let e = source.levels[0].read_group(w, &[1, 2], 1, false, None).unwrap_err().to_string();
         assert!(e.contains("is too large"), "{e}");
@@ -7633,7 +8014,7 @@ mod tests {
         for version in ["ZARR_V2", "ZARR_V3"] {
             let p = dir.path().join(format!("{version}.zarr"));
             write_with(&r, None, &p, None, &[("FORMAT".into(), version.into())], &colors).unwrap();
-            let (header, _) = open_node(&Node::local(&p), false).unwrap();
+            let (header, _) = open_node(&Node::local(&p), &[], false).unwrap();
             assert_eq!(header.band_color_interp(1), "Alpha");
             assert_eq!(header.band_color_interp(2), "Undefined");
         }
@@ -10430,7 +10811,8 @@ mod tests {
         let base = Node::local(&store);
         let redaction =
             LocalRedaction::new(&base, Some((&node, "/r10m/b04")), Path::new("ftp://user:FAKE-TOKEN@h/ms.zarr")).map(std::sync::Arc::new);
-        let ((header, source), warnings) = crate::warnings::capture(|| redacting_warnings(&redaction, || open_node(&node, true).unwrap()));
+        let ((header, source), warnings) =
+            crate::warnings::capture(|| redacting_warnings(&redaction, || open_node(&node, &[], true).unwrap()));
         assert_eq!(source.levels.len(), 1, "the level is not used");
         assert_eq!((header.raster.cols, header.raster.rows), (6, 4));
         let w = warnings.iter().find(|w| w.contains("overview level")).unwrap_or_else(|| panic!("{warnings:?}"));
@@ -10448,7 +10830,7 @@ mod tests {
         let node = Node::local(&ancestor).join("user:FAKE-TOKEN@127.0.0.1/missing.zarr");
         let redaction =
             LocalRedaction::new(&node, None, Path::new("ftp://user:FAKE-TOKEN@127.0.0.1/missing.zarr")).map(std::sync::Arc::new);
-        let err = read_node(&node).unwrap_err();
+        let err = read_node(&node, &[]).unwrap_err();
         let redacted = redact_local_error(&redaction, err);
         let msg = redacted.to_string();
         assert!(msg.contains("ftp://127.0.0.1/missing.zarr"), "expected redacted location: {msg}");
@@ -10458,7 +10840,7 @@ mod tests {
         let bad_leaf = ancestor.join("user:FAKE-TOKEN@127.0.0.1/missing.zarr");
         std::fs::create_dir_all(&bad_leaf).unwrap();
         std::fs::write(bad_leaf.join(".zarray"), "{not json").unwrap();
-        let err = read_node(&node).unwrap_err();
+        let err = read_node(&node, &[]).unwrap_err();
         let redacted = redact_local_error(&redaction, err);
         let msg = redacted.to_string();
         assert!(msg.contains("ftp://127.0.0.1/missing.zarr"), "expected redacted location: {msg}");
@@ -10470,7 +10852,7 @@ mod tests {
         std::fs::write(host_group.join(".zgroup"), r#"{"zarr_format": 2}"#).unwrap();
         let leaf_node = Node::local(&host_group).join("a.zarr");
         let leaf_redaction = LocalRedaction::new(&leaf_node, None, Path::new("ftp://user:FAKE-TOKEN@h/a.zarr")).map(std::sync::Arc::new);
-        let err = read_node(&leaf_node).unwrap_err();
+        let err = read_node(&leaf_node, &[]).unwrap_err();
         let redacted = redact_local_error(&leaf_redaction, err);
         let msg = redacted.to_string();
         assert!(msg.starts_with("Zarr: ftp://h/a.zarr:"), "unexpected double replacement: {msg}");
@@ -10492,7 +10874,7 @@ mod tests {
         let child_node = base_node.join("arr");
         let store_redaction = LocalRedaction::new(&base_node, Some((&child_node, "/arr")), Path::new("ftp://user:FAKE-TOKEN@h/a.zarr"))
             .map(std::sync::Arc::new);
-        let (header, mut source) = open_node(&child_node, true).unwrap();
+        let (header, mut source) = open_node(&child_node, &[], true).unwrap();
         source.redaction = store_redaction;
         let lazy_err = crate::cog::WindowSource::read(&mut source, 0, crate::Window::full(header.raster.cols, header.raster.rows), &[1])
             .unwrap_err()
@@ -10514,7 +10896,7 @@ mod tests {
         let parent_redaction =
             LocalRedaction::new(&parent_base, Some((&escaped, "/../missing")), Path::new("ftp://user:FAKE-TOKEN@h/root.zarr"))
                 .map(std::sync::Arc::new);
-        let escaped_err = redact_local_error(&parent_redaction, read_node(&escaped).unwrap_err()).to_string();
+        let escaped_err = redact_local_error(&parent_redaction, read_node(&escaped, &[]).unwrap_err()).to_string();
         assert!(escaped_err.contains("ftp://h/missing"), "expected normalized target: {escaped_err}");
         assert!(!escaped_err.contains("FAKE-TOKEN") && !escaped_err.contains("user:"), "leaked credentials: {escaped_err}");
 
@@ -10529,7 +10911,7 @@ mod tests {
         let root_escaped = root_base.join("..");
         let root_redaction = LocalRedaction::new(&root_base, Some((&root_escaped, "/..")), Path::new("ftp://user:FAKE-TOKEN@h/root.zarr"))
             .map(std::sync::Arc::new);
-        let root_err = redact_local_error(&root_redaction, read_node(&root_escaped).unwrap_err()).to_string();
+        let root_err = redact_local_error(&root_redaction, read_node(&root_escaped, &[]).unwrap_err()).to_string();
         assert!(root_err.contains("ftp://h:") && !root_err.contains("root.zarr"), "expected store-root target: {root_err}");
         assert!(!root_err.contains("FAKE-TOKEN") && !root_err.contains("user:"), "leaked credentials: {root_err}");
 
@@ -10545,7 +10927,7 @@ mod tests {
             let query_node = Node::local(&query_child);
             let query_redaction =
                 LocalRedaction::new(&query_node, None, Path::new("ftp://h/root.zarr?sig=FAKE-SIG/child")).map(std::sync::Arc::new);
-            let query_err = redact_local_error(&query_redaction, read_node(&query_node).unwrap_err()).to_string();
+            let query_err = redact_local_error(&query_redaction, read_node(&query_node, &[]).unwrap_err()).to_string();
             assert!(query_err.contains("ftp://h/root.zarr"), "expected redacted store location: {query_err}");
             assert!(!query_err.contains("FAKE-SIG") && !query_err.contains("sig="), "leaked signed query: {query_err}");
 
@@ -10553,7 +10935,7 @@ mod tests {
             let query_esc_redaction =
                 LocalRedaction::new(&query_node, Some((&query_escaped, "/../missing")), Path::new("ftp://h/root.zarr?sig=FAKE-SIG/child"))
                     .map(std::sync::Arc::new);
-            let query_esc_err = redact_local_error(&query_esc_redaction, read_node(&query_escaped).unwrap_err()).to_string();
+            let query_esc_err = redact_local_error(&query_esc_redaction, read_node(&query_escaped, &[]).unwrap_err()).to_string();
             assert!(query_esc_err.contains("ftp://h/root.zarr") && !query_esc_err.contains("ftp://h/missing"), "{query_esc_err}");
             assert!(!query_esc_err.contains("FAKE-SIG") && !query_esc_err.contains("sig="), "leaked signed query: {query_esc_err}");
         }

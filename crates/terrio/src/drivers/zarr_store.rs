@@ -705,6 +705,35 @@ impl Node {
         Ok(node)
     }
 
+    /// Like [`Node::sparse`], returning `Ok(None)` when no metadata document exists at `key`,
+    /// while propagating parse or read errors on a document that is present.
+    pub(crate) fn sparse_opt(objects: Arc<crate::sparse::SparseObjects>, name: &str, key: &str) -> Result<Option<Node>> {
+        let key = key.trim_matches('/');
+        let mut store = Store::new(Backend::Sparse(objects), name.to_string());
+        store.load_consolidated(key)?;
+        let node = Node { store: Arc::new(store), key: key.to_string() };
+        if node.store.consolidated.is_some() {
+            return Ok(Some(node));
+        }
+        let mut first_err = None;
+        for f in METADATA_FILES {
+            match node.json(f) {
+                Ok(Some(_)) => return Ok(Some(node)),
+                Ok(None) => {}
+                Err(crate::Error::InvalidData(msg)) => {
+                    if first_err.is_none() {
+                        first_err = Some(crate::Error::InvalidData(msg));
+                    }
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        match first_err {
+            Some(e) => Err(e),
+            None => Ok(None),
+        }
+    }
+
     /// The node at a path relative to this one (`..` going up; a leading `/` from the root).
     pub(crate) fn join(&self, rel: &str) -> Node {
         Node { store: self.store.clone(), key: join_key(&self.key, rel) }
