@@ -3112,7 +3112,8 @@ impl Level {
         // One budget for the whole read, shared by the groups read at once ([`split`]).
         let requests = request_budget(&self.array);
         let Some(&last) = self.bds.last() else { return self.read_group(w, bands, requests, allow_big, cancel) };
-        let step = self.array.chunks[last].max(1);
+        // A chunk shape short of the array's rank is refused by the read of each group.
+        let step = self.array.chunks.get(last).map_or(1, |&c| c.max(1));
         let mut unique: Vec<usize> = bands.to_vec();
         unique.sort_unstable();
         unique.dedup();
@@ -4434,8 +4435,8 @@ impl ZarrArray {
         self.source.levels[0].array.attrs.to_string()
     }
 
-    /// The name and size of each dimension of the array, in its order: x, y, those of the bands and those
-    /// read at one position. The name is empty when the store gives none.
+    /// The name and size of each dimension of the array, in the array's own order, those read at one
+    /// position included. The name is empty when the store gives none.
     pub fn dimensions(&self) -> Vec<(&str, usize)> {
         let a = &self.source.levels[0].array;
         a.shape.iter().enumerate().map(|(d, &size)| (a.dims.get(d).map_or("", String::as_str), size)).collect()
@@ -6991,6 +6992,32 @@ mod tests {
                 assert!(read("name").is_err() && read("cut").is_err(), "{key}, v2 {v2}");
             }
         }
+    }
+
+    /// A read of an array of bands whose chunks do not have its dimensions is an error, as that of an array
+    /// of rows and columns: the array itself, or a level of a multiscales layout.
+    #[test]
+    fn chunks_without_the_dimensions_of_the_array_are_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        for (name, n) in [("0", 8), ("1", 4), ("2", 2)] {
+            write_numbered(&store, false, name, &["t", "y", "x"], &[2, n, n], &[1, 2, 2]);
+        }
+        let metadata = std::fs::read_to_string(store.join("1/zarr.json")).unwrap();
+        std::fs::write(store.join("1/zarr.json"), metadata.replace("\"chunk_shape\":[1,2,2]", "\"chunk_shape\":[]")).unwrap();
+        let attributes = json!({"multiscales": {"layout": [{"asset": "0"}, {"asset": "1"}, {"asset": "2"}]}});
+        let group = json!({"zarr_format": 3, "node_type": "group", "attributes": attributes});
+        std::fs::write(store.join("zarr.json"), group.to_string()).unwrap();
+        let mut lazy = crate::open_raster_lazy(&format!("ZARR:\"{}\":/0", store.display())).unwrap();
+        assert!(metadata.contains("\"chunk_shape\":[1,2,2]"));
+        assert_eq!(lazy.overviews(), [(4, 4), (2, 2)]);
+        let level = |i| crate::WindowOptions { bands: vec![1], overview: Some(i) };
+        let refused = "chunk shape and array shape differ in rank";
+        assert!(lazy.read_window(crate::Window::full(4, 4), &level(0)).err().unwrap().to_string().contains(refused));
+        assert!(lazy.read_window(crate::Window::full(2, 2), &level(1)).is_ok());
+        let mut array = crate::open_raster_lazy(&format!("ZARR:\"{}\":/1", store.display())).unwrap();
+        let read = array.read_window(crate::Window::full(4, 4), &Default::default());
+        assert!(read.err().unwrap().to_string().contains(refused));
     }
 
     /// The levels of a multiscales layout are read at the positions of the array.

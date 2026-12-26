@@ -171,6 +171,7 @@ test("terrio-js/zarr reads the levels of a multiscales layout", async () => {
       const before = server.stats.requests;
       const all = await a.read({ overview: 1 });
       assert.equal(all.length, a.count);
+      assert.ok(all.every((band) => band.length === 16 * 16));
       all.forEach((band, b) => assert.ok(band.every((v, i) => v === value(first + b, Math.floor(i / 16) * 4, (i % 16) * 4))));
       assert.equal(server.stats.requests - before, a.count); // a chunk per band
       const [w] = await a.read({ window: [30, 3, 2, 1], bands: [1], overview: 0 });

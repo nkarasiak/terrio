@@ -158,7 +158,7 @@ more than 65,536 bands opens only so.
 
 In `openZarr`, `dimensions` has the name and size of each dimension, and `coordinates(name)` reads the
 values of one, such as the dates of the bands, with their attributes (`undefined` when the store has
-no array of that name for it). They are as stored: dates are numbers, to read with their `units`.
+no array of that name and size for it). They are as stored: dates are numbers, to read with their `units`.
 
 ```js
 a.dimensions;                                     // [{ name: "time", size: 365 }, { name: "y", ...
