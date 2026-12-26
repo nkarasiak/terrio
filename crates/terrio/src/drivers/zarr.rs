@@ -1771,7 +1771,7 @@ fn scatter_strided(
     };
     let nd = cshape.len();
     let lo: Vec<usize> = (0..nd).map(|d| origin[d].max(start[d])).collect();
-    let hi: Vec<usize> = (0..nd).map(|d| (origin[d] + cshape[d]).min(start[d] + shape[d])).collect();
+    let hi: Vec<usize> = (0..nd).map(|d| origin[d].saturating_add(cshape[d]).min(start[d].saturating_add(shape[d]))).collect();
     if (0..nd).any(|d| lo[d] >= hi[d]) {
         return;
     }
@@ -1831,14 +1831,14 @@ fn place_elements(
     };
     let nd = cshape.len();
     let row = cshape[nd - 1].max(1);
-    let (lo, hi) = (origin[nd - 1].max(start[nd - 1]), (origin[nd - 1] + row).min(start[nd - 1] + shape[nd - 1]));
+    let (lo, hi) = (origin[nd - 1].max(start[nd - 1]), origin[nd - 1].saturating_add(row).min(start[nd - 1].saturating_add(shape[nd - 1])));
     let outer = &cshape[..nd - 1];
     // The row of the chunk's elements holding element `first`, and its index along each outer dimension.
     let mut r = first / row;
     let mut idx = unravel(r, outer);
     let end = first + count;
     while r * row < end {
-        let inside = (0..nd - 1).all(|d| (start[d]..start[d] + shape[d]).contains(&(origin[d] + idx[d])));
+        let inside = (0..nd - 1).all(|d| origin[d].checked_add(idx[d]).is_some_and(|p| p >= start[d] && p - start[d] < shape[d]));
         // The row's elements within the range and the region.
         let (a, b) = ((r * row).max(first).max(r * row + lo - origin[nd - 1]), (r * row + row).min(end).min(r * row + hi - origin[nd - 1]));
         if inside && a < b {
@@ -2054,7 +2054,8 @@ fn chunk_slot(a: &Array, idx: &[usize]) -> Option<usize> {
 /// Whether the region of shape `shape` at `start` covers only part of the chunk (or inner chunk)
 /// of shape `cshape` at `origin`, within the array.
 fn partly_covered(a: &Array, (start, shape): (&[usize], &[usize]), origin: &[usize], cshape: &[usize]) -> bool {
-    (0..origin.len()).any(|d| origin[d] < start[d] || (origin[d] + cshape[d]).min(a.shape[d]) > start[d] + shape[d])
+    (0..origin.len())
+        .any(|d| origin[d] < start[d] || origin[d].saturating_add(cshape[d]).min(a.shape[d]) > start[d].saturating_add(shape[d]))
 }
 
 /// The most bytes of decoded chunks an open array keeps in [`crate::block_cache`] under the default
@@ -2121,7 +2122,7 @@ fn part_read(a: &Array, origin: &[usize], (start, shape): Region) -> Option<Part
     for d in 0..a.chunks.len() {
         inner /= a.chunks[d];
         let lo = start[d].saturating_sub(origin[d]);
-        let hi = (start[d] + shape[d]).saturating_sub(origin[d]).min(a.chunks[d]);
+        let hi = start[d].saturating_add(shape[d]).saturating_sub(origin[d]).min(a.chunks[d]);
         let n = hi.checked_sub(lo).filter(|&n| n > 0)?;
         part.from += (lo * inner) as u64;
         part.origin[d] += lo;
@@ -2486,7 +2487,7 @@ fn fill_region(
     let nd = a.shape.len();
     let size = a.data_type.size_bytes();
     let first: Vec<usize> = (0..nd).map(|d| start[d] / a.chunks[d]).collect();
-    let counts: Vec<usize> = (0..nd).map(|d| (start[d] + shape[d] - 1) / a.chunks[d] - first[d] + 1).collect();
+    let counts: Vec<usize> = (0..nd).map(|d| (start[d] + (shape[d] - 1)) / a.chunks[d] - first[d] + 1).collect();
     // Fewer chunks than elements: the product of the counts does not overflow.
     let total: usize = counts.iter().product();
     let (at_once, inner_at_once, waiting) = read_plan(a, total, requests);
@@ -2505,8 +2506,9 @@ fn fill_region(
             place_elements(origin, cshape, (first, count), o, start, shape, size, write);
         });
     };
-    let wanted =
-        |iorigin: &[usize], ishape: &[usize]| (0..nd).all(|d| iorigin[d] < start[d] + shape[d] && iorigin[d] + ishape[d] > start[d]);
+    let wanted = |iorigin: &[usize], ishape: &[usize]| {
+        (0..nd).all(|d| iorigin[d].saturating_sub(start[d]) < shape[d] && start[d].saturating_sub(iorigin[d]) < ishape[d])
+    };
     let region = kept_region(a, start, shape);
     each(waiting, total, at_once, |i| {
         if let Some(c) = cancel {
@@ -2584,8 +2586,8 @@ impl<'a> Slabs<'a> {
             return;
         };
         let (from, to) = elements.map_or((0, cshape[dim]), |e| Self::indices(cshape, dim, e));
-        let lo = (origin[dim] + from).max(at) - at;
-        let hi = (origin[dim] + to).min(at + self.shape[dim]).saturating_sub(at);
+        let lo = origin[dim].saturating_add(from).max(at) - at;
+        let hi = origin[dim].saturating_add(to).min(at.saturating_add(self.shape[dim])).saturating_sub(at);
         if lo >= hi {
             return;
         }
@@ -2677,7 +2679,7 @@ fn read_points(a: &Array, sel: &[Vec<usize>], cancel: Option<&crate::cancel::Can
         let idx: Vec<usize> = (0..nd).map(|d| groups[d][k[d]].0).collect();
         // The selected elements inside a (sub)chunk of shape `cshape` at `origin`.
         let inside = |origin: &[usize], cshape: &[usize]| -> Vec<Vec<(usize, usize)>> {
-            (0..nd).map(|d| members[d].iter().copied().filter(|&(_, x)| x >= origin[d] && x < origin[d] + cshape[d]).collect()).collect()
+            (0..nd).map(|d| members[d].iter().copied().filter(|&(_, x)| x >= origin[d] && x - origin[d] < cshape[d]).collect()).collect()
         };
         let wanted = |origin: &[usize], cshape: &[usize]| inside(origin, cshape).iter().all(|m| !m.is_empty());
         let put = |bytes: &[u8], strides: &[usize], origin: &[usize], cshape: &[usize]| {
@@ -3602,9 +3604,10 @@ fn open_node_with<const ENGINE: bool>(node: &Node, at: &[usize], list_subdataset
     let mut bands = 1usize;
     for &d in &bds {
         if array.shape[d] > MAX_BANDS / bands.max(1) {
+            let key = array.node.store_and_key().1;
+            let prefix = if key.is_empty() { "/" } else { key };
             return Err(bad(format!(
-                "Too many bands. Operate on a sliced view: name positions after the array, such as {}{}{}, of its dimensions {}",
-                array.node.name(),
+                "Too many bands. Operate on a sliced view: name positions after the array, such as {prefix}{}{}, of its dimensions {}",
                 at.iter().map(|i| format!(":{i}")).collect::<String>(),
                 ":0".repeat(bds.len()),
                 others(&fixed.iter().map(|f| f.0).chain(bds.iter().copied()).collect::<Vec<_>>())
@@ -4152,8 +4155,9 @@ fn split_positions(name: &str) -> (&str, Vec<usize>) {
         && let Ok(i) = i.parse()
     {
         array = rest;
-        at.insert(0, i);
+        at.push(i);
     }
+    at.reverse();
     (array, at)
 }
 
@@ -6921,9 +6925,57 @@ mod tests {
         std::fs::write(store.join("long/zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[61,70000,1,1]")).unwrap();
         let error = open("long:5").unwrap_err();
         assert!(error.ends_with("such as long:5:0, of its dimensions t (61), z (70000)"), "{error}");
+        write_numbered(&store, false, "g/long", &["t", "z", "y", "x"], &[1, 1, 1, 1], &[1, 1, 1, 1]);
+        std::fs::write(store.join("g/zarr.json"), json!({"zarr_format": 3, "node_type": "group"}).to_string()).unwrap();
+        std::fs::write(store.join("g/long/zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[3997,61,1,1]")).unwrap();
+        let error = open("g/long").unwrap_err();
+        assert!(error.ends_with("such as g/long:0:0, of its dimensions t (3997), z (61)"), "{error}");
+        let root_array = dir.path().join("root.zarr");
+        write_numbered(&root_array, false, "", &["t", "z", "y", "x"], &[1, 1, 1, 1], &[1, 1, 1, 1]);
+        std::fs::write(root_array.join("zarr.json"), metadata.replace("\"shape\":[1,1,1,1]", "\"shape\":[3997,61,1,1]")).unwrap();
+        let error = crate::open_raster_lazy(&format!("ZARR:\"{}\"", root_array.display())).map(|_| ()).unwrap_err().to_string();
+        assert!(error.ends_with("such as /:0:0, of its dimensions t (3997), z (61)"), "{error}");
+        assert_eq!(crate::open_raster_lazy(&format!("ZARR:\"{}\":/:0:0", root_array.display())).unwrap().band_count(), 1);
         let name = format!("ZARR:\"{}\":/a:1", store.display());
         let error = crate::multidim::open(&name).map(|_| ()).unwrap_err().to_string();
         assert!(error.contains("without positions"), "{error}");
+    }
+
+    /// Selecting a position near `usize::MAX` in a chunked array does not overflow chunk-end
+    /// intersection checks in whole, window, or sampled reads.
+    #[test]
+    fn positions_near_usize_max_read_whole_window_and_sampled() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = dir.path().join("s.zarr");
+        let array_dir = store.join("a");
+        std::fs::create_dir_all(&array_dir).unwrap();
+        std::fs::write(store.join("zarr.json"), json!({"zarr_format": 3, "node_type": "group"}).to_string()).unwrap();
+        let shape = [usize::MAX, 2, 2];
+        let meta = json!({
+            "zarr_format": 3, "node_type": "array", "shape": shape, "data_type": "int32", "fill_value": 0,
+            "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": [2, 2, 2]}},
+            "chunk_key_encoding": {"name": "default"}, "dimension_names": ["t", "y", "x"], "attributes": {},
+            "codecs": [{"name": "bytes", "configuration": {"endian": "little"}}]
+        });
+        std::fs::write(array_dir.join("zarr.json"), meta.to_string()).unwrap();
+        let last = usize::MAX - 1;
+        let chunk_file = array_dir.join(format!("c/{}/0/0", last / 2));
+        std::fs::create_dir_all(chunk_file.parent().unwrap()).unwrap();
+        let vals: [i32; 8] = [11, 12, 13, 14, 21, 22, 23, 24];
+        let bytes: Vec<u8> = vals.iter().flat_map(|v| v.to_le_bytes()).collect();
+        std::fs::write(chunk_file, bytes).unwrap();
+        let expected: Vec<f64> = vals[(last % 2) * 4..(last % 2 + 1) * 4].iter().map(|&v| f64::from(v)).collect();
+        let name = format!("ZARR:\"{}\":/a:{last}", store.display());
+        let whole = crate::open_raster(&name).unwrap().raster;
+        assert_eq!(whole.data.to_f64_vec(), expected);
+        let mut lazy = crate::open_raster_lazy(&name).unwrap();
+        let opts = crate::WindowOptions { bands: vec![1], overview: None };
+        let one = lazy.read_window(crate::Window::new(1, 1, 1, 1), &opts).unwrap().raster.data;
+        assert_eq!(one.to_f64_vec(), vec![expected[3]]);
+        let full = lazy.read_window(crate::Window::full(2, 2), &opts).unwrap().raster.data;
+        assert_eq!(full.to_f64_vec(), expected);
+        let sampled = lazy.read_sampled(&[0, 1], &[1], &opts).unwrap().unwrap();
+        assert_eq!(sampled.to_f64_vec(), vec![expected[2], expected[3]]);
     }
 
     /// The bands at a position keep their own color, of the list the array has for all its bands.
