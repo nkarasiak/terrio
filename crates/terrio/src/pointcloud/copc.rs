@@ -168,6 +168,8 @@ pub(crate) struct Copc {
     loaded_pages: HashSet<u64>,
     /// Where the EVLRs, which hold the hierarchy pages, start.
     evlr_start: u64,
+    /// The bounds of the points, as the header gives them.
+    extent: [f64; 6],
 }
 
 impl Copc {
@@ -183,7 +185,8 @@ impl Copc {
             .find_vlr(super::las::LASZIP_USER_ID, super::las::LASZIP_RECORD_ID)
             .ok_or_else(|| Error::InvalidData("a COPC file without a LASzip record".into()))?;
         let items = super::read::laz_vlr(&laz.data)?.items().clone();
-        let mut c = Self { info, items, nodes: HashMap::new(), loaded_pages: HashSet::new(), evlr_start: h.start_of_first_evlr };
+        let extent = [h.min[0], h.min[1], h.min[2], h.max[0], h.max[1], h.max[2]];
+        let mut c = Self { info, items, nodes: HashMap::new(), loaded_pages: HashSet::new(), evlr_start: h.start_of_first_evlr, extent };
         c.load_page(source, info.root_hier_offset, info.root_hier_size)?;
         Ok(c)
     }
@@ -284,7 +287,8 @@ impl Copc {
         }
         let mut nodes = self.walk(source, bounds, max_level)?;
         if let Some(limit) = options.max_points {
-            let deepest = deepest_level_within(nodes.iter().map(|n| (n.key.level as usize, n.point_count.max(0) as u64)), limit);
+            let inside = |n: &CopcNode| points_inside(n.point_count.max(0) as u64, self.info.node_bounds(n.key), self.extent, f.bounds);
+            let deepest = deepest_level_within(nodes.iter().map(|n| (n.key.level as usize, inside(n))), limit);
             nodes.retain(|n| n.key.level <= deepest);
         }
         nodes.sort_by_key(|n| n.offset);
@@ -1012,6 +1016,19 @@ impl OctreeTarget {
     }
 }
 
+/// About how many of the `count` points of a node of box `node` are in the rectangle `bounds`: the share it
+/// covers of the node's area within `extent`, that of the file's points (a strip of land leaves most of a
+/// large node empty). A height range is not counted: points lie on the ground, not evenly along the
+/// height of a node. Boxes are `[min_x, min_y, min_z, max_x, max_y, max_z]`.
+pub(crate) fn points_inside(count: u64, node: [f64; 6], extent: [f64; 6], bounds: Option<[f64; 4]>) -> u64 {
+    let Some(b) = bounds else { return count };
+    let share = |axis: usize| {
+        let (min, max) = (node[axis].max(extent[axis]), node[axis + 3].min(extent[axis + 3]));
+        if max > min { ((max.min(b[axis + 2]) - min.max(b[axis])) / (max - min)).clamp(0.0, 1.0) } else { 1.0 }
+    };
+    (count as f64 * share(0) * share(1)).round() as u64
+}
+
 /// The deepest octree level whose cumulative point count stays within a budget (at least the
 /// root's), from `(level, points)` of each node.
 pub(crate) fn deepest_level_within(nodes: impl Iterator<Item = (usize, u64)>, limit: u64) -> i32 {
@@ -1096,6 +1113,7 @@ mod tests {
             nodes,
             loaded_pages: HashSet::new(),
             evlr_start: 0,
+            extent: [0.0; 6],
         };
         let mut source = Source::Memory(Cursor::new(Vec::new()));
         let err = copc.walk(&mut source, None, i32::MAX).unwrap_err();
