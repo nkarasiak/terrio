@@ -449,8 +449,10 @@ pub struct PointReadOptions {
     /// COPC: read the levels needed for this point spacing, in CRS units (as PDAL's
     /// `readers.copc` `resolution`). Other formats: ignored.
     pub resolution: Option<f64>,
-    /// At most about this many points: COPC files are read down to the deepest octree level that
-    /// keeps the count within it; other files are thinned by keeping every n-th point.
+    /// At most about this many points: COPC and EPT datasets are read down to the deepest octree level
+    /// that keeps the count within it, where a node partly in the filter's `bounds` counts for the share
+    /// of its area inside, before the filter's other conditions; other files are thinned by keeping
+    /// every n-th point.
     pub max_points: Option<u64>,
 }
 
