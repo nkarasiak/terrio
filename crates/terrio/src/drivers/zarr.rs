@@ -4467,11 +4467,30 @@ impl ZarrArray {
     /// outside the array, a band it does not have, or an output larger than the process can hold
     /// is an error, as for [`crate::LazyRaster::read_window`].
     pub fn read(&mut self, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
+        self.read_level(0, window, bands)
+    }
+
+    /// The size (width, height) of the lower-resolution levels of the array's multiscales layout,
+    /// largest first, as [`crate::LazyRaster::overviews`] gives them.
+    pub fn overviews(&self) -> Vec<(usize, usize)> {
+        crate::cog::WindowSource::overviews(&self.source)
+    }
+
+    /// [`ZarrArray::read`] of the overview `overview` (from 0, in the order of
+    /// [`ZarrArray::overviews`]), the window in its pixels.
+    pub fn read_overview(&mut self, overview: usize, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
+        self.read_level(overview.saturating_add(1), window, bands)
+    }
+
+    fn read_level(&mut self, level: usize, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
         let r = &self.header.raster;
-        window.check(r.cols, r.rows)?;
+        let Some((cols, rows)) = self.source.levels.get(level).map(Level::size) else {
+            return Err(Error::InvalidArgument(format!("Zarr: the array has no overview {}", level - 1)));
+        };
+        window.check(cols, rows)?;
         let bands = crate::cog::read_bands(bands, r.bands)?;
         crate::dataset::fallible::check_raster_buffer("a window", window.width, window.height, bands.len(), r.data_type)?;
-        crate::cog::WindowSource::read(&mut self.source, 0, window, &bands)
+        crate::cog::WindowSource::read(&mut self.source, level, window, &bands)
     }
 }
 
@@ -6990,6 +7009,18 @@ mod tests {
             let options = crate::WindowOptions { bands: vec![band], overview: Some(0) };
             let read = lazy.read_window(crate::Window::full(2, 2), &options).unwrap().raster.data;
             assert_eq!(read.to_f64_vec(), (first..first + 4).map(f64::from).collect::<Vec<_>>(), "{positions}");
+            // And from objects the caller fetches.
+            let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+            let key = format!("0{positions}");
+            let open = || ZarrArray::open_objects_epsg_only(objects.clone(), "s.zarr", &key);
+            let mut array = fetching(&objects, &store, open).unwrap();
+            assert_eq!(array.overviews(), [(2, 2)], "{positions}");
+            let window = crate::Window::new(1, 0, 1, 2);
+            let read = fetching(&objects, &store, || array.read_overview(0, window, &[band])).unwrap();
+            assert_eq!(read.to_f64_vec(), [f64::from(first + 1), f64::from(first + 3)], "{positions}");
+            assert!(array.read_overview(0, crate::Window::full(4, 4), &[band]).is_err());
+            let absent = array.read_overview(1, window, &[band]).unwrap_err().to_string();
+            assert_eq!(absent, "Zarr: the array has no overview 1");
         }
     }
 
