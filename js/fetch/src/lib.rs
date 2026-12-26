@@ -371,11 +371,17 @@ impl Fetcher {
     /// a time ([`in_window`]): `key` at `url/key`. Missing objects (404) are handed over as missing.
     /// With explicit opt-in, metadata probes also accept 403, as anonymous S3 stores can
     /// answer for absent keys. Denied chunks/shards remain errors rather than fill-valued data.
+    /// `repo` and `refs/branch.main/ref.json` are the files an Icechunk repository is known by.
     pub async fn fetch_objects(&self, objects: &SparseObjects, parts: &[(String, ObjectRange)]) -> Result<(), JsError> {
         let url = self.url.split('#').next().unwrap_or(&self.url);
         let (base, query) = url.split_once('?').map_or((url, String::new()), |(b, q)| (b, format!("?{q}")));
         let base = base.trim_end_matches('/');
         let query = query.as_str();
+        // A server ignores what it does not know of a query: `main` would be read.
+        let revision = |p: &str| ["branch=", "tag=", "snapshot="].iter().any(|r| p.starts_with(r));
+        if parts.iter().any(|(key, _)| key == "repo") && query.split(['?', '&']).any(revision) {
+            return Err(JsError::new("an Icechunk repository is read at the last commit of its branch 'main': no other can be chosen"));
+        }
         // Once a request fails, the bodies of the others are cancelled, not read: those being
         // read (their readers held here), and those whose responses come after.
         let failed = Cell::new(false);
@@ -410,7 +416,8 @@ impl Fetcher {
                     if status == 404
                         || (status == 403
                             && self.allow_missing_metadata403
-                            && matches!(key.rsplit('/').next(), Some(".zmetadata" | ".zarray" | ".zgroup" | "zarr.json")))
+                            && (matches!(key.rsplit('/').next(), Some(".zmetadata" | ".zarray" | ".zgroup" | "zarr.json"))
+                                || matches!(key.as_str(), "repo" | "refs/branch.main/ref.json")))
                     {
                         objects.insert(key, *range, None);
                         return Ok(());
