@@ -1768,6 +1768,11 @@ async function serve(dir) {
     }
     stats.requests++;
     const m = /bytes=(\d*)-(\d+)?/.exec(req.headers.range ?? "");
+    // As hosts that compress (GitHub Pages): the length given is that of the compressed file.
+    if (req.method === "HEAD" && /gzip/.test(req.headers["accept-encoding"] ?? "")) {
+      res.writeHead(200, { "Content-Encoding": "gzip", "Content-Length": size >> 1 });
+      return res.end();
+    }
     if (req.method === "HEAD" || !m || (m[1] === "" && !m[2])) {
       res.writeHead(200, { "Content-Length": size });
       if (req.method === "HEAD") return res.end();
@@ -2037,7 +2042,7 @@ test("a failed range request cancels the bodies being read", { timeout: 20000 },
 });
 
 test("remote file ranges validate exposed positions and allow hidden headers", async () => {
-  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { mkdtempSync, statSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const dir = mkdtempSync(join(tmpdir(), "terrio-range-validation-"));
   writeGrid(dir, writeFileSync);
@@ -2069,6 +2074,7 @@ test("remote file ranges validate exposed positions and allow hidden headers", a
         return new Response(response.body, { status: response.status, headers });
       },
     });
+    assert.equal(hidden.size, statSync(join(dir, "grid.fgb")).size);
     const layer = await hidden.read({ bbox: [-180, 0, 180, 0.5] });
     assert.equal(layer.toGeoJSON().features.length, 200);
   } finally {

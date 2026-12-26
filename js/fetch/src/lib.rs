@@ -257,9 +257,11 @@ impl Fetcher {
         Ok(Fetched { status, total, content_range, data })
     }
 
-    /// The length of the file, from a `HEAD` request's `Content-Length`.
+    /// The length of the file, from a `HEAD` request's `Content-Length`. It asks for the range of the
+    /// whole file, as the `Content-Length` of a plain `HEAD` may be that of the file compressed: `fetch`
+    /// accepts no compression of a range.
     pub async fn head_len(&self) -> Result<Option<u64>, JsError> {
-        let resp = JsFuture::from(self.request(None, true)?).await.map_err(js_error)?;
+        let resp = JsFuture::from(self.request_to(&self.url, Some("bytes=0-".into()), true)?).await.map_err(js_error)?;
         let status = get(&resp, "status").as_f64().unwrap_or(0.0) as u16;
         if !(200..300).contains(&status) {
             return Err(JsError::new(&format!("{}: HEAD: HTTP status {status}", self.safe_url())));
