@@ -117,19 +117,29 @@ fn range_header(response: &JsValue) -> Option<String> {
     call(&get(response, "headers"), "get", &["content-range".into()]).ok()?.as_string()
 }
 
+/// Parses a `bytes first-last/total` (or `/*`) `Content-Range` header.
+fn parse_content_range(header: &str) -> Option<(u64, u64, Option<u64>)> {
+    let (unit, value) = header.trim().split_once(' ')?;
+    if !unit.eq_ignore_ascii_case("bytes") {
+        return None;
+    }
+    let (interval, total) = value.trim().split_once('/')?;
+    let (first, last) = interval.split_once('-')?;
+    let total = if total == "*" { None } else { Some(total.parse::<u64>().ok()?) };
+    Some((first.parse::<u64>().ok()?, last.parse::<u64>().ok()?, total))
+}
+
+/// Parses the total length from a well-formed `bytes first-last/total` `Content-Range` header.
+/// Returns `None` when the total is `*` or the interval is invalid.
+fn content_range_total(header: &str) -> Option<u64> {
+    let (first, last, total) = parse_content_range(header)?;
+    let n = total?;
+    (first <= last && last < n).then_some(n)
+}
+
 /// Whether a range header describes exactly the requested bytes without arithmetic overflow.
 fn valid_content_range(header: &str, range: ObjectRange, body_len: u64, expected_total: Option<u64>) -> bool {
-    let parsed = (|| {
-        let (unit, value) = header.trim().split_once(' ')?;
-        if !unit.eq_ignore_ascii_case("bytes") {
-            return None;
-        }
-        let (interval, total) = value.trim().split_once('/')?;
-        let (first, last) = interval.split_once('-')?;
-        let total = if total == "*" { None } else { Some(total.parse::<u64>().ok()?) };
-        Some((first.parse::<u64>().ok()?, last.parse::<u64>().ok()?, total))
-    })();
-    parsed.is_some_and(|(first, last, total)| {
+    parse_content_range(header).is_some_and(|(first, last, total)| {
         total.is_none_or(|n| last < n && expected_total.is_none_or(|expected| n == expected))
             && last.checked_sub(first).and_then(|n| n.checked_add(1)) == Some(body_len)
             && match range {
@@ -257,17 +267,32 @@ impl Fetcher {
         Ok(Fetched { status, total, content_range, data })
     }
 
-    /// The length of the file, from a `HEAD` request's `Content-Length`. It asks for the range of the
-    /// whole file, as the `Content-Length` of a plain `HEAD` may be that of the file compressed: `fetch`
-    /// accepts no compression of a range.
+    /// The length of the file, from a `HEAD` request. It asks for the range `bytes=0-` (the whole
+    /// file), as the `Content-Length` of a plain `HEAD` may be that of the file compressed: `fetch`
+    /// accepts no compression of a range. If a server rejects `Range` on `HEAD`, it falls back to
+    /// a plain `HEAD`. On 206, an exposed `Content-Range` total is preferred over `Content-Length`
+    /// in case the server capped the open-ended range.
     pub async fn head_len(&self) -> Result<Option<u64>, JsError> {
-        let resp = JsFuture::from(self.request_to(&self.url, Some("bytes=0-".into()), true)?).await.map_err(js_error)?;
-        let status = get(&resp, "status").as_f64().unwrap_or(0.0) as u16;
+        let mut resp = JsFuture::from(self.request_to(&self.url, Some("bytes=0-".into()), true)?).await.map_err(js_error)?;
+        let mut status = get(&resp, "status").as_f64().unwrap_or(0.0) as u16;
         if !(200..300).contains(&status) {
+            cancel_body(&resp);
+            resp = JsFuture::from(self.request(None, true)?).await.map_err(js_error)?;
+            status = get(&resp, "status").as_f64().unwrap_or(0.0) as u16;
+        }
+        if !(200..300).contains(&status) {
+            cancel_body(&resp);
             return Err(JsError::new(&format!("{}: HEAD: HTTP status {status}", self.safe_url())));
         }
-        let len = call(&get(&resp, "headers"), "get", &["content-length".into()])?.as_string();
-        Ok(len.and_then(|l| l.trim().parse().ok()))
+        let len = if status == 206
+            && let Some(range) = range_header(&resp)
+        {
+            content_range_total(&range)
+        } else {
+            call(&get(&resp, "headers"), "get", &["content-length".into()])?.as_string().and_then(|l| l.trim().parse().ok())
+        };
+        cancel_body(&resp);
+        Ok(len)
     }
 
     /// Fetches byte ranges `(offset, length)` into the file, [`MAX_PARALLEL`] requests at a time
@@ -1015,5 +1040,16 @@ mod tests {
         assert!(!valid_content_range("bytes 0-0/0", ObjectRange::Whole, 1, None));
         let end = format!("bytes {0}-{0}/*", u64::MAX);
         assert!(!valid_content_range(&end, ObjectRange::At(u64::MAX, 1), 1, None));
+    }
+
+    /// Total length extraction from 206 `Content-Range` headers rejects `*` and invalid intervals.
+    #[test]
+    fn content_range_totals_handle_capped_and_unknown_ranges() {
+        assert_eq!(content_range_total("bytes 0-511/1000"), Some(1000));
+        assert_eq!(content_range_total("Bytes 0-999/1000"), Some(1000));
+        assert_eq!(content_range_total("bytes 0-511/*"), None);
+        assert_eq!(content_range_total("bytes 5-4/1000"), None);
+        assert_eq!(content_range_total("bytes 0-1000/1000"), None);
+        assert_eq!(content_range_total("items 0-5/10"), None);
     }
 }

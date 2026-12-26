@@ -2074,9 +2074,58 @@ test("remote file ranges validate exposed positions and allow hidden headers", a
         return new Response(response.body, { status: response.status, headers });
       },
     });
-    assert.equal(hidden.size, statSync(join(dir, "grid.fgb")).size);
+    const fullSize = statSync(join(dir, "grid.fgb")).size;
+    assert.equal(hidden.size, fullSize);
     const layer = await hidden.read({ bbox: [-180, 0, 180, 0.5] });
     assert.equal(layer.toGeoJSON().features.length, 200);
+    // A 206 HEAD with a capped Content-Length uses the total from an exposed Content-Range.
+    const capped = await terrio.openUrl(url, {
+      blockSize: 512, fetch: async (url, options) => {
+        if (options?.method === "HEAD") {
+          return new Response(null, {
+            status: 206,
+            headers: { "Content-Range": `bytes 0-511/${fullSize}`, "Content-Length": "512" },
+          });
+        }
+        const response = await fetch(url, options);
+        const headers = new Headers(response.headers);
+        headers.delete("Content-Range");
+        return new Response(response.body, { status: response.status, headers });
+      },
+    });
+    assert.equal(capped.size, fullSize);
+    // A 206 HEAD with an unknown Content-Range total (`*`) is rejected rather than trusting a partial length.
+    await assert.rejects(terrio.openUrl(url, {
+      blockSize: 512, fetch: async (url, options) => {
+        if (options?.method === "HEAD") {
+          return new Response(null, {
+            status: 206,
+            headers: { "Content-Range": "bytes 0-511/*", "Content-Length": "512" },
+          });
+        }
+        const response = await fetch(url, options);
+        const headers = new Headers(response.headers);
+        headers.delete("Content-Range");
+        return new Response(response.body, { status: response.status, headers });
+      },
+    }), /Content-Length/);
+    // A server that rejects Range on HEAD falls back to a plain HEAD.
+    let headFallback = false;
+    const noRangedHead = await terrio.openUrl(url, {
+      blockSize: 512, fetch: async (url, options) => {
+        if (options?.method === "HEAD") {
+          if (options.headers?.Range) return new Response(null, { status: 400 });
+          headFallback = true;
+          return new Response(null, { status: 200, headers: { "Content-Length": String(fullSize) } });
+        }
+        const response = await fetch(url, options);
+        const headers = new Headers(response.headers);
+        headers.delete("Content-Range");
+        return new Response(response.body, { status: response.status, headers });
+      },
+    });
+    assert.ok(headFallback);
+    assert.equal(noRangedHead.size, fullSize);
   } finally {
     server.close();
     rmSync(dir, { recursive: true });
