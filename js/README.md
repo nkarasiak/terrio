@@ -175,6 +175,17 @@ in `openZarr` and `openUrl`: with `array: "temperature_2m:3990"`, a forecast by 
 has a band per lead time of the run 3990, and with `"temperature_2m:3990:4"` one band. An array of
 more than 65,536 bands opens only so.
 
+In `openZarr`, `dimensions` has the name and size of each dimension, and `coordinates(name)` reads the
+values of one, such as the dates of the bands, with their attributes (`undefined` when the store has
+no array of that name for it). They are as stored: dates are numbers, to read with their `units`.
+
+```js
+a.dimensions;                                     // [{ name: "time", size: 365 }, { name: "y", ...
+const { values, attributes } = await a.coordinates("time"); // a Float64Array, and
+attributes.units;                                 // "seconds since 1970-01-01", say
+new Date(values[0] * 1000);                       // the date of the first band, in these units
+```
+
 Measured from a local `wasm-release` build (wasm-opt `-Oz`; gzip 9, Brotli 11), not a recorded CI
 snapshot:
 

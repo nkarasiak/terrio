@@ -22,6 +22,15 @@ fn err(e: terrio::Error) -> JsError {
     JsError::new(&e.to_string())
 }
 
+/// A JavaScript object of these properties.
+fn object<const N: usize>(properties: [(&str, JsValue); N]) -> JsValue {
+    let out = js_sys::Object::new();
+    for (name, value) in properties {
+        let _ = js_sys::Reflect::set(&out, &name.into(), &value);
+    }
+    out.into()
+}
+
 struct Inner {
     remote: Remote,
     array: RefCell<terrio::ZarrArray>,
@@ -136,13 +145,33 @@ impl ZarrArray {
         js_sys::JSON::parse(&self.inner.array.borrow().attributes()).map_err(terrio_js_fetch::js_error)
     }
 
+    /// The array's dimensions in its order, x and y included: `[{ name, size }, ...]`, the name empty
+    /// when the store gives none.
+    #[wasm_bindgen(getter)]
+    pub fn dimensions(&self) -> js_sys::Array {
+        let array = self.inner.array.borrow();
+        let dimension = |(name, size): (&str, usize)| object([("name", name.into()), ("size", (size as f64).into())]);
+        array.dimensions().into_iter().map(dimension).collect()
+    }
+
+    /// The coordinates of a dimension, such as the dates of the bands: a promise of
+    /// `{ values: Float64Array, attributes }`, or of `undefined` when the store has none. The values are
+    /// as stored: dates are numbers, to read with the `units` (`seconds since 1970-01-01`) and the
+    /// `calendar` of `attributes`.
+    pub fn coordinates(&self, name: String) -> js_sys::Promise {
+        let inner = self.inner.clone();
+        wasm_bindgen_futures::future_to_promise(async move {
+            let read = inner.remote.run(|| false, || inner.array.borrow().coordinates(&name)).await?.map_err(err)?;
+            let Some((values, attributes)) = read else { return Ok(JsValue::UNDEFINED) };
+            let attributes = js_sys::JSON::parse(&attributes).map_err(terrio_js_fetch::js_error)?;
+            Ok(object([("values", js_sys::Float64Array::from(&values[..]).into()), ("attributes", attributes)]))
+        })
+    }
+
     /// The requests sent and the bytes they returned: `{ requests, bytes }`.
     pub fn stats(&self) -> JsValue {
-        let out = js_sys::Object::new();
         let f = &self.inner.remote.fetcher;
-        let _ = js_sys::Reflect::set(&out, &"requests".into(), &(f.requests.get() as f64).into());
-        let _ = js_sys::Reflect::set(&out, &"bytes".into(), &(f.bytes.get() as f64).into());
-        out.into()
+        object([("requests", (f.requests.get() as f64).into()), ("bytes", (f.bytes.get() as f64).into())])
     }
 
     /// Reads a window of some bands: `{ window: [colOff, rowOff, width, height], bands: [1, 2] }`,
