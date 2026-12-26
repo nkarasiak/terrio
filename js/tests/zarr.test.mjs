@@ -107,6 +107,42 @@ test("terrio-js/zarr opens an array and reads windows of bands", async () => {
   }
 });
 
+test("terrio-js/zarr gives the dimensions and their coordinates", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "terrio-zarr-"));
+  writeStore(dir);
+  // The dates of the bands, in the group of the array.
+  const attributes = { units: "seconds since 1970-01-01", calendar: "proleptic_gregorian" };
+  const times = [1766707200n, 1766728800n];
+  mkdirSync(join(dir, "s.zarr", "band", "c"), { recursive: true });
+  writeFileSync(join(dir, "s.zarr", "band", "zarr.json"), JSON.stringify({
+    zarr_format: 3, node_type: "array", shape: [2], data_type: "int64", fill_value: 0, attributes,
+    chunk_grid: { name: "regular", configuration: { chunk_shape: [2] } }, chunk_key_encoding: { name: "default" },
+    dimension_names: ["band"], codecs: [{ name: "bytes", configuration: { endian: "little" } }],
+  }));
+  writeFileSync(join(dir, "s.zarr", "band", "c", "0"), new Uint8Array(new BigInt64Array(times).buffer));
+  const server = await serve(dir);
+  try {
+    for (const array of ["a", "a:1"]) {
+      const a = await zarr.openZarr(server.url + "s.zarr", { array });
+      assert.deepEqual(a.dimensions, [{ name: "band", size: 2 }, { name: "y", size: 64 }, { name: "x", size: 64 }]);
+      const dates = await a.coordinates("band");
+      assert.ok(dates.values instanceof Float64Array);
+      assert.deepEqual([...dates.values], times.map(Number));
+      assert.deepEqual(dates.attributes, attributes);
+      assert.equal(new Date(dates.values[1] * 1000).toISOString(), "2025-12-26T06:00:00.000Z");
+      // Kept once read, and none for a dimension without such an array.
+      const before = server.stats.requests;
+      assert.deepEqual([...(await a.coordinates("band")).values], times.map(Number));
+      assert.equal(server.stats.requests, before);
+      assert.equal(await a.coordinates("y"), undefined);
+      await assert.rejects(a.coordinates("time"), /no dimension 'time'/);
+    }
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true });
+  }
+});
+
 /// One shard of 768 x 768 uint16 in inner chunks of 256 x 256 (128 KiB), value `row * 7 + col`:
 /// the chunks, then the shard's index (16 bytes an inner chunk, without a checksum).
 function writeShard(dir) {
