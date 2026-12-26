@@ -47,6 +47,11 @@ pub(super) fn prefixed(prefix: &str, name: &str, limit: usize) -> Result<String>
     Ok(format!("{prefix}_{}", shorten(name, limit.saturating_sub(prefix.len() + 1))?))
 }
 
+/// The INTERLIS name of `rest` in a topic; the classes outside a topic (a topic with no name) are named by the model.
+pub(super) fn ili(model: &str, topic: &str, rest: &str) -> String {
+    if topic.is_empty() { format!("{model}.{rest}") } else { format!("{model}.{topic}.{rest}") }
+}
+
 /// The name of the table of a domain of the model, in lowercase.
 pub(super) fn model_table(name: &str) -> Result<String> {
     shorten(&name.to_ascii_lowercase(), MAX_NAME)

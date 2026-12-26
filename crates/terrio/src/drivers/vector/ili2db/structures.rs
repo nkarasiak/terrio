@@ -9,50 +9,79 @@ use super::associations::Key;
 use super::inheritance::Plan;
 use super::{Result, names};
 use crate::Error;
-use crate::drivers::vector::ili::{Attribute, Class, Topic, Type};
+use crate::drivers::vector::ili::{Attribute, Class, Model, Topic, Type};
 
 /// The longest table, and the longest column, in the name of the column that refers to a class.
 const MAX_TABLE: usize = 22;
 const MAX_COLUMN: usize = 54;
 
+/// The name an attribute has as its type, alone or in a `BAG` or a `LIST`.
+fn named(attribute: &Attribute) -> Option<&String> {
+    match &attribute.ty {
+        Type::Named(name) => Some(name),
+        Type::Collection(of) => match &**of {
+            Type::Named(name) => Some(name),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// The structure of the topic that an attribute has as its type, alone or in a `BAG` or a `LIST`.
 pub(super) fn target(topic: &Topic, model: &str, attribute: &Attribute) -> Option<usize> {
-    let name = match &attribute.ty {
-        Type::Named(name) => name,
-        Type::Collection(of) => match &**of {
-            Type::Named(name) => name,
-            _ => return None,
-        },
-        _ => return None,
+    let name = named(attribute)?;
+    // The classes outside a topic are those of a topic with no name, written plain or with the model.
+    let local = if topic.name.is_empty() {
+        name.strip_prefix(&format!("{model}.")).unwrap_or(name)
+    } else {
+        [format!("{model}.{}.", topic.name), format!("{}.", topic.name)].iter().find_map(|p| name.strip_prefix(p.as_str())).unwrap_or(name)
     };
-    let local =
-        [format!("{model}.{}.", topic.name), format!("{}.", topic.name)].iter().find_map(|p| name.strip_prefix(p.as_str())).unwrap_or(name);
     topic.classes.iter().position(|c| c.is_structure && c.name == local)
+}
+
+/// The structure outside a topic, of the model, that an attribute of a class of `topic` has as its type: its place among the
+/// classes of the model. A structure of the topic with the same name hides it.
+pub(super) fn outside_of(model: &Model, topic: &Topic, attribute: &Attribute) -> Option<usize> {
+    if target(topic, &model.name, attribute).is_some() {
+        return None;
+    }
+    let name = named(attribute)?;
+    let local = name.strip_prefix(&format!("{}.", model.name)).unwrap_or(name);
+    // A domain or a class of the topic with the same name, written plain, is the one the name stands for.
+    if local == name && (topic.domains.iter().any(|d| d.name == local) || topic.classes.iter().any(|c| c.name == local)) {
+        return None;
+    }
+    model.classes.iter().position(|c| c.is_structure && c.name == local)
 }
 
 /// For each structure table of the topic: the columns that refer to the tables of the classes that use it, in the order the
 /// classes and their attributes are declared. `named` has the table of each class.
-pub(super) fn keys(topic: &Topic, model: &str, plan: &Plan, named: &[String]) -> Result<Vec<Vec<Key>>> {
+/// The columns of the structures outside a topic go to `outside`, by their place among the classes of the model.
+pub(super) fn keys(model: &Model, topic: &Topic, plan: &Plan, named: &[String], outside: &mut [Vec<Key>]) -> Result<Vec<Vec<Key>>> {
     let n = topic.classes.len();
+    let model_name = model.name.as_str();
     let mut keys: Vec<Vec<Key>> = (0..n).map(|_| Vec::new()).collect();
-    check_cycles(topic, model, plan)?;
+    check_cycles(topic, model_name, plan)?;
     for (i, class) in topic.classes.iter().enumerate() {
         // A transient attribute is no column, and `ili2gpkg` writes no reference for it either.
         for attribute in class.attributes.iter().filter(|a| !a.transient) {
-            let Some(structure) = target(topic, model, attribute) else { continue };
-            for k in plan.tables_holding(structure) {
+            let local = target(topic, model_name, attribute);
+            let Some(structure) = local.or_else(|| outside_of(model, topic, attribute)) else { continue };
+            let structures = if local.is_some() { plan.tables_holding(structure) } else { vec![structure] };
+            for k in structures {
                 for j in plan.tables_holding(i) {
                     // The table is cut to 22 letters and the whole to 54, by the attribute.
                     let table = names::shorten(&named[j], MAX_TABLE)?;
                     let role = format!("{table}_{}", names::shorten(&attribute.name.to_ascii_lowercase(), MAX_COLUMN - table.len() - 1)?);
-                    keys[k].push(Key {
+                    let key = Key {
                         holder: i,
-                        ili: format!("{model}.{}.{}.{}", topic.name, class.name, attribute.name),
+                        ili: names::ili(model_name, &topic.name, &format!("{}.{}", class.name, attribute.name)),
                         role,
                         target: named[j].clone(),
                         not_null: false,
                         last: true,
-                    });
+                    };
+                    if local.is_some() { keys[k].push(key) } else { outside[k].push(key) }
                 }
             }
         }

@@ -4364,7 +4364,8 @@ base class keeps its columns in the table of the class above it, which gets a `T
 a role points to has a table too. An association with two roles, no attributes and one role that admits a single object
 is a column of the table of the class on the other side that refers to the class of the role; any other association
 has a table with one `NOT NULL` column per role and its attributes, and a `UNIQUE` column when it has attributes and
-one role admits several objects. A structure has a table with a `T_Seq` column, and an attribute that has it as its type, alone or in a
+one role admits several objects. A structure has a table with a `T_Seq` column (named without a topic prefix when
+declared outside a topic), and an attribute that has it as its type, alone or in a
 `BAG` or a `LIST`, is no column of the class: the table of the structure gets a `NULL` column, named after the table of
 the class and the attribute, that refers to the class. A geometry attribute (`COORD`, `POLYLINE`, `SURFACE`, `AREA`, also through a
 domain) needs `--epsg`, one of the codes of the file (2056, 3116, 4326, 4686, 9377, 21781, 32635), which is recorded as
@@ -4374,7 +4375,7 @@ its table, and each other one has a table named after the class and the attribut
 attribute or class, a base class of another topic, an abstract class that extends a concrete one, an abstract
 class that no concrete class extends, inheritance cycles, an `ORDERED` role, an association with `OID AS` or
 `EXTENDED`, an association of more than two roles with attributes, an attribute of an association that is mandatory,
-transient, a boolean or an enumeration, a structure outside a topic or of another topic than the class that uses it, `ANYSTRUCTURE`,
+transient, a boolean or an enumeration, a class outside a topic, an enumeration, inheritance or a repeated or SQL-keyword table name in structures outside a topic, a structure of another topic than the class that uses it, `ANYSTRUCTURE`,
 a structure that holds itself, `OID AS`, a class, a structure, an association or a non-enumeration domain used from an imported model, `VIEW`, `GRAPHIC`, `SIGN` and `REFSYSTEM` definitions, and names that ili2gpkg would
 change in a way terrio does not write (two enumerations whose tables have the same name, which ili2gpkg
 numbers in no fixed order; a third class that repeats a name that is cut in half, which ili2gpkg does not
