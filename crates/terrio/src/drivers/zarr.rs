@@ -4470,7 +4470,7 @@ impl ZarrArray {
     /// outside the array, a band it does not have, or an output larger than the process can hold
     /// is an error, as for [`crate::LazyRaster::read_window`].
     pub fn read(&mut self, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
-        self.read_level(0, window, bands)
+        self.read_level(None, window, bands)
     }
 
     /// The size (width, height) of the lower-resolution levels of the array's multiscales layout,
@@ -4482,14 +4482,19 @@ impl ZarrArray {
     /// [`ZarrArray::read`] of the overview `overview` (from 0, in the order of
     /// [`ZarrArray::overviews`]), the window in its pixels.
     pub fn read_overview(&mut self, overview: usize, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
-        self.read_level(overview.saturating_add(1), window, bands)
+        self.read_level(Some(overview), window, bands)
     }
 
-    fn read_level(&mut self, level: usize, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
-        let r = &self.header.raster;
-        let Some((cols, rows)) = self.source.levels.get(level).map(Level::size) else {
-            return Err(Error::InvalidArgument(format!("Zarr: the array has no overview {}", level - 1)));
+    fn read_level(&mut self, overview: Option<usize>, window: crate::Window, bands: &[usize]) -> Result<RasterData> {
+        let level = match overview {
+            None => 0,
+            Some(i) => i
+                .checked_add(1)
+                .filter(|&l| l < self.source.levels.len())
+                .ok_or_else(|| Error::InvalidArgument(format!("Zarr: the array has no overview {i}")))?,
         };
+        let (cols, rows) = self.source.levels[level].size();
+        let r = &self.header.raster;
         window.check(cols, rows)?;
         let bands = crate::cog::read_bands(bands, r.bands)?;
         crate::dataset::fallible::check_raster_buffer("a window", window.width, window.height, bands.len(), r.data_type)?;
@@ -7060,6 +7065,8 @@ mod tests {
             assert!(array.read_overview(0, crate::Window::full(4, 4), &[band]).is_err());
             let absent = array.read_overview(1, window, &[band]).unwrap_err().to_string();
             assert_eq!(absent, "Zarr: the array has no overview 1");
+            let overflow = array.read_overview(usize::MAX, window, &[band]).unwrap_err().to_string();
+            assert_eq!(overflow, format!("Zarr: the array has no overview {}", usize::MAX));
         }
     }
 
