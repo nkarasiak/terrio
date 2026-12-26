@@ -269,13 +269,15 @@ impl Fetcher {
 
     /// The length of the file, from a `HEAD` request. It asks for the range `bytes=0-` (the whole
     /// file), as the `Content-Length` of a plain `HEAD` may be that of the file compressed: `fetch`
-    /// accepts no compression of a range. If a server rejects `Range` on `HEAD`, it falls back to
-    /// a plain `HEAD`. On 206, an exposed `Content-Range` total is preferred over `Content-Length`
-    /// in case the server capped the open-ended range.
+    /// accepts no compression of a range. If the server rejects `Range` on `HEAD` (400, 405, 416
+    /// or 501), it falls back to a plain `HEAD`. On 206, an exposed `Content-Range` total is
+    /// preferred over `Content-Length` (for servers that cap open-ended ranges); when
+    /// `Content-Range` is hidden by CORS, `Content-Length` is used assuming the server did not cap
+    /// `bytes=0-`.
     pub async fn head_len(&self) -> Result<Option<u64>, JsError> {
         let mut resp = JsFuture::from(self.request_to(&self.url, Some("bytes=0-".into()), true)?).await.map_err(js_error)?;
         let mut status = get(&resp, "status").as_f64().unwrap_or(0.0) as u16;
-        if !(200..300).contains(&status) {
+        if matches!(status, 400 | 405 | 416 | 501) {
             cancel_body(&resp);
             resp = JsFuture::from(self.request(None, true)?).await.map_err(js_error)?;
             status = get(&resp, "status").as_f64().unwrap_or(0.0) as u16;
