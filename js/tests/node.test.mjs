@@ -2077,6 +2077,35 @@ test("remote file ranges validate exposed positions and allow hidden headers", a
   }
 });
 
+// The CRS is known once open, before any read, and is that of the file read whole.
+test("remote vector files give their CRS", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = mkdtempSync(join(tmpdir(), "terrio-remote-crs-"));
+  const custom = "+proj=laea +lat_0=12 +lon_0=34 +datum=WGS84 +units=m";
+  const point = { type: "Point", coordinates: [500000, 4000000] };
+  const server = await serve(dir);
+  try {
+    for (const format of needs("parquet") ? ["fgb"] : ["fgb", "parquet"]) {
+      for (const [i, crs] of ["EPSG:32632", "EPSG:4326", custom, undefined].entries()) {
+        const name = `${i}.${format}`;
+        const written = terrio.fromGeoJSON(point, "a", crs);
+        const bytes = written.toBytes(name);
+        writeFileSync(join(dir, name), bytes);
+        const remote = await terrio.openUrl(server.url + name);
+        const opened = remote.crs;
+        assert.equal(opened, terrio.open(bytes, name).crs, name);
+        assert.equal((await remote.read({})).crs, opened, name);
+        if (i < 2) assert.equal(opened, crs);
+        if (i === 2) assert.match(opened, /Azimuthal/);
+      }
+    }
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true });
+  }
+});
+
 test("remote files read with range requests", async () => {
   const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
