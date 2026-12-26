@@ -183,7 +183,7 @@ no array of that name for it). They are as stored: dates are numbers, to read wi
 a.dimensions;                                     // [{ name: "time", size: 365 }, { name: "y", ...
 const { values, attributes } = await a.coordinates("time"); // a Float64Array, and
 attributes.units;                                 // "seconds since 1970-01-01", say
-new Date(values[0] * 1000);                       // the date of the first band, in these units
+new Date(values[0] * 1000);                       // the first band's date, when units are seconds since 1970-01-01
 ```
 
 Measured from a local `wasm-release` build (wasm-opt `-Oz`; gzip 9, Brotli 11), not a recorded CI
