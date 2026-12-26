@@ -387,7 +387,8 @@ impl TileRaster {
     /// Reads the whole full resolution level.
     pub(crate) fn read_all(&mut self) -> Result<RasterDataset> {
         let (w, h) = (self.width(), self.height());
-        if (w as u64) * (h as u64) * (self.bands as u64) > 1 << 32 {
+        let total = (w as u64).checked_mul(h as u64).and_then(|n| n.checked_mul(self.bands as u64));
+        if total.is_none_or(|n| n > 1 << 32) {
             return Err(Error::Unsupported(format!(
                 "the zoom level {} raster is {w} x {h} pixels: read it by window (LazyRaster) or open a lower zoom level",
                 self.levels[0].zoom
@@ -1422,6 +1423,27 @@ mod tests {
             let error = open(None, sparse).unwrap_err();
             assert!(matches!(&error, Error::InvalidData(e) if e.contains("decode")), "{error:?}");
         }
+    }
+
+    /// A world-covering archive at zoom 24 has 2^32 x 2^32 pixels: reading a window succeeds, and
+    /// `read_all` refuses the full level without overflowing its pixel-count check.
+    #[test]
+    fn pmtiles_high_zoom_refuses_full_read_without_overflow() {
+        use crate::tiles::pmtiles::{ArchiveParams, COMPRESSION_NONE, OutTile, TILE_PNG, write_archive};
+        let png = encode_png(256, 256, 3, &[42u8; 256 * 256 * 3]).unwrap();
+        let params = ArchiveParams {
+            tile_type: TILE_PNG,
+            tile_compression: COMPRESSION_NONE,
+            min_zoom: 24,
+            max_zoom: 24,
+            bounds: [-180.0, -85.051_128_78, 180.0, 85.051_128_78],
+            center: (0.0, 0.0, 24),
+        };
+        let bytes = write_archive(vec![OutTile { z: 24, x: 0, y: 0, data: png }], b"{}", &params).unwrap();
+        let mut raster = TileRaster::new(TileArchive::from_bytes(bytes).unwrap(), None).unwrap();
+        let win = raster.read(0, crate::Window::new(0, 0, 4, 4), &[1]).unwrap();
+        assert_eq!(win.to_f64_vec(), [42.0; 16]);
+        assert!(matches!(raster.read_all(), Err(Error::Unsupported(_))));
     }
 
     #[test]

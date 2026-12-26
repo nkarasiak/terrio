@@ -534,6 +534,9 @@ impl Reader {
     /// passed over, and its error reported when no other has bytes. The directories are read only as far
     /// as this tile: a large archive has hundreds of megabytes of them.
     pub(crate) fn first_tile(&mut self, z: u8) -> Result<Option<Vec<u8>>> {
+        if z > 30 {
+            return Ok(None);
+        }
         let (mut first, mut error) = (None, None);
         let root = self.root.clone();
         self.visit_runs(&root, (zoom_base(z), zoom_base(z + 1)), 0, &mut |reader, ids| {
