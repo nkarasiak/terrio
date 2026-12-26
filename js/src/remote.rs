@@ -161,7 +161,8 @@ fn check_built(format: &str) -> Result<(), JsError> {
 /// its header is read now, in a request or two; reads fetch only the bytes they need.
 ///
 /// A Zarr store (v2 or v3, sharded or not: a URL ending in `.zarr`, or `format: "Zarr"`) is read
-/// as a raster as well, the array `array` of the store or group at the URL (its path within it),
+/// as a raster as well, the array `array` of the store or group at the URL (its path within it;
+/// `"t2m:3:0"` is the array `t2m` at these positions of its first dimensions other than x and y),
 /// by window: opening fetches its metadata documents, and a window the shard indexes and chunks
 /// it needs, nearby inner chunks of a shard in one request.
 ///

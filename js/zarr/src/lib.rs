@@ -34,7 +34,8 @@ pub struct ZarrArray {
 }
 
 /// Opens an array of the Zarr store at `url`. Options: `array` (its path in the store, when the
-/// URL is a group: a group's single array otherwise needs consolidated metadata), `cacheSize`
+/// URL is a group: a group's single array otherwise needs consolidated metadata; `"t2m:3:0"` is
+/// the array `t2m` at these positions of its first dimensions other than x and y), `cacheSize`
 /// (the bytes of objects kept between reads, 256 MB by default), `fetch` and `headers` (for
 /// requests), `allowMissingMetadata403` (anonymous S3 stores that answer 403 for absent keys).
 #[wasm_bindgen(js_name = openZarr)]

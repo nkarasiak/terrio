@@ -149,6 +149,11 @@ and GDAL's `pam.aux.xml` are not read. A grid mapping's `GeoTransform` can still
 geotransform, and `attributes()` has the rest. It reads the full-resolution array:
 multiscale levels are other arrays of the store, opened by their `array` path.
 
+Positions after the name of the array, from 0, fix the first of its dimensions other than x and y,
+in `openZarr` and `openUrl`: with `array: "temperature_2m:3990"`, a forecast by run and lead time
+has a band per lead time of the run 3990, and with `"temperature_2m:3990:4"` one band. An array of
+more than 65,536 bands opens only so.
+
 Measured from a local `wasm-release` build (wasm-opt `-Oz`; gzip 9, Brotli 11), not a recorded CI
 snapshot:
 
