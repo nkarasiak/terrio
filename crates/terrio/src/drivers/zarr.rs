@@ -2727,16 +2727,20 @@ fn read_all_f64(a: &Array) -> Option<Vec<f64>> {
 
 /// [`read_all_f64`], with chunks past GDAL's size rule allowed or not as `allow_big` says.
 fn read_all_f64_with_chunk_policy(a: &Array, allow_big: bool) -> Option<Vec<f64>> {
-    let bytes = read_region_with(a, &vec![0; a.shape.len()], &a.shape, request_budget(a), allow_big, None).ok()?;
+    try_read_all_f64(a, allow_big).ok()
+}
+
+fn try_read_all_f64(a: &Array, allow_big: bool) -> Result<Vec<f64>> {
+    let bytes = read_region_with(a, &vec![0; a.shape.len()], &a.shape, request_budget(a), allow_big, None)?;
     let size = a.data_type.size_bytes();
     let n = bytes.len() / size;
     // As the region was: refused past the memory the process can use, allocated fallibly.
-    crate::dataset::fallible::check_usable(n.checked_mul(8), || "a coordinate array".into()).ok()?;
+    crate::dataset::fallible::check_usable(n.checked_mul(8), || "a coordinate array".into()).map_err(limited)?;
     let mut out = Vec::new();
-    crate::dataset::fallible::reserve(&mut out, n, "a coordinate array").ok()?;
+    crate::dataset::fallible::reserve(&mut out, n, "a coordinate array")?;
     let stored = Stored::Type(a.data_type);
     out.extend(bytes.chunks_exact(size).map(|e| stored.read(e, true)));
-    Some(out)
+    Ok(out)
 }
 
 /// The most arrays listed as subdatasets, and the deepest group looked into.
@@ -4445,7 +4449,38 @@ impl ZarrArray {
 
     /// The array's attributes, as JSON.
     pub fn attributes(&self) -> String {
-        self.source.levels[0].array.attrs.to_string()
+        let attrs = &self.source.levels[0].array.attrs;
+        if attrs.is_object() { attrs.to_string() } else { "{}".into() }
+    }
+
+    /// The name and size of each dimension of the array, in its order: x, y, those of the bands and those
+    /// read at one position. The name is empty when the store gives none.
+    pub fn dimensions(&self) -> Vec<(&str, usize)> {
+        let a = &self.source.levels[0].array;
+        a.shape.iter().enumerate().map(|(d, &size)| (a.dims.get(d).map_or("", String::as_str), size)).collect()
+    }
+
+    /// The coordinates of the dimension `name`: the values of the array of this name and this one
+    /// dimension, in the group of the array or else the nearest above, and its attributes as JSON. They
+    /// are as stored: dates are numbers, whose `units` and `calendar` are attributes, and integers past
+    /// 2^53 are rounded. `None` when the store has no such array, or the nearest has another size; an error
+    /// when it cannot be read (text).
+    pub fn coordinates(&self, name: &str) -> Result<Option<(Vec<f64>, String)>> {
+        let Some((_, size)) = self.dimensions().into_iter().find(|(n, _)| *n == name && !n.is_empty()) else {
+            return Err(Error::InvalidArgument(format!("Zarr: the array has no dimension '{name}'")));
+        };
+        let mut group = self.source.levels[0].array.node.parent();
+        while let Some(g) = group {
+            if let Some(a) = read_array_opt(&g.join(name))? {
+                if a.shape != [size] {
+                    return Ok(None);
+                }
+                let attrs = if a.attrs.is_object() { a.attrs.to_string() } else { "{}".into() };
+                return Ok(Some((try_read_all_f64(&a, big_chunks_allowed())?, attrs)));
+            }
+            group = g.parent();
+        }
+        Ok(None)
     }
 
     /// Reads a window of some bands (numbered from 1, all for none), band after band. A window
@@ -6926,6 +6961,89 @@ mod tests {
                     let lazy = fetching(&objects, &store, || crate::LazyRaster::from_zarr_objects(objects.clone(), "s.zarr", &key));
                     assert_eq!(lazy.unwrap().band_count(), bands, "{key}");
                 }
+            }
+        }
+    }
+
+    /// The coordinates of a dimension are the values and the attributes of the array of its name, in the
+    /// group of the array or the nearest above, whatever its type and chunks, at positions of the array
+    /// too. None when there is none of its size; an error for a dimension it does not have, for text, for
+    /// a chunk that is cut short.
+    #[test]
+    fn coordinates_are_those_of_the_array_named_as_the_dimension() {
+        let dir = tempfile::tempdir().unwrap();
+        for v2 in [true, false] {
+            let store = dir.path().join(format!("{v2}.zarr"));
+            let coordinate = |key: &str, size: usize, chunk: usize, dtype: (&str, &str), values: &[u8], attributes: Value| {
+                let path = store.join(key);
+                let mut attributes = attributes;
+                let metadata = if v2 {
+                    if attributes.is_object() {
+                        attributes["_ARRAY_DIMENSIONS"] = json!([key.rsplit('/').next()]);
+                    }
+                    json!({"zarr_format": 2, "shape": [size], "chunks": [chunk], "dtype": dtype.0, "compressor": null, "fill_value": 0,
+                        "order": "C", "filters": null})
+                } else {
+                    let mut m = json!({"zarr_format": 3, "node_type": "array", "shape": [size], "data_type": dtype.1, "fill_value": 0,
+                        "chunk_grid": {"name": "regular", "configuration": {"chunk_shape": [chunk]}},
+                        "chunk_key_encoding": {"name": "default"},
+                        "codecs": [{"name": "bytes", "configuration": {"endian": "little"}}]});
+                    if attributes.is_object() {
+                        m["attributes"] = attributes.clone();
+                    }
+                    m
+                };
+                std::fs::create_dir_all(path.join("c")).unwrap();
+                std::fs::write(path.join(if v2 { ".zarray" } else { "zarr.json" }), metadata.to_string()).unwrap();
+                if v2 && attributes.is_object() {
+                    std::fs::write(path.join(".zattrs"), attributes.to_string()).unwrap();
+                }
+                for (i, part) in values.chunks(chunk * values.len() / size.next_multiple_of(chunk)).enumerate() {
+                    std::fs::write(path.join(if v2 { i.to_string() } else { format!("c/{i}") }), part).unwrap();
+                }
+            };
+            let dims = ["time", "step", "bare", "level", "name", "cut", "none", "y", "x"];
+            write_numbered(&store, v2, "g/a", &dims, &[3, 2, 1, 2, 2, 2, 2, 4, 5], &[3, 2, 1, 2, 2, 2, 2, 4, 5]);
+            for group in [store.clone(), store.join("g")] {
+                let (file, metadata) = if v2 {
+                    (".zgroup", json!({"zarr_format": 2}))
+                } else {
+                    ("zarr.json", json!({"zarr_format": 3, "node_type": "group"}))
+                };
+                std::fs::write(group.join(file), metadata.to_string()).unwrap();
+            }
+            let units = json!({"units": "seconds since 1970-01-01", "calendar": "proleptic_gregorian"});
+            let times = [1_766_707_200i64, 1_766_728_800, 1_766_750_400];
+            let bytes: Vec<u8> = times.iter().chain(&[0]).flat_map(|t| t.to_le_bytes()).collect();
+            coordinate("g/time", 3, 2, ("<i8", "int64"), &bytes, units.clone());
+            // The nearest array is taken, so this root array is shadowed by g/time.
+            coordinate("time", 3, 3, ("<f8", "float64"), &[0; 24], json!({}));
+            let steps: Vec<u8> = [0.5f32, 6.0].iter().flat_map(|t| t.to_le_bytes()).collect();
+            coordinate("step", 2, 1, ("<f4", "float32"), &steps, json!({"units": "hours"}));
+            // An array without attributes metadata still yields an empty JSON object.
+            coordinate("bare", 1, 1, ("<f8", "float64"), &42.0f64.to_le_bytes(), Value::Null);
+            // An array of another size is not treated as coordinates.
+            coordinate("level", 5, 5, ("|u1", "uint8"), &[1; 5], json!({}));
+            coordinate("name", 2, 2, ("<U1", "string"), &[0; 8], json!({}));
+            coordinate("cut", 2, 2, ("<f8", "float64"), &[0; 9], json!({}));
+            for key in ["g/a", "g/a:1:0"] {
+                let objects = std::sync::Arc::new(crate::sparse::SparseObjects::new());
+                let array = fetching(&objects, &store, || ZarrArray::open_objects_epsg_only(objects.clone(), "s.zarr", key)).unwrap();
+                let sizes: Vec<usize> = array.dimensions().iter().map(|d| d.1).collect();
+                assert_eq!(
+                    (array.dimensions().iter().map(|d| d.0).collect::<Vec<_>>(), sizes),
+                    (dims.to_vec(), vec![3, 2, 1, 2, 2, 2, 2, 4, 5])
+                );
+                let read = |name: &str| fetching(&objects, &store, || array.coordinates(name));
+                let (values, attributes) = read("time").unwrap().unwrap();
+                assert_eq!(values, times.map(|t| t as f64), "{key}, v2 {v2}");
+                let attributes: Value = serde_json::from_str(&attributes).unwrap();
+                assert_eq!((&attributes["units"], &attributes["calendar"]), (&units["units"], &units["calendar"]));
+                assert_eq!(read("step").unwrap().unwrap().0, [0.5, 6.0]);
+                assert_eq!(read("bare").unwrap().unwrap(), (vec![42.0], "{}".to_string()));
+                assert_eq!((read("level").unwrap(), read("none").unwrap()), (None, None));
+                assert_eq!(read("absent").unwrap_err().to_string(), "Zarr: the array has no dimension 'absent'");
+                assert!(read("name").is_err() && read("cut").is_err(), "{key}, v2 {v2}");
             }
         }
     }
